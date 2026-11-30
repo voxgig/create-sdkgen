@@ -1,0 +1,18 @@
+
+basic: set: [
+
+  {
+    name: 'a scripted failure is counted and fails the call'
+    feature: [ { name: 'netsim', active: true, failTimes: 1, failStatus: 503 } ]
+    op: [ { op: '#OP1', err: true } ]
+    out: { calls: 1 }
+  }
+
+  {
+    name: 'a cancel during simulated latency ends the call as request_aborted'
+    feature: [ { name: 'netsim', active: true, latency: 20000 } ]
+    op: [ { op: '#OP1', cancel: 50, within: 5000, err: 'request_aborted' } ]
+    sent: []
+    out: {}
+  }
+]

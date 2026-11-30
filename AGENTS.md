@@ -244,6 +244,25 @@ If you customize the model and add your own examples, keep them **model-driven**
 
 ---
 
+## The shared test corpus
+
+`.sdk/test/test.json` is the corpus every generated SDK's suite runs: the
+struct library's cases, the utility functions every operation goes through
+(`primary`) and feature behaviour (`feature`), compiled from the `.aontu`
+sources beside it by `npm run test-model`. create-sdkgen owns it, and a
+re-scaffold refreshes it. `.sdk/test/README.md` documents how a case is
+written, including every field and token the feature corpus runners read; a
+project can add a feature section of its own.
+
+In this repository the sources are under `project/standard/.sdk/test/`. After
+editing one, recompile `test.json` in a scaffolded project with
+`npm run test-model` and copy back only the sections that changed.
+`test/corpus.test.ts` fails on drift between the two, on a case that uses a
+field or token no runner reads, and on a section that stops pinning the
+behaviour it was written for.
+
+---
+
 ## Publishing (once tests pass)
 
 **PUBLISH OVER OIDC FROM CI, NEVER OVER A TOKEN FROM A WORKSTATION.** That

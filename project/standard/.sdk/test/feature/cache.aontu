@@ -1,0 +1,77 @@
+
+basic: set: [
+
+  {
+    name: 'the second identical call is served from cache'
+    feature: [ { name: 'cache', active: true, ttl: 10000 } ]
+    op: [ { op: '#OP1' }, { op: '#OP1' } ]
+    out: { hit: 1, miss: 1 }
+  }
+
+  # --- the key: method, URL and request headers ---------------------------
+
+  {
+    name: 'a request header selects its own entry'
+    feature: [ { name: 'cache', active: true, ttl: 10000 } ]
+    op: [
+      { op: '#OP1', headers: { 'x-tenant': 'tenant-a' } }
+      { op: '#OP1', headers: { 'x-tenant': 'tenant-b' } }
+    ]
+    out: { hit: 0, miss: 2 }
+  }
+
+  {
+    name: 'a repeat with the same headers is served from cache'
+    feature: [ { name: 'cache', active: true, ttl: 10000 } ]
+    op: [
+      { op: '#OP1', headers: { 'x-tenant': 'tenant-a' } }
+      { op: '#OP1', headers: { 'x-tenant': 'tenant-a' } }
+    ]
+    out: { hit: 1, miss: 1 }
+  }
+
+  # --- writes --------------------------------------------------------------
+
+  {
+    name: 'a write drops the cached reads of its entity'
+    feature: [ { name: 'cache', active: true, ttl: 10000 } ]
+    op: [ { op: '#READ' }, { op: '#WRITE' }, { op: '#READ' } ]
+    out: { hit: 0, miss: 2 }
+  }
+
+  {
+    name: "a write to one collection keeps another collection's entry"
+    feature: [ { name: 'cache', active: true, ttl: 10000 } ]
+    op: [ { op: '#OTHER' }, { op: '#WRITE' }, { op: '#OTHER' } ]
+    out: { hit: 1, miss: 1 }
+  }
+
+  {
+    name: "an update to an item drops the item's list"
+    feature: [ { name: 'cache', active: true, ttl: 10000 } ]
+    op: [
+      { op: '#READ' }
+      { op: '#ITEM', args: { id: 'corpus-item' } }
+      { op: '#READ' }
+    ]
+    out: { hit: 0, miss: 2 }
+  }
+
+  # --- Cache-Control -------------------------------------------------------
+
+  {
+    name: 'a response marked no-store is not stored'
+    feature: [ { name: 'cache', active: true, ttl: 10000 } ]
+    res: [ { status: 200, headers: { 'Cache-Control': 'no-store' }, body: {} } ]
+    op: [ { op: '#OP1' }, { op: '#OP1' } ]
+    out: { hit: 0, miss: 0, bypass: 2 }
+  }
+
+  {
+    name: 'max-age expires an entry before the ttl'
+    feature: [ { name: 'cache', active: true, ttl: 10000 } ]
+    res: [ { status: 200, headers: { 'Cache-Control': 'max-age=1' }, body: {} } ]
+    op: [ { op: '#OP1' }, { op: '#OP1' }, { op: '#OP1', wait: 1100 } ]
+    out: { hit: 1, miss: 2 }
+  }
+]

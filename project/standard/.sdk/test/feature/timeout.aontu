@@ -1,0 +1,13 @@
+
+basic: set: [
+
+  {
+    name: 'a transport slower than ms is a timeout error'
+    feature: [
+      { name: 'netsim', active: true, latency: 300 }
+      { name: 'timeout', active: true, ms: 20 }
+    ]
+    op: [ { op: '#OP1', err: 'timeout' } ]
+    out: { count: 1 }
+  }
+]

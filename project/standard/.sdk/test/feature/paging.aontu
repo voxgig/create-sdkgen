@@ -1,0 +1,139 @@
+
+basic: set: [
+
+  {
+    name: 'a snake_case body flag is read'
+    feature: [ { name: 'paging', active: true } ]
+    res: [ { status: 200, body: { has_more: true, next_cursor: 'c2' } } ]
+    op: [ { op: '#OP1' } ]
+    out: { last: { hasMore: true, cursor: 'c2' } }
+  }
+
+  {
+    name: 'a next-page header is read'
+    feature: [ { name: 'paging', active: true } ]
+    res: [ { status: 200, headers: { 'x-next-page': '2' }, body: [] } ]
+    op: [ { op: '#OP1' } ]
+    out: { last: { hasMore: true, nextPage: 2 } }
+  }
+
+  # --- walks: each page's next is the following request --------------------
+
+  {
+    name: 'a body next that is not a URL is sent back as the cursor'
+    feature: [ { name: 'paging', active: true } ]
+    ctrl: { paging: {} }
+    res: [
+      { status: 200, body: { next: 'c3' } }
+      { status: 200, body: { next: 'c6' } }
+      { status: 200, body: { next: null } }
+    ]
+    op: [ { op: '#OP1' }, { op: '#OP1' }, { op: '#OP1' } ]
+    sent: [
+      { query: { page: '1' } }
+      { query: { cursor: 'c3' } }
+      { query: { cursor: 'c6' } }
+    ]
+    out: { last: { hasMore: false } }
+  }
+
+  {
+    name: 'a body next URL is the next request'
+    feature: [ { name: 'paging', active: true } ]
+    ctrl: { paging: {} }
+    res: [
+      { status: 200, body: { next: '/corpus/page?cursor=c3&limit=3' } }
+      { status: 200, body: { next: '/corpus/page?cursor=c6&limit=3' } }
+      { status: 200, body: { next: null } }
+    ]
+    op: [ { op: '#OP1' }, { op: '#OP1' }, { op: '#OP1' } ]
+    sent: [
+      { query: { page: '1' } }
+      { path: '/corpus/page', query: { cursor: 'c3', limit: '3' } }
+      { path: '/corpus/page', query: { cursor: 'c6', limit: '3' } }
+    ]
+    out: { last: { hasMore: false } }
+  }
+
+  {
+    name: 'a Link next URL is the next request'
+    feature: [ { name: 'paging', active: true } ]
+    ctrl: { paging: {} }
+    res: [
+      { status: 200, headers: { Link: '</corpus/page?after=b3>; rel="next"' }, body: [] }
+      { status: 200, headers: { Link: '</corpus/page?after=b6>; rel="next"' }, body: [] }
+      { status: 200, body: [] }
+    ]
+    op: [ { op: '#OP1' }, { op: '#OP1' }, { op: '#OP1' } ]
+    sent: [
+      { query: { page: '1' } }
+      { path: '/corpus/page', query: { after: 'b3' } }
+      { path: '/corpus/page', query: { after: 'b6' } }
+    ]
+    out: { last: { hasMore: false } }
+  }
+
+  {
+    name: 'next: cursor sends a value starting with / as the cursor'
+    feature: [ { name: 'paging', active: true, next: 'cursor' } ]
+    ctrl: { paging: {} }
+    res: [
+      { status: 200, body: { next: '/c3' } }
+      { status: 200, body: { next: null } }
+    ]
+    op: [ { op: '#OP1' }, { op: '#OP1' } ]
+    sent: [ { query: { page: '1' } }, { query: { cursor: '/c3' } } ]
+    out: { last: { hasMore: false } }
+  }
+
+  # --- relative and foreign links ------------------------------------------
+
+  {
+    name: 'a query-only Link keeps the path of the request that returned it'
+    feature: [ { name: 'paging', active: true } ]
+    ctrl: { paging: {} }
+    res: [
+      { status: 200, headers: { Link: '</corpus/v1/items?page=2>; rel="next"' }, body: [] }
+      { status: 200, headers: { Link: '<?page=3>; rel="next"' }, body: [] }
+      { status: 200, body: [] }
+    ]
+    op: [ { op: '#OP1' }, { op: '#OP1' }, { op: '#OP1' } ]
+    sent: [
+      { query: { page: '1' } }
+      { path: '/corpus/v1/items', query: { page: '2' } }
+      { path: '/corpus/v1/items', query: { page: '3' } }
+    ]
+    out: { last: { hasMore: false } }
+  }
+
+  {
+    name: 'a path-relative Link resolves against the request that returned it'
+    feature: [ { name: 'paging', active: true } ]
+    ctrl: { paging: {} }
+    res: [
+      { status: 200, headers: { Link: '</corpus/v1/items?page=2>; rel="next"' }, body: [] }
+      { status: 200, headers: { Link: '<more?page=3>; rel="next"' }, body: [] }
+      { status: 200, body: [] }
+    ]
+    op: [ { op: '#OP1' }, { op: '#OP1' }, { op: '#OP1' } ]
+    sent: [
+      { query: { page: '1' } }
+      { path: '/corpus/v1/items', query: { page: '2' } }
+      { path: '/corpus/v1/more', query: { page: '3' } }
+    ]
+    out: { last: { hasMore: false } }
+  }
+
+  {
+    name: 'a Link to another origin ends the walk'
+    feature: [ { name: 'paging', active: true } ]
+    ctrl: { paging: {} }
+    res: [
+      { status: 200, headers: { Link: '<http://elsewhere.test/corpus/page?after=b3>; rel="next"' }, body: [] }
+      { status: 200, body: [] }
+    ]
+    op: [ { op: '#OP1' } ]
+    sent: [ { query: { page: '1' } } ]
+    out: { last: { hasMore: false, foreign: 'http://elsewhere.test/corpus/page?after=b3' } }
+  }
+]

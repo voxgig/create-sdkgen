@@ -1,0 +1,27 @@
+
+basic: set: [
+
+  {
+    name: 'a whole list body streams every item'
+    feature: [ { name: 'streaming', active: true } ]
+    res: [ { status: 200, body: [ { id: 's1' }, { id: 's2' } ] } ]
+    op: [ { op: '#OP1', stream: true, items: 2 } ]
+    out: { opened: 1 }
+  }
+
+  {
+    name: 'an empty list streams nothing, without error'
+    feature: [ { name: 'streaming', active: true } ]
+    res: [ { status: 200, body: [] } ]
+    op: [ { op: '#OP1', stream: true, items: 0 } ]
+    out: { opened: 1 }
+  }
+
+  {
+    name: 'a body cut off mid-stream raises from stream()'
+    feature: [ { name: 'streaming', active: true } ]
+    res: [ { status: 200, cut: true, body: [ { id: 's1' } ] } ]
+    op: [ { op: '#OP1', stream: true, err: true } ]
+    out: {}
+  }
+]
