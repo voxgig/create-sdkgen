@@ -353,7 +353,7 @@ Examples:
 # npx passes the options on as written
 > npx @voxgig/create-sdkgen foo -d ./openapi.yaml -t ts,py
 
-See also: https://voxgig.com/sdkgen
+See also: https://voxgig.com/sdk
 `
 
   KONSOLE.log(s)

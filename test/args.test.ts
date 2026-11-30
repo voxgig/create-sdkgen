@@ -84,4 +84,10 @@ describe('npm-create-forwarding', () => {
     equal(run.status, 0, run.out)
     match(run.out, /npm create @voxgig\/sdkgen@latest <name> -- <args>/)
   })
+
+  test('help links the SDK page', () => {
+    const run = runBin(['--help'])
+    equal(run.status, 0, run.out)
+    match(run.out, /^See also: https:\/\/voxgig\.com\/sdk$/m)
+  })
 })
