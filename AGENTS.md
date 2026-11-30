@@ -214,6 +214,14 @@ which imports nothing so that this repository's tests can load it.
 `admin/check-drift.sh` follows them: a target generated at the root owns
 every tracked file outside `.sdk/`, as another target owns its folder.
 
+Each target's folder, and each component of a target generated at the root,
+sits directly under the Root's `Project`. sdkgen then generates one target at
+a time, writing a target's files before it defines the next, so memory peaks
+at the largest target rather than at all of them together. A Root that nests
+a target deeper still generates, in a single pass that holds every target at
+once. In this repository, `test/rootplan.test.ts` runs the standard Root and
+fails when a target is not directly under `Project`.
+
 ---
 
 ## The guarantee: every documented example is tested
