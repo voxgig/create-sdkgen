@@ -1,5 +1,234 @@
 {
   "feature": {
+    "cache": {
+      "basic": {
+        "set": [
+          {
+            "feature": [
+              {
+                "active": true,
+                "name": "cache",
+                "ttl": 10000
+              }
+            ],
+            "name": "the second identical call is served from cache",
+            "op": [
+              {
+                "op": "#OP1"
+              },
+              {
+                "op": "#OP1"
+              }
+            ],
+            "out": {
+              "hit": 1,
+              "miss": 1
+            }
+          },
+          {
+            "feature": [
+              {
+                "active": true,
+                "name": "cache",
+                "ttl": 10000
+              }
+            ],
+            "name": "a request header selects its own entry",
+            "op": [
+              {
+                "headers": {
+                  "x-tenant": "tenant-a"
+                },
+                "op": "#OP1"
+              },
+              {
+                "headers": {
+                  "x-tenant": "tenant-b"
+                },
+                "op": "#OP1"
+              }
+            ],
+            "out": {
+              "hit": 0,
+              "miss": 2
+            }
+          },
+          {
+            "feature": [
+              {
+                "active": true,
+                "name": "cache",
+                "ttl": 10000
+              }
+            ],
+            "name": "a repeat with the same headers is served from cache",
+            "op": [
+              {
+                "headers": {
+                  "x-tenant": "tenant-a"
+                },
+                "op": "#OP1"
+              },
+              {
+                "headers": {
+                  "x-tenant": "tenant-a"
+                },
+                "op": "#OP1"
+              }
+            ],
+            "out": {
+              "hit": 1,
+              "miss": 1
+            }
+          },
+          {
+            "feature": [
+              {
+                "active": true,
+                "name": "cache",
+                "ttl": 10000
+              }
+            ],
+            "name": "a write drops the cached reads of its entity",
+            "op": [
+              {
+                "op": "#READ"
+              },
+              {
+                "op": "#WRITE"
+              },
+              {
+                "op": "#READ"
+              }
+            ],
+            "out": {
+              "hit": 0,
+              "miss": 2
+            }
+          },
+          {
+            "feature": [
+              {
+                "active": true,
+                "name": "cache",
+                "ttl": 10000
+              }
+            ],
+            "name": "a write to one collection keeps another collection's entry",
+            "op": [
+              {
+                "op": "#OTHER"
+              },
+              {
+                "op": "#WRITE"
+              },
+              {
+                "op": "#OTHER"
+              }
+            ],
+            "out": {
+              "hit": 1,
+              "miss": 1
+            }
+          },
+          {
+            "feature": [
+              {
+                "active": true,
+                "name": "cache",
+                "ttl": 10000
+              }
+            ],
+            "name": "an update to an item drops the item's list",
+            "op": [
+              {
+                "op": "#READ"
+              },
+              {
+                "args": {
+                  "id": "corpus-item"
+                },
+                "op": "#ITEM"
+              },
+              {
+                "op": "#READ"
+              }
+            ],
+            "out": {
+              "hit": 0,
+              "miss": 2
+            }
+          },
+          {
+            "feature": [
+              {
+                "active": true,
+                "name": "cache",
+                "ttl": 10000
+              }
+            ],
+            "name": "a response marked no-store is not stored",
+            "op": [
+              {
+                "op": "#OP1"
+              },
+              {
+                "op": "#OP1"
+              }
+            ],
+            "out": {
+              "bypass": 2,
+              "hit": 0,
+              "miss": 0
+            },
+            "res": [
+              {
+                "body": {},
+                "headers": {
+                  "Cache-Control": "no-store"
+                },
+                "status": 200
+              }
+            ]
+          },
+          {
+            "feature": [
+              {
+                "active": true,
+                "name": "cache",
+                "ttl": 10000
+              }
+            ],
+            "name": "max-age expires an entry before the ttl",
+            "op": [
+              {
+                "op": "#OP1"
+              },
+              {
+                "op": "#OP1"
+              },
+              {
+                "op": "#OP1",
+                "wait": 1100
+              }
+            ],
+            "out": {
+              "hit": 1,
+              "miss": 2
+            },
+            "res": [
+              {
+                "body": {},
+                "headers": {
+                  "Cache-Control": "max-age=1"
+                },
+                "status": 200
+              }
+            ]
+          }
+        ]
+      }
+    },
     "cost": {
       "basic": {
         "set": [
@@ -406,6 +635,42 @@
             "feature": [
               {
                 "active": true,
+                "name": "cost",
+                "unit": 1
+              }
+            ],
+            "name": "an actor named like a prototype member gets an entry of its own",
+            "op": [
+              {
+                "ctrl": {
+                  "actor": "__proto__"
+                },
+                "op": "#OP1"
+              },
+              {
+                "ctrl": {
+                  "actor": "constructor"
+                },
+                "op": "#OP1"
+              }
+            ],
+            "out": {
+              "actors": {
+                "constructor": {
+                  "amount": 1,
+                  "calls": 1
+                }
+              },
+              "total": {
+                "amount": 2,
+                "calls": 2
+              }
+            }
+          },
+          {
+            "feature": [
+              {
+                "active": true,
                 "budget": 2,
                 "name": "cost",
                 "unit": 1
@@ -540,6 +805,1173 @@
         ]
       },
       "partial": "the sink callback takes a function, which a JSON fixture cannot carry; covered per-language."
+    },
+    "netsim": {
+      "basic": {
+        "set": [
+          {
+            "feature": [
+              {
+                "active": true,
+                "failStatus": 503,
+                "failTimes": 1,
+                "name": "netsim"
+              }
+            ],
+            "name": "a scripted failure is counted and fails the call",
+            "op": [
+              {
+                "err": true,
+                "op": "#OP1"
+              }
+            ],
+            "out": {
+              "calls": 1
+            }
+          },
+          {
+            "feature": [
+              {
+                "active": true,
+                "latency": 20000,
+                "name": "netsim"
+              }
+            ],
+            "name": "a cancel during simulated latency ends the call as request_aborted",
+            "op": [
+              {
+                "cancel": 50,
+                "err": "request_aborted",
+                "op": "#OP1",
+                "within": 5000
+              }
+            ],
+            "out": {},
+            "sent": []
+          }
+        ]
+      }
+    },
+    "paging": {
+      "basic": {
+        "set": [
+          {
+            "feature": [
+              {
+                "active": true,
+                "name": "paging"
+              }
+            ],
+            "name": "a snake_case body flag is read",
+            "op": [
+              {
+                "op": "#OP1"
+              }
+            ],
+            "out": {
+              "last": {
+                "cursor": "c2",
+                "hasMore": true
+              }
+            },
+            "res": [
+              {
+                "body": {
+                  "has_more": true,
+                  "next_cursor": "c2"
+                },
+                "status": 200
+              }
+            ]
+          },
+          {
+            "feature": [
+              {
+                "active": true,
+                "name": "paging"
+              }
+            ],
+            "name": "a next-page header is read",
+            "op": [
+              {
+                "op": "#OP1"
+              }
+            ],
+            "out": {
+              "last": {
+                "hasMore": true,
+                "nextPage": 2
+              }
+            },
+            "res": [
+              {
+                "body": [],
+                "headers": {
+                  "x-next-page": "2"
+                },
+                "status": 200
+              }
+            ]
+          },
+          {
+            "ctrl": {
+              "paging": {}
+            },
+            "feature": [
+              {
+                "active": true,
+                "name": "paging"
+              }
+            ],
+            "name": "a body next that is not a URL is sent back as the cursor",
+            "op": [
+              {
+                "op": "#OP1"
+              },
+              {
+                "op": "#OP1"
+              },
+              {
+                "op": "#OP1"
+              }
+            ],
+            "out": {
+              "last": {
+                "hasMore": false
+              }
+            },
+            "res": [
+              {
+                "body": {
+                  "next": "c3"
+                },
+                "status": 200
+              },
+              {
+                "body": {
+                  "next": "c6"
+                },
+                "status": 200
+              },
+              {
+                "body": {
+                  "next": null
+                },
+                "status": 200
+              }
+            ],
+            "sent": [
+              {
+                "query": {
+                  "page": "1"
+                }
+              },
+              {
+                "query": {
+                  "cursor": "c3"
+                }
+              },
+              {
+                "query": {
+                  "cursor": "c6"
+                }
+              }
+            ]
+          },
+          {
+            "ctrl": {
+              "paging": {}
+            },
+            "feature": [
+              {
+                "active": true,
+                "name": "paging"
+              }
+            ],
+            "name": "a body next URL is the next request",
+            "op": [
+              {
+                "op": "#OP1"
+              },
+              {
+                "op": "#OP1"
+              },
+              {
+                "op": "#OP1"
+              }
+            ],
+            "out": {
+              "last": {
+                "hasMore": false
+              }
+            },
+            "res": [
+              {
+                "body": {
+                  "next": "/corpus/page?cursor=c3&limit=3"
+                },
+                "status": 200
+              },
+              {
+                "body": {
+                  "next": "/corpus/page?cursor=c6&limit=3"
+                },
+                "status": 200
+              },
+              {
+                "body": {
+                  "next": null
+                },
+                "status": 200
+              }
+            ],
+            "sent": [
+              {
+                "query": {
+                  "page": "1"
+                }
+              },
+              {
+                "path": "/corpus/page",
+                "query": {
+                  "cursor": "c3",
+                  "limit": "3"
+                }
+              },
+              {
+                "path": "/corpus/page",
+                "query": {
+                  "cursor": "c6",
+                  "limit": "3"
+                }
+              }
+            ]
+          },
+          {
+            "ctrl": {
+              "paging": {}
+            },
+            "feature": [
+              {
+                "active": true,
+                "name": "paging"
+              }
+            ],
+            "name": "a Link next URL is the next request",
+            "op": [
+              {
+                "op": "#OP1"
+              },
+              {
+                "op": "#OP1"
+              },
+              {
+                "op": "#OP1"
+              }
+            ],
+            "out": {
+              "last": {
+                "hasMore": false
+              }
+            },
+            "res": [
+              {
+                "body": [],
+                "headers": {
+                  "Link": "</corpus/page?after=b3>; rel=\"next\""
+                },
+                "status": 200
+              },
+              {
+                "body": [],
+                "headers": {
+                  "Link": "</corpus/page?after=b6>; rel=\"next\""
+                },
+                "status": 200
+              },
+              {
+                "body": [],
+                "status": 200
+              }
+            ],
+            "sent": [
+              {
+                "query": {
+                  "page": "1"
+                }
+              },
+              {
+                "path": "/corpus/page",
+                "query": {
+                  "after": "b3"
+                }
+              },
+              {
+                "path": "/corpus/page",
+                "query": {
+                  "after": "b6"
+                }
+              }
+            ]
+          },
+          {
+            "ctrl": {
+              "paging": {}
+            },
+            "feature": [
+              {
+                "active": true,
+                "name": "paging",
+                "next": "cursor"
+              }
+            ],
+            "name": "next: cursor sends a value starting with / as the cursor",
+            "op": [
+              {
+                "op": "#OP1"
+              },
+              {
+                "op": "#OP1"
+              }
+            ],
+            "out": {
+              "last": {
+                "hasMore": false
+              }
+            },
+            "res": [
+              {
+                "body": {
+                  "next": "/c3"
+                },
+                "status": 200
+              },
+              {
+                "body": {
+                  "next": null
+                },
+                "status": 200
+              }
+            ],
+            "sent": [
+              {
+                "query": {
+                  "page": "1"
+                }
+              },
+              {
+                "query": {
+                  "cursor": "/c3"
+                }
+              }
+            ]
+          },
+          {
+            "ctrl": {
+              "paging": {}
+            },
+            "feature": [
+              {
+                "active": true,
+                "name": "paging"
+              }
+            ],
+            "name": "a query-only Link keeps the path of the request that returned it",
+            "op": [
+              {
+                "op": "#OP1"
+              },
+              {
+                "op": "#OP1"
+              },
+              {
+                "op": "#OP1"
+              }
+            ],
+            "out": {
+              "last": {
+                "hasMore": false
+              }
+            },
+            "res": [
+              {
+                "body": [],
+                "headers": {
+                  "Link": "</corpus/v1/items?page=2>; rel=\"next\""
+                },
+                "status": 200
+              },
+              {
+                "body": [],
+                "headers": {
+                  "Link": "<?page=3>; rel=\"next\""
+                },
+                "status": 200
+              },
+              {
+                "body": [],
+                "status": 200
+              }
+            ],
+            "sent": [
+              {
+                "query": {
+                  "page": "1"
+                }
+              },
+              {
+                "path": "/corpus/v1/items",
+                "query": {
+                  "page": "2"
+                }
+              },
+              {
+                "path": "/corpus/v1/items",
+                "query": {
+                  "page": "3"
+                }
+              }
+            ]
+          },
+          {
+            "ctrl": {
+              "paging": {}
+            },
+            "feature": [
+              {
+                "active": true,
+                "name": "paging"
+              }
+            ],
+            "name": "a path-relative Link resolves against the request that returned it",
+            "op": [
+              {
+                "op": "#OP1"
+              },
+              {
+                "op": "#OP1"
+              },
+              {
+                "op": "#OP1"
+              }
+            ],
+            "out": {
+              "last": {
+                "hasMore": false
+              }
+            },
+            "res": [
+              {
+                "body": [],
+                "headers": {
+                  "Link": "</corpus/v1/items?page=2>; rel=\"next\""
+                },
+                "status": 200
+              },
+              {
+                "body": [],
+                "headers": {
+                  "Link": "<more?page=3>; rel=\"next\""
+                },
+                "status": 200
+              },
+              {
+                "body": [],
+                "status": 200
+              }
+            ],
+            "sent": [
+              {
+                "query": {
+                  "page": "1"
+                }
+              },
+              {
+                "path": "/corpus/v1/items",
+                "query": {
+                  "page": "2"
+                }
+              },
+              {
+                "path": "/corpus/v1/more",
+                "query": {
+                  "page": "3"
+                }
+              }
+            ]
+          },
+          {
+            "ctrl": {
+              "paging": {}
+            },
+            "feature": [
+              {
+                "active": true,
+                "name": "paging"
+              }
+            ],
+            "name": "a Link to another origin ends the walk",
+            "op": [
+              {
+                "op": "#OP1"
+              }
+            ],
+            "out": {
+              "last": {
+                "foreign": "http://elsewhere.test/corpus/page?after=b3",
+                "hasMore": false
+              }
+            },
+            "res": [
+              {
+                "body": [],
+                "headers": {
+                  "Link": "<http://elsewhere.test/corpus/page?after=b3>; rel=\"next\""
+                },
+                "status": 200
+              },
+              {
+                "body": [],
+                "status": 200
+              }
+            ],
+            "sent": [
+              {
+                "query": {
+                  "page": "1"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "ratelimit": {
+      "basic": {
+        "set": [
+          {
+            "feature": [
+              {
+                "active": true,
+                "burst": 1,
+                "name": "ratelimit",
+                "rate": 5
+              }
+            ],
+            "name": "a call past the burst waits for a token",
+            "op": [
+              {
+                "op": "#OP1"
+              },
+              {
+                "op": "#OP1"
+              }
+            ],
+            "out": {
+              "throttled": 1
+            }
+          },
+          {
+            "feature": [
+              {
+                "active": true,
+                "burst": 1,
+                "name": "ratelimit",
+                "rate": 4
+              }
+            ],
+            "name": "overlapping calls each wait for their own token",
+            "op": [
+              {
+                "op": "#OP1",
+                "together": 6
+              }
+            ],
+            "out": {
+              "throttled": 5
+            },
+            "pace": {
+              "max": 5,
+              "ms": 1000
+            }
+          }
+        ]
+      }
+    },
+    "retry": {
+      "basic": {
+        "set": [
+          {
+            "feature": [
+              {
+                "active": true,
+                "failStatus": 503,
+                "failTimes": 2,
+                "name": "netsim"
+              },
+              {
+                "active": true,
+                "jitter": false,
+                "minDelay": 1,
+                "name": "retry",
+                "retries": 3
+              }
+            ],
+            "name": "a transient failure is retried until the transport answers",
+            "op": [
+              {
+                "op": "#OP1"
+              }
+            ],
+            "out": {
+              "attempts": 2
+            }
+          },
+          {
+            "feature": [
+              {
+                "active": true,
+                "failStatus": 503,
+                "failTimes": 5,
+                "name": "netsim"
+              },
+              {
+                "active": true,
+                "jitter": false,
+                "minDelay": 1,
+                "name": "retry",
+                "retries": 1
+              }
+            ],
+            "name": "retries is a ceiling, and the last failure is the answer",
+            "op": [
+              {
+                "err": true,
+                "op": "#OP1"
+              }
+            ],
+            "out": {
+              "attempts": 1
+            }
+          },
+          {
+            "feature": [
+              {
+                "active": true,
+                "jitter": false,
+                "minDelay": 1,
+                "name": "retry",
+                "retries": 2,
+                "statuses": []
+              }
+            ],
+            "name": "an empty statuses list retries no status",
+            "op": [
+              {
+                "err": true,
+                "op": "#OP1"
+              }
+            ],
+            "out": {
+              "attempts": 1
+            },
+            "res": [
+              {
+                "throw": true
+              },
+              {
+                "status": 503
+              }
+            ]
+          },
+          {
+            "feature": [
+              {
+                "active": true,
+                "jitter": false,
+                "maxDelay": 30,
+                "minDelay": 7,
+                "name": "retry",
+                "retries": 1
+              }
+            ],
+            "name": "a Retry-After of \"\" is the backoff",
+            "op": [
+              {
+                "op": "#OP1"
+              }
+            ],
+            "out": {
+              "attempts": 1,
+              "retries": [
+                {
+                  "wait": 7
+                }
+              ]
+            },
+            "res": [
+              {
+                "headers": {
+                  "Retry-After": ""
+                },
+                "status": 503
+              },
+              {
+                "body": {},
+                "status": 200
+              }
+            ]
+          },
+          {
+            "feature": [
+              {
+                "active": true,
+                "jitter": false,
+                "maxDelay": 30,
+                "minDelay": 7,
+                "name": "retry",
+                "retries": 1
+              }
+            ],
+            "name": "a Retry-After of \"-5\" is the backoff",
+            "op": [
+              {
+                "op": "#OP1"
+              }
+            ],
+            "out": {
+              "attempts": 1,
+              "retries": [
+                {
+                  "wait": 7
+                }
+              ]
+            },
+            "res": [
+              {
+                "headers": {
+                  "Retry-After": "-5"
+                },
+                "status": 503
+              },
+              {
+                "body": {},
+                "status": 200
+              }
+            ]
+          },
+          {
+            "feature": [
+              {
+                "active": true,
+                "jitter": false,
+                "maxDelay": 30,
+                "minDelay": 7,
+                "name": "retry",
+                "retries": 1
+              }
+            ],
+            "name": "a Retry-After of \"0x10\" is the backoff",
+            "op": [
+              {
+                "op": "#OP1"
+              }
+            ],
+            "out": {
+              "attempts": 1,
+              "retries": [
+                {
+                  "wait": 7
+                }
+              ]
+            },
+            "res": [
+              {
+                "headers": {
+                  "Retry-After": "0x10"
+                },
+                "status": 503
+              },
+              {
+                "body": {},
+                "status": 200
+              }
+            ]
+          },
+          {
+            "feature": [
+              {
+                "active": true,
+                "jitter": false,
+                "maxDelay": 30,
+                "minDelay": 7,
+                "name": "retry",
+                "retries": 1
+              }
+            ],
+            "name": "a Retry-After of \"1e3\" is the backoff",
+            "op": [
+              {
+                "op": "#OP1"
+              }
+            ],
+            "out": {
+              "attempts": 1,
+              "retries": [
+                {
+                  "wait": 7
+                }
+              ]
+            },
+            "res": [
+              {
+                "headers": {
+                  "Retry-After": "1e3"
+                },
+                "status": 503
+              },
+              {
+                "body": {},
+                "status": 200
+              }
+            ]
+          },
+          {
+            "feature": [
+              {
+                "active": true,
+                "jitter": false,
+                "maxDelay": 30,
+                "minDelay": 7,
+                "name": "retry",
+                "retries": 1
+              }
+            ],
+            "name": "a Retry-After of \"nan\" is the backoff",
+            "op": [
+              {
+                "op": "#OP1"
+              }
+            ],
+            "out": {
+              "attempts": 1,
+              "retries": [
+                {
+                  "wait": 7
+                }
+              ]
+            },
+            "res": [
+              {
+                "headers": {
+                  "Retry-After": "nan"
+                },
+                "status": 503
+              },
+              {
+                "body": {},
+                "status": 200
+              }
+            ]
+          },
+          {
+            "feature": [
+              {
+                "active": true,
+                "jitter": false,
+                "maxDelay": 30,
+                "minDelay": 7,
+                "name": "retry",
+                "retries": 1
+              }
+            ],
+            "name": "a Retry-After of a past date waits no time",
+            "op": [
+              {
+                "op": "#OP1"
+              }
+            ],
+            "out": {
+              "attempts": 1,
+              "retries": [
+                {
+                  "wait": 0
+                }
+              ]
+            },
+            "res": [
+              {
+                "headers": {
+                  "Retry-After": "Wed, 21 Oct 2015 07:28:00 GMT"
+                },
+                "status": 503
+              },
+              {
+                "body": {},
+                "status": 200
+              }
+            ]
+          },
+          {
+            "feature": [
+              {
+                "active": true,
+                "jitter": false,
+                "maxDelay": 30,
+                "minDelay": 7,
+                "name": "retry",
+                "retries": 1
+              }
+            ],
+            "name": "a Retry-After of a date past maxDelay waits, capped at maxDelay",
+            "op": [
+              {
+                "op": "#OP1"
+              }
+            ],
+            "out": {
+              "attempts": 1,
+              "retries": [
+                {
+                  "wait": 30
+                }
+              ]
+            },
+            "res": [
+              {
+                "headers": {
+                  "Retry-After": "Fri, 01 Jan 2100 00:00:00 GMT"
+                },
+                "status": 503
+              },
+              {
+                "body": {},
+                "status": 200
+              }
+            ]
+          },
+          {
+            "feature": [
+              {
+                "active": true,
+                "jitter": false,
+                "maxDelay": 30,
+                "minDelay": 7,
+                "name": "retry",
+                "retries": 1
+              }
+            ],
+            "name": "a Retry-After of \"1\" waits, capped at maxDelay",
+            "op": [
+              {
+                "op": "#OP1"
+              }
+            ],
+            "out": {
+              "attempts": 1,
+              "retries": [
+                {
+                  "wait": 30
+                }
+              ]
+            },
+            "res": [
+              {
+                "headers": {
+                  "Retry-After": "1"
+                },
+                "status": 503
+              },
+              {
+                "body": {},
+                "status": 200
+              }
+            ]
+          },
+          {
+            "feature": [
+              {
+                "active": true,
+                "jitter": false,
+                "maxDelay": 20000,
+                "minDelay": 20000,
+                "name": "retry",
+                "retries": 3
+              }
+            ],
+            "name": "a cancel during the backoff ends the call as request_aborted",
+            "op": [
+              {
+                "cancel": 50,
+                "err": "request_aborted",
+                "op": "#OP1",
+                "within": 5000
+              }
+            ],
+            "out": {},
+            "res": [
+              {
+                "status": 503
+              }
+            ],
+            "sent": [
+              {}
+            ]
+          },
+          {
+            "feature": [
+              {
+                "active": true,
+                "jitter": false,
+                "minDelay": 1,
+                "name": "retry",
+                "retries": 3
+              }
+            ],
+            "name": "a cancel while the transport answers ends the call as request_aborted",
+            "op": [
+              {
+                "cancel": 50,
+                "err": "request_aborted",
+                "op": "#OP1",
+                "within": 5000
+              }
+            ],
+            "out": {},
+            "res": [
+              {
+                "body": {},
+                "delay": 300,
+                "status": 200
+              }
+            ],
+            "sent": [
+              {}
+            ]
+          }
+        ]
+      }
+    },
+    "streaming": {
+      "basic": {
+        "set": [
+          {
+            "feature": [
+              {
+                "active": true,
+                "name": "streaming"
+              }
+            ],
+            "name": "a whole list body streams every item",
+            "op": [
+              {
+                "items": 2,
+                "op": "#OP1",
+                "stream": true
+              }
+            ],
+            "out": {
+              "opened": 1
+            },
+            "res": [
+              {
+                "body": [
+                  {
+                    "id": "s1"
+                  },
+                  {
+                    "id": "s2"
+                  }
+                ],
+                "status": 200
+              }
+            ]
+          },
+          {
+            "feature": [
+              {
+                "active": true,
+                "name": "streaming"
+              }
+            ],
+            "name": "an empty list streams nothing, without error",
+            "op": [
+              {
+                "items": 0,
+                "op": "#OP1",
+                "stream": true
+              }
+            ],
+            "out": {
+              "opened": 1
+            },
+            "res": [
+              {
+                "body": [],
+                "status": 200
+              }
+            ]
+          },
+          {
+            "feature": [
+              {
+                "active": true,
+                "name": "streaming"
+              }
+            ],
+            "name": "a body cut off mid-stream raises from stream()",
+            "op": [
+              {
+                "err": true,
+                "op": "#OP1",
+                "stream": true
+              }
+            ],
+            "out": {},
+            "res": [
+              {
+                "body": [
+                  {
+                    "id": "s1"
+                  }
+                ],
+                "cut": true,
+                "status": 200
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "timeout": {
+      "basic": {
+        "set": [
+          {
+            "feature": [
+              {
+                "active": true,
+                "latency": 300,
+                "name": "netsim"
+              },
+              {
+                "active": true,
+                "ms": 20,
+                "name": "timeout"
+              }
+            ],
+            "name": "a transport slower than ms is a timeout error",
+            "op": [
+              {
+                "err": "timeout",
+                "op": "#OP1"
+              }
+            ],
+            "out": {
+              "count": 1
+            }
+          }
+        ]
+      }
     }
   },
   "primary": {

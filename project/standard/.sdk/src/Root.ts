@@ -84,6 +84,8 @@ const Root = cmp(function Root(props: any) {
       BuildSDK({})
     }
 
+    // sdkgen writes one target at a time only for a target it finds directly
+    // under Project.
     each(target, (target: any) => {
       const place = plan.place[target.name]
 

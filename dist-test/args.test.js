@@ -67,5 +67,10 @@ function runBin(args, env = {}) {
         (0, node_assert_1.equal)(run.status, 0, run.out);
         (0, node_assert_1.match)(run.out, /npm create @voxgig\/sdkgen@latest <name> -- <args>/);
     });
+    (0, node_test_1.test)('help links the SDK page', () => {
+        const run = runBin(['--help']);
+        (0, node_assert_1.equal)(run.status, 0, run.out);
+        (0, node_assert_1.match)(run.out, /^See also: https:\/\/voxgig\.com\/sdk$/m);
+    });
 });
 //# sourceMappingURL=args.test.js.map

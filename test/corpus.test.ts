@@ -360,7 +360,137 @@ describe('shared feature corpus', () => {
     }
   })
 
+
+  // A runner ignores a field it does not read, so a misspelt one weakens its
+  // case without failing it. project/standard/.sdk/test/README.md lists them.
+  test('every case uses only the fields and tokens the runners read', () => {
+    const bad: string[] = []
+    for (const name of featureNames()) {
+      const named = new Set<string>()
+      for (const kase of compileFeature(name).basic.set) {
+        const at = `${name}: "${kase.name}": `
+        bad.push(...grammarFaults(kase).map((fault: string) => at + fault))
+        if (named.has(kase.name)) { bad.push(at + 'the name is not unique') }
+        named.add(kase.name)
+      }
+    }
+    assert.deepEqual(bad, [])
+  })
+
+
+  // The converse: a field or token no case uses holds no runner to it.
+  test('every field and token the runners read is exercised', () => {
+    const used = new Set(featureNames().flatMap((name: string) =>
+      compileFeature(name).basic.set.flatMap(grammarUsed)))
+    const unused = Object.entries(GRAMMAR)
+      .flatMap(([part, fields]) => fields.map((field: string) => part + ' ' + field))
+      .filter((use: string) => !used.has(use))
+    assert.deepEqual(unused, [])
+  })
+
+
+  test('each section pins the behaviour it was written for', () => {
+    const cases = (name: string): any[] => compileFeature(name).basic.set
+    const steps = (name: string): any[] => cases(name).flatMap((k: any) => k.op)
+    const answers = (name: string): any[] => cases(name).flatMap((k: any) => k.res ?? [])
+    const header = (r: any, h: string): string | undefined =>
+      own(r.headers, h) ? String(r.headers[h]) : undefined
+    const headed = (name: string, h: string, re: RegExp) =>
+      answers(name).some((r: any) => own(r.headers, h) && re.test(header(r, h) as string))
+
+    const pins: [string, () => boolean][] = [
+      ['cost: actors named like prototype members', () => cases('cost').some((k: any) =>
+        k.op.some((s: any) => '__proto__' === s.ctrl?.actor) && own(k.out.actors, 'constructor'))],
+      ['cache: a request header selects its entry', () =>
+        steps('cache').some((s: any) => null != s.headers)],
+      ['cache: writes, an item write and another collection', () =>
+        ['#WRITE', '#ITEM', '#OTHER'].every((t: string) => steps('cache').some((s: any) => t === s.op))],
+      ['cache: Cache-Control no-store and max-age', () =>
+        headed('cache', 'Cache-Control', /^no-store$/) && headed('cache', 'Cache-Control', /^max-age=\d+$/)],
+      ['retry: an empty statuses list', () => cases('retry').some((k: any) =>
+        k.feature.some((f: any) => Array.isArray(f.statuses) && 0 === f.statuses.length))],
+      ['retry: Retry-After as seconds, as dates, and as neither', () =>
+        ['', '-5', '0x10', '1e3', 'nan', '1'].every((v: string) =>
+          answers('retry').some((r: any) => v === header(r, 'Retry-After'))) &&
+        2 <= answers('retry').filter((r: any) => / GMT$/.test(header(r, 'Retry-After') ?? '')).length],
+      ['retry and netsim: a cancel ends the wait', () => ['retry', 'netsim'].every((n: string) =>
+        steps(n).some((s: any) => null != s.cancel && 'request_aborted' === s.err))],
+      ['ratelimit: overlapping calls are paced', () => cases('ratelimit').some((k: any) =>
+        null != k.pace && k.op.some((s: any) => 1 < s.together))],
+      ['paging: walks of three pages', () => 3 <= cases('paging')
+        .filter((k: any) => null != k.ctrl?.paging && 3 === k.sent?.length).length],
+      ['paging: query-only, path-relative and foreign links', () =>
+        [/^<\?/, /^<[a-z][^:>]*\?/, /^<[a-z]+:\/\//].every((re: RegExp) => headed('paging', 'Link', re))],
+      ['streaming: a whole, an empty and a cut body', () =>
+        steps('streaming').some((s: any) => true === s.stream && 0 < s.items) &&
+        steps('streaming').some((s: any) => true === s.stream && 0 === s.items) &&
+        answers('streaming').some((r: any) => true === r.cut)],
+    ]
+    assert.deepEqual(pins.filter(([, holds]) => !holds()).map(([what]) => what), [])
+  })
+
 })
+
+
+// What the feature corpus runners read, by where it sits in a case.
+const GRAMMAR: Record<string, string[]> = {
+  case: ['name', 'feature', 'res', 'ctrl', 'op', 'sent', 'pace', 'out'],
+  res: ['status', 'headers', 'body', 'throw', 'cut', 'delay'],
+  step: ['op', 'err', 'ctrl', 'args', 'headers', 'wait', 'cancel', 'within', 'together',
+    'stream', 'items'],
+  sent: ['path', 'query'],
+  pace: ['ms', 'max'],
+  token: ['#OP1', '#OP2', '#READ', '#WRITE', '#ITEM', '#OTHER'],
+}
+
+
+function own(map: any, key: string): boolean {
+  return null != map && Object.prototype.hasOwnProperty.call(map, key)
+}
+
+
+function tokensIn(kase: any): string[] {
+  return JSON.stringify(kase).match(/#[A-Z][A-Z0-9]*/g) ?? []
+}
+
+
+function grammarUsed(kase: any): string[] {
+  const fields = (part: string, maps: any[]) =>
+    maps.flatMap((m: any) => Object.keys(m ?? {}).map((field: string) => part + ' ' + field))
+  return [
+    ...fields('case', [kase]),
+    ...fields('res', kase.res ?? []),
+    ...fields('step', kase.op ?? []),
+    ...fields('sent', kase.sent ?? []),
+    ...fields('pace', null == kase.pace ? [] : [kase.pace]),
+    ...tokensIn(kase).map((t: string) => 'token ' + t),
+  ]
+}
+
+
+function grammarFaults(kase: any): string[] {
+  const faults = grammarUsed(kase)
+    .filter((use: string) => !GRAMMAR[use.split(' ')[0]].includes(use.slice(use.indexOf(' ') + 1)))
+    .map((use: string) => use + ' is read by no runner')
+
+  if ('string' !== typeof kase.name || '' === kase.name) {
+    faults.push('the case has no name')
+  }
+  if (!Array.isArray(kase.feature) || !kase.feature.every((f: any) => 'string' === typeof f?.name)) {
+    faults.push('feature is not a list of named features')
+  }
+  if (!Array.isArray(kase.op) || 0 === kase.op.length ||
+    !kase.op.every((s: any) => GRAMMAR.token.includes(s?.op))) {
+    faults.push('op is not a list of steps, each naming a token')
+  }
+  if (null == kase.out || 'object' !== typeof kase.out || Array.isArray(kase.out)) {
+    faults.push('out is not a map')
+  }
+  if (null != kase.pace && !GRAMMAR.pace.every((f: string) => 'number' === typeof kase.pace[f])) {
+    faults.push('pace needs both ms and max')
+  }
+  return faults
+}
 
 
 describe('generated-SDK CI covers every target', () => {

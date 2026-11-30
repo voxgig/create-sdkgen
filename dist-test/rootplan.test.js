@@ -105,4 +105,100 @@ const targets = (...names) => Object.fromEntries(names.map((name) => [name, { na
         (0, node_assert_1.match)(root, /plan\.place\[target\.name\]/);
     });
 });
+// The standard Root, run with stand-ins for its imports that record the
+// component tree it defines.
+function rootTree(model) {
+    const top = { name: '', props: {}, children: [] };
+    let at = top;
+    const ctx$ = { log: { debug: () => undefined } };
+    const component = (name, body) => (props = {}, children) => {
+        const node = { name, props, children: [] };
+        at.children.push(node);
+        const parent = at;
+        at = node;
+        try {
+            body?.({ ...props, ctx$ });
+            children?.();
+        }
+        finally {
+            at = parent;
+        }
+    };
+    const unused = () => { throw new Error('the Root called a helper this test does not stand in for'); };
+    const each = (map, fn) => {
+        const items = Object.keys(map ?? {}).sort().map((key) => map[key]);
+        return null == fn ? items : items.map(fn);
+    };
+    const stubs = {
+        '@voxgig/sdkgen': {
+            names: () => undefined, cmp: (fn) => component(fn.name, fn), each, getx: unused,
+            SdkGenError: Error,
+            ...Object.fromEntries(['Project', 'Folder', 'Main', 'Entity', 'Feature', 'Readme',
+                'AgentGuide', 'Test'].map((name) => [name, component(name)])),
+        },
+        '@voxgig/apidef': { KIT: 'kit' },
+        '@voxgig/struct': { transform: unused, select: unused, ismap: unused },
+        'jostraca': { PointUtil: { buildPoints: unused, SerialPoint: class {
+                } }, Content: unused },
+        './Top': { Top: component('Top') },
+        './BuildSDK': { BuildSDK: component('BuildSDK') },
+        './RootPlan': { rootPlan },
+    };
+    const js = node_module_1.default.stripTypeScriptTypes(node_fs_1.default.readFileSync(node_path_1.default.join(SRC, 'Root.ts'), 'utf8'))
+        .replace(/import\s*\{([^}]*)\}\s*from\s*'([^']+)'/g, (_all, names, from) => `const {${names}} = stub(${JSON.stringify(from)})`)
+        .replace(/export\s*\{([^}]*)\}/, 'return {$1}');
+    const { Root } = new Function('stub', js)((from) => {
+        (0, node_assert_1.ok)(null != stubs[from], 'the Root imports ' + from + ', which this test does not stand in for');
+        return stubs[from];
+    });
+    Root({ model });
+    return top;
+}
+// sdkgen's ownerTarget: the target a child of the Root's Project belongs to.
+function ownerTarget(node, targets) {
+    if ('Folder' === node.name && targets.has(node.props.name)) {
+        return node.props.name;
+    }
+    const name = node.props.target?.name;
+    return targets.has(name) ? name : undefined;
+}
+function within(node) {
+    return node.children.flatMap((child) => [child, ...within(child)]);
+}
+(0, node_test_1.describe)('standard-root', () => {
+    // sdkgen generates, writes and releases one target before it defines the
+    // next only for a target it finds among the Project's own children. A Root
+    // that nests one deeper still generates, but holds every target at once.
+    (0, node_test_1.test)('each target sits directly under the Project, so sdkgen writes one at a time', () => {
+        const entity = { planet: { name: 'planet', active: true } };
+        const feature = { test: { name: 'test', active: true } };
+        for (const kit of [
+            { target: targets('go', 'ts'), entity, feature },
+            {
+                phase: { top: { active: false } },
+                target: {
+                    ts: { name: 'ts', active: false },
+                    'seneca-provider': { name: 'seneca-provider', output: { root: true } },
+                },
+                entity, feature,
+            },
+        ]) {
+            const placed = Object.keys(rootPlan(kit).place);
+            const named = new Set(Object.keys(kit.target)
+                .filter((name) => false !== kit.target[name].active));
+            const [root] = rootTree({ name: 'demo', main: { kit } }).children;
+            (0, node_assert_1.equal)(root.children.length, 1, 'the Root defines one Project');
+            const [project] = root.children;
+            (0, node_assert_1.equal)(project.name, 'Project');
+            (0, node_assert_1.deepEqual)(placed.filter((name) => !project.children.some((child) => name === ownerTarget(child, named))), [], 'a placed target has nothing of its own directly under the Project');
+            for (const child of project.children) {
+                const owner = ownerTarget(child, named);
+                for (const node of within(child)) {
+                    const nested = ownerTarget(node, named);
+                    (0, node_assert_1.ok)(null == nested || nested === owner, nested + ' is generated inside ' + child.name + ', not directly under the Project');
+                }
+            }
+        }
+    });
+});
 //# sourceMappingURL=rootplan.test.js.map

@@ -1,0 +1,125 @@
+
+basic: set: [
+
+  {
+    name: 'a transient failure is retried until the transport answers'
+    feature: [
+      { name: 'netsim', active: true, failTimes: 2, failStatus: 503 }
+      { name: 'retry', active: true, retries: 3, minDelay: 1, jitter: false }
+    ]
+    op: [ { op: '#OP1' } ]
+    out: { attempts: 2 }
+  }
+
+  {
+    name: 'retries is a ceiling, and the last failure is the answer'
+    feature: [
+      { name: 'netsim', active: true, failTimes: 5, failStatus: 503 }
+      { name: 'retry', active: true, retries: 1, minDelay: 1, jitter: false }
+    ]
+    op: [ { op: '#OP1', err: true } ]
+    out: { attempts: 1 }
+  }
+
+  # Only the thrown failure is retried: an empty list names no status.
+  {
+    name: 'an empty statuses list retries no status'
+    feature: [ { name: 'retry', active: true, retries: 2, minDelay: 1, jitter: false, statuses: [] } ]
+    res: [ { throw: true }, { status: 503 } ]
+    op: [ { op: '#OP1', err: true } ]
+    out: { attempts: 1 }
+  }
+
+  # --- Retry-After: whole seconds or an HTTP date, else the backoff -------
+
+  {
+    name: 'a Retry-After of "" is the backoff'
+    feature: [ { name: 'retry', active: true, retries: 1, minDelay: 7, maxDelay: 30, jitter: false } ]
+    res: [ { status: 503, headers: { 'Retry-After': '' } }, { status: 200, body: {} } ]
+    op: [ { op: '#OP1' } ]
+    out: { attempts: 1, retries: [ { wait: 7 } ] }
+  }
+
+  {
+    name: 'a Retry-After of "-5" is the backoff'
+    feature: [ { name: 'retry', active: true, retries: 1, minDelay: 7, maxDelay: 30, jitter: false } ]
+    res: [ { status: 503, headers: { 'Retry-After': '-5' } }, { status: 200, body: {} } ]
+    op: [ { op: '#OP1' } ]
+    out: { attempts: 1, retries: [ { wait: 7 } ] }
+  }
+
+  {
+    name: 'a Retry-After of "0x10" is the backoff'
+    feature: [ { name: 'retry', active: true, retries: 1, minDelay: 7, maxDelay: 30, jitter: false } ]
+    res: [ { status: 503, headers: { 'Retry-After': '0x10' } }, { status: 200, body: {} } ]
+    op: [ { op: '#OP1' } ]
+    out: { attempts: 1, retries: [ { wait: 7 } ] }
+  }
+
+  {
+    name: 'a Retry-After of "1e3" is the backoff'
+    feature: [ { name: 'retry', active: true, retries: 1, minDelay: 7, maxDelay: 30, jitter: false } ]
+    res: [ { status: 503, headers: { 'Retry-After': '1e3' } }, { status: 200, body: {} } ]
+    op: [ { op: '#OP1' } ]
+    out: { attempts: 1, retries: [ { wait: 7 } ] }
+  }
+
+  {
+    name: 'a Retry-After of "nan" is the backoff'
+    feature: [ { name: 'retry', active: true, retries: 1, minDelay: 7, maxDelay: 30, jitter: false } ]
+    res: [ { status: 503, headers: { 'Retry-After': 'nan' } }, { status: 200, body: {} } ]
+    op: [ { op: '#OP1' } ]
+    out: { attempts: 1, retries: [ { wait: 7 } ] }
+  }
+
+  {
+    name: 'a Retry-After of a past date waits no time'
+    feature: [ { name: 'retry', active: true, retries: 1, minDelay: 7, maxDelay: 30, jitter: false } ]
+    res: [
+      { status: 503, headers: { 'Retry-After': 'Wed, 21 Oct 2015 07:28:00 GMT' } }
+      { status: 200, body: {} }
+    ]
+    op: [ { op: '#OP1' } ]
+    out: { attempts: 1, retries: [ { wait: 0 } ] }
+  }
+
+  {
+    name: 'a Retry-After of a date past maxDelay waits, capped at maxDelay'
+    feature: [ { name: 'retry', active: true, retries: 1, minDelay: 7, maxDelay: 30, jitter: false } ]
+    res: [
+      { status: 503, headers: { 'Retry-After': 'Fri, 01 Jan 2100 00:00:00 GMT' } }
+      { status: 200, body: {} }
+    ]
+    op: [ { op: '#OP1' } ]
+    out: { attempts: 1, retries: [ { wait: 30 } ] }
+  }
+
+  {
+    name: 'a Retry-After of "1" waits, capped at maxDelay'
+    feature: [ { name: 'retry', active: true, retries: 1, minDelay: 7, maxDelay: 30, jitter: false } ]
+    res: [ { status: 503, headers: { 'Retry-After': '1' } }, { status: 200, body: {} } ]
+    op: [ { op: '#OP1' } ]
+    out: { attempts: 1, retries: [ { wait: 30 } ] }
+  }
+
+  # --- cancelling ------------------------------------------------------------
+
+  {
+    name: 'a cancel during the backoff ends the call as request_aborted'
+    feature: [ { name: 'retry', active: true, retries: 3, minDelay: 20000, maxDelay: 20000, jitter: false } ]
+    res: [ { status: 503 } ]
+    op: [ { op: '#OP1', cancel: 50, within: 5000, err: 'request_aborted' } ]
+    sent: [ {} ]
+    out: {}
+  }
+
+  # A transport that cannot be stopped answers in full; the call still fails.
+  {
+    name: 'a cancel while the transport answers ends the call as request_aborted'
+    feature: [ { name: 'retry', active: true, retries: 3, minDelay: 1, jitter: false } ]
+    res: [ { status: 200, body: {}, delay: 300 } ]
+    op: [ { op: '#OP1', cancel: 50, within: 5000, err: 'request_aborted' } ]
+    sent: [ {} ]
+    out: {}
+  }
+]

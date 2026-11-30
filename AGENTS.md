@@ -214,6 +214,14 @@ which imports nothing so that this repository's tests can load it.
 `admin/check-drift.sh` follows them: a target generated at the root owns
 every tracked file outside `.sdk/`, as another target owns its folder.
 
+Each target's folder, and each component of a target generated at the root,
+sits directly under the Root's `Project`. sdkgen then generates one target at
+a time, writing a target's files before it defines the next, so memory peaks
+at the largest target rather than at all of them together. A Root that nests
+a target deeper still generates, in a single pass that holds every target at
+once. In this repository, `test/rootplan.test.ts` runs the standard Root and
+fails when a target is not directly under `Project`.
+
 ---
 
 ## The guarantee: every documented example is tested
@@ -241,6 +249,25 @@ produce; you mostly get these for free, but know they exist:
 
 If you customize the model and add your own examples, keep them **model-driven**
 (derive field/op/type from the model) so the doc-example tests stay green.
+
+---
+
+## The shared test corpus
+
+`.sdk/test/test.json` is the corpus every generated SDK's suite runs: the
+struct library's cases, the utility functions every operation goes through
+(`primary`) and feature behaviour (`feature`), compiled from the `.aontu`
+sources beside it by `npm run test-model`. create-sdkgen owns it, and a
+re-scaffold refreshes it. `.sdk/test/README.md` documents how a case is
+written, including every field and token the feature corpus runners read; a
+project can add a feature section of its own.
+
+In this repository the sources are under `project/standard/.sdk/test/`. After
+editing one, recompile `test.json` in a scaffolded project with
+`npm run test-model` and copy back only the sections that changed.
+`test/corpus.test.ts` fails on drift between the two, on a case that uses a
+field or token no runner reads, and on a section that stops pinning the
+behaviour it was written for.
 
 ---
 

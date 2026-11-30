@@ -113,6 +113,18 @@ basic: set: [
     out: { actors: { 'user:42': { calls: 2, amount: 2 }, 'svc:sync': { calls: 1, amount: 1 } } }
   }
 
+  # A `__proto__` key in `out` would set the compiled map's prototype rather
+  # than name an actor, so only `constructor` is asserted by name.
+  {
+    name: 'an actor named like a prototype member gets an entry of its own'
+    feature: [ { name: 'cost', active: true, unit: 1 } ]
+    op: [
+      { op: '#OP1', ctrl: { actor: '__proto__' } }
+      { op: '#OP1', ctrl: { actor: 'constructor' } }
+    ]
+    out: { total: { calls: 2, amount: 2 }, actors: { constructor: { calls: 1, amount: 1 } } }
+  }
+
   # --- the budget ----------------------------------------------------------
 
   {
