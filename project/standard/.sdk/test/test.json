@@ -801,10 +801,422 @@
                 "calls": 5
               }
             }
+          },
+          {
+            "feature": [
+              {
+                "active": true,
+                "name": "cost",
+                "sink": "#FAILSINK",
+                "unit": 1
+              }
+            ],
+            "name": "a sink that fails on every call changes no outcome",
+            "op": [
+              {
+                "op": "#OP1"
+              },
+              {
+                "op": "#OP1"
+              }
+            ],
+            "out": {
+              "total": {
+                "amount": 2,
+                "calls": 2
+              }
+            },
+            "sink": [
+              {
+                "amount": 1
+              },
+              {
+                "amount": 1
+              }
+            ]
+          },
+          {
+            "feature": [
+              {
+                "active": true,
+                "name": "cost",
+                "unit": 1
+              }
+            ],
+            "name": "an action without the field its endpoint needs is refused, and costs nothing",
+            "op": [
+              {
+                "args": {
+                  "$action": "#ACTNAME"
+                },
+                "err": "point_no_match",
+                "op": "#ACTION"
+              }
+            ],
+            "out": {
+              "total": {
+                "amount": 0,
+                "attempts": 0,
+                "calls": 0
+              }
+            },
+            "sent": []
+          },
+          {
+            "feature": [
+              {
+                "active": true,
+                "name": "cost",
+                "unit": 1
+              }
+            ],
+            "name": "an action no endpoint declares is refused, and costs nothing",
+            "op": [
+              {
+                "args": {
+                  "$action": "corpus-undeclared"
+                },
+                "err": "point_action_invalid",
+                "op": "#ACTION"
+              }
+            ],
+            "out": {
+              "total": {
+                "amount": 0,
+                "attempts": 0,
+                "calls": 0
+              }
+            },
+            "sent": []
+          },
+          {
+            "feature": [
+              {
+                "active": true,
+                "name": "cost",
+                "unit": 1
+              }
+            ],
+            "name": "a call accept the endpoint does not declare is refused, and costs nothing",
+            "op": [
+              {
+                "ctrl": {
+                  "accept": "application/x-corpus-undeclared"
+                },
+                "err": "spec_accept_undeclared",
+                "op": "#ALT"
+              }
+            ],
+            "out": {
+              "total": {
+                "amount": 0,
+                "attempts": 0,
+                "calls": 0
+              }
+            },
+            "sent": []
           }
         ]
-      },
-      "partial": "the sink callback takes a function, which a JSON fixture cannot carry; covered per-language."
+      }
+    },
+    "debug": {
+      "basic": {
+        "set": [
+          {
+            "feature": [
+              {
+                "active": true,
+                "name": "debug"
+              }
+            ],
+            "name": "an entry records the operation each request was for",
+            "op": [
+              {
+                "op": "#OP1"
+              }
+            ],
+            "out": {
+              "entries": [
+                {
+                  "op": "#OP1"
+                }
+              ]
+            }
+          },
+          {
+            "feature": [
+              {
+                "active": true,
+                "name": "debug",
+                "onEntry": "#FAILSINK"
+              }
+            ],
+            "name": "an onEntry that fails on every call changes no outcome",
+            "op": [
+              {
+                "op": "#OP1"
+              },
+              {
+                "op": "#OP1"
+              }
+            ],
+            "out": {
+              "entries": [
+                {
+                  "op": "#OP1"
+                },
+                {
+                  "op": "#OP1"
+                }
+              ]
+            },
+            "sink": [
+              {
+                "op": "#OP1"
+              },
+              {
+                "op": "#OP1"
+              }
+            ]
+          },
+          {
+            "feature": [
+              {
+                "active": true,
+                "name": "debug"
+              }
+            ],
+            "name": "the client accept option is sent when the call names none",
+            "op": [
+              {
+                "headers": {
+                  "accept": "application/x-corpus-client"
+                },
+                "op": "#ALT"
+              }
+            ],
+            "out": {
+              "entries": [
+                {
+                  "headers": {
+                    "accept": "application/x-corpus-client"
+                  },
+                  "op": "#ALT"
+                }
+              ]
+            },
+            "sent": [
+              {}
+            ]
+          },
+          {
+            "feature": [
+              {
+                "active": true,
+                "name": "debug"
+              }
+            ],
+            "name": "a call accept naming a declared response type is the accept sent",
+            "op": [
+              {
+                "ctrl": {
+                  "accept": "#ACCEPT"
+                },
+                "op": "#ALT"
+              }
+            ],
+            "out": {
+              "entries": [
+                {
+                  "headers": {
+                    "accept": "#ACCEPT"
+                  },
+                  "op": "#ALT"
+                }
+              ]
+            },
+            "sent": [
+              {}
+            ]
+          },
+          {
+            "feature": [
+              {
+                "active": true,
+                "name": "debug"
+              }
+            ],
+            "name": "a call accept wins over the client accept option",
+            "op": [
+              {
+                "ctrl": {
+                  "accept": "#ACCEPT"
+                },
+                "headers": {
+                  "accept": "application/x-corpus-client"
+                },
+                "op": "#ALT"
+              }
+            ],
+            "out": {
+              "entries": [
+                {
+                  "headers": {
+                    "accept": "#ACCEPT"
+                  }
+                }
+              ]
+            },
+            "sent": [
+              {}
+            ]
+          }
+        ]
+      }
+    },
+    "metrics": {
+      "basic": {
+        "set": [
+          {
+            "feature": [
+              {
+                "active": true,
+                "name": "metrics",
+                "sink": "#SINK"
+              }
+            ],
+            "name": "the sink is called once per operation, with the counters so far",
+            "op": [
+              {
+                "op": "#OP1"
+              },
+              {
+                "op": "#OP1"
+              }
+            ],
+            "out": {
+              "total": {
+                "count": 2,
+                "err": 0,
+                "ok": 2
+              }
+            },
+            "sink": [
+              {
+                "ops": {
+                  "#OP1": {
+                    "count": 1
+                  }
+                },
+                "total": {
+                  "count": 1,
+                  "err": 0,
+                  "ok": 1
+                }
+              },
+              {
+                "ops": {
+                  "#OP1": {
+                    "count": 2
+                  }
+                },
+                "total": {
+                  "count": 2,
+                  "err": 0,
+                  "ok": 2
+                }
+              }
+            ]
+          },
+          {
+            "feature": [
+              {
+                "active": true,
+                "name": "metrics",
+                "sink": "#FAILSINK"
+              },
+              {
+                "active": true,
+                "name": "rbac",
+                "rules": {
+                  "#OP2": "corpus:write"
+                }
+              }
+            ],
+            "name": "a sink that fails on every call changes no outcome",
+            "op": [
+              {
+                "op": "#OP1"
+              },
+              {
+                "err": "rbac_denied",
+                "op": "#OP2"
+              }
+            ],
+            "out": {
+              "total": {
+                "count": 2,
+                "err": 1,
+                "ok": 1
+              }
+            },
+            "sink": [
+              {
+                "total": {
+                  "count": 1,
+                  "err": 0,
+                  "ok": 1
+                }
+              },
+              {
+                "total": {
+                  "count": 2,
+                  "err": 1,
+                  "ok": 1
+                }
+              }
+            ]
+          },
+          {
+            "feature": [
+              {
+                "active": true,
+                "name": "metrics",
+                "sink": "#SINK"
+              },
+              {
+                "active": true,
+                "deny": true,
+                "name": "rbac"
+              }
+            ],
+            "name": "a refusal at PrePoint is recorded once, as a failure, and sends nothing",
+            "op": [
+              {
+                "err": "rbac_denied",
+                "op": "#OP1"
+              }
+            ],
+            "out": {
+              "total": {
+                "count": 1,
+                "err": 1,
+                "ok": 0
+              }
+            },
+            "sent": [],
+            "sink": [
+              {
+                "total": {
+                  "count": 1,
+                  "err": 1,
+                  "ok": 0
+                }
+              }
+            ]
+          }
+        ]
+      }
     },
     "netsim": {
       "basic": {
@@ -1848,6 +2260,17 @@
             "sent": [
               {}
             ]
+          },
+          {
+            "feature": [
+              {
+                "active": true,
+                "name": "retry",
+                "retires": 5
+              }
+            ],
+            "name": "a misspelt option is refused at construction, by name",
+            "refused": "retires"
           }
         ]
       }
@@ -1937,6 +2360,50 @@
                 ],
                 "cut": true,
                 "status": 200
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "telemetry": {
+      "basic": {
+        "set": [
+          {
+            "feature": [
+              {
+                "active": true,
+                "exporter": "#FAILSINK",
+                "name": "telemetry"
+              }
+            ],
+            "name": "an exporter that fails on every call changes no outcome",
+            "op": [
+              {
+                "op": "#OP1"
+              },
+              {
+                "op": "#OP1"
+              }
+            ],
+            "out": {
+              "spans": [
+                {
+                  "name": "#OP1"
+                },
+                {
+                  "name": "#OP1"
+                }
+              ]
+            },
+            "sink": [
+              {
+                "name": "#OP1",
+                "ok": true
+              },
+              {
+                "name": "#OP1",
+                "ok": true
               }
             ]
           }

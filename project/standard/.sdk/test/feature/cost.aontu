@@ -154,6 +154,40 @@ basic: set: [
     op: [ { op: '#OP1' }, { op: '#OP1' }, { op: '#OP1' }, { op: '#OP1' }, { op: '#OP1' } ]
     out: { total: { calls: 5, amount: 5 } }
   }
-]
 
-partial: 'the sink callback takes a function, which a JSON fixture cannot carry; covered per-language.'
+  # --- the sink ------------------------------------------------------------
+
+  {
+    name: 'a sink that fails on every call changes no outcome'
+    feature: [ { name: 'cost', active: true, unit: 1, sink: '#FAILSINK' } ]
+    op: [ { op: '#OP1' }, { op: '#OP1' } ]
+    sink: [ { amount: 1 }, { amount: 1 } ]
+    out: { total: { calls: 2, amount: 2 } }
+  }
+
+  # --- refused before anything is sent -------------------------------------
+
+  {
+    name: 'an action without the field its endpoint needs is refused, and costs nothing'
+    feature: [ { name: 'cost', active: true, unit: 1 } ]
+    op: [ { op: '#ACTION', args: { '$action': '#ACTNAME' }, err: 'point_no_match' } ]
+    sent: []
+    out: { total: { calls: 0, attempts: 0, amount: 0 } }
+  }
+
+  {
+    name: 'an action no endpoint declares is refused, and costs nothing'
+    feature: [ { name: 'cost', active: true, unit: 1 } ]
+    op: [ { op: '#ACTION', args: { '$action': 'corpus-undeclared' }, err: 'point_action_invalid' } ]
+    sent: []
+    out: { total: { calls: 0, attempts: 0, amount: 0 } }
+  }
+
+  {
+    name: 'a call accept the endpoint does not declare is refused, and costs nothing'
+    feature: [ { name: 'cost', active: true, unit: 1 } ]
+    op: [ { op: '#ALT', ctrl: { accept: 'application/x-corpus-undeclared' }, err: 'spec_accept_undeclared' } ]
+    sent: []
+    out: { total: { calls: 0, attempts: 0, amount: 0 } }
+  }
+]

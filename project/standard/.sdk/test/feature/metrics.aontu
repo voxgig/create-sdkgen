@@ -1,0 +1,40 @@
+
+basic: set: [
+
+  {
+    name: 'the sink is called once per operation, with the counters so far'
+    feature: [ { name: 'metrics', active: true, sink: '#SINK' } ]
+    op: [ { op: '#OP1' }, { op: '#OP1' } ]
+    sink: [
+      { total: { count: 1, ok: 1, err: 0 }, ops: { '#OP1': { count: 1 } } }
+      { total: { count: 2, ok: 2, err: 0 }, ops: { '#OP1': { count: 2 } } }
+    ]
+    out: { total: { count: 2, ok: 2, err: 0 } }
+  }
+
+  {
+    name: 'a sink that fails on every call changes no outcome'
+    feature: [
+      { name: 'metrics', active: true, sink: '#FAILSINK' }
+      { name: 'rbac', active: true, rules: { '#OP2': 'corpus:write' } }
+    ]
+    op: [ { op: '#OP1' }, { op: '#OP2', err: 'rbac_denied' } ]
+    sink: [ { total: { count: 1, ok: 1, err: 0 } }, { total: { count: 2, ok: 1, err: 1 } } ]
+    out: { total: { count: 2, ok: 1, err: 1 } }
+  }
+
+  # --- refused at PrePoint -------------------------------------------------
+
+  # Which finishing hook records the refusal is not observable here.
+  {
+    name: 'a refusal at PrePoint is recorded once, as a failure, and sends nothing'
+    feature: [
+      { name: 'metrics', active: true, sink: '#SINK' }
+      { name: 'rbac', active: true, deny: true }
+    ]
+    op: [ { op: '#OP1', err: 'rbac_denied' } ]
+    sent: []
+    sink: [ { total: { count: 1, ok: 0, err: 1 } } ]
+    out: { total: { count: 1, ok: 0, err: 1 } }
+  }
+]

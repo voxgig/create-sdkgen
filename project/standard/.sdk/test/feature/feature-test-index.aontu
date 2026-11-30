@@ -1,9 +1,12 @@
 # Feature behaviour cases, one section per feature.
 feature: cache: @"./cache.aontu"
 feature: cost: @"./cost.aontu"
+feature: debug: @"./debug.aontu"
+feature: metrics: @"./metrics.aontu"
 feature: netsim: @"./netsim.aontu"
 feature: paging: @"./paging.aontu"
 feature: ratelimit: @"./ratelimit.aontu"
 feature: retry: @"./retry.aontu"
 feature: streaming: @"./streaming.aontu"
+feature: telemetry: @"./telemetry.aontu"
 feature: timeout: @"./timeout.aontu"
