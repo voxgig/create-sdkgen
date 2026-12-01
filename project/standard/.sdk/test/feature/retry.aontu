@@ -122,4 +122,12 @@ basic: set: [
     sent: [ {} ]
     out: {}
   }
+
+  # --- construction --------------------------------------------------------
+
+  {
+    name: 'a misspelt option is refused at construction, by name'
+    feature: [ { name: 'retry', active: true, retires: 5 } ]
+    refused: 'retires'
+  }
 ]

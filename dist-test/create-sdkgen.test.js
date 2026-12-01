@@ -198,7 +198,7 @@ async function scaffold(over = {}) {
     };
     const LIBRARY_FLOORS = {
         'aontu': '>=0.76.3',
-        'jostraca': '>=0.42.0',
+        'jostraca': '>=0.43.0',
     };
     const TILDE_RANGE_RE = /^~\d+\.\d+\.\d+$/;
     const atLeast = (version, min) => {

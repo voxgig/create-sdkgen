@@ -1,0 +1,46 @@
+
+basic: set: [
+
+  {
+    name: 'an entry records the operation each request was for'
+    feature: [ { name: 'debug', active: true } ]
+    op: [ { op: '#OP1' } ]
+    out: { entries: [ { op: '#OP1' } ] }
+  }
+
+  {
+    name: 'an onEntry that fails on every call changes no outcome'
+    feature: [ { name: 'debug', active: true, onEntry: '#FAILSINK' } ]
+    op: [ { op: '#OP1' }, { op: '#OP1' } ]
+    sink: [ { op: '#OP1' }, { op: '#OP1' } ]
+    out: { entries: [ { op: '#OP1' }, { op: '#OP1' } ] }
+  }
+
+  # --- the accept sent -----------------------------------------------------
+
+  # A step's headers are the client's own for that call, so this accept is the
+  # client option.
+  {
+    name: 'the client accept option is sent when the call names none'
+    feature: [ { name: 'debug', active: true } ]
+    op: [ { op: '#ALT', headers: { accept: 'application/x-corpus-client' } } ]
+    sent: [ {} ]
+    out: { entries: [ { op: '#ALT', headers: { accept: 'application/x-corpus-client' } } ] }
+  }
+
+  {
+    name: 'a call accept naming a declared response type is the accept sent'
+    feature: [ { name: 'debug', active: true } ]
+    op: [ { op: '#ALT', ctrl: { accept: '#ACCEPT' } } ]
+    sent: [ {} ]
+    out: { entries: [ { op: '#ALT', headers: { accept: '#ACCEPT' } } ] }
+  }
+
+  {
+    name: 'a call accept wins over the client accept option'
+    feature: [ { name: 'debug', active: true } ]
+    op: [ { op: '#ALT', headers: { accept: 'application/x-corpus-client' }, ctrl: { accept: '#ACCEPT' } } ]
+    sent: [ {} ]
+    out: { entries: [ { headers: { accept: '#ACCEPT' } } ] }
+  }
+]

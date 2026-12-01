@@ -58,7 +58,9 @@ basic: set: [
 Everything in a case is data. The runner builds a client with the case's
 features, scripts its transport from `res`, runs the steps in `op`, and
 compares `out` with the client's own record of the section's feature,
-`client._<name>`.
+`client._<name>`. A callback option is data too: the case writes `#SINK`
+where the option takes a function, and lists under `sink` what that function
+was called with. A case with `refused` builds no client at all.
 
 ### A case
 
@@ -66,10 +68,12 @@ compares `out` with the client's own record of the section's feature,
 | --- | --- |
 | `name` | Names the case in every skip and failure message. |
 | `feature` | The client's `feature` option, as a list of `{ name, active, ...options }`. Position is the order features are added, which is the order a transport wrapper nests in, so a case that depends on it (cost inside the cache) states it. |
+| `refused` | Building the client from `feature` fails, with an error whose message contains this text, such as the name of a misspelt option. No step runs, so a refused case carries only `name` and `feature` beside it. |
 | `res` | The scripted transport's answers, used in order. The last one repeats, so a case need not count attempts. |
 | `ctrl` | One control object that every step without a `ctrl` of its own shares, as the pages of a paging walk do. |
 | `op` | The steps, run in order. |
 | `sent` | Every request the transport received, in order. |
+| `sink` | Every value the case's `#SINK` and `#FAILSINK` functions were called with, in order, matched item by item as a list in `out` is. |
 | `pace` | `{ ms, max }`: at most `max` requests reached the transport in any window of `ms` milliseconds. |
 | `out` | What `client._<name>` holds after the last step. A map names only the fields it is about; a list matches item by item and must have the same length. |
 
@@ -111,9 +115,11 @@ strings. An empty entry asserts only that the request was sent, and
 
 A shared case cannot name an entity, because the SDKs that run it have none
 in common. It names operations by token instead, and the runner finds each
-on the generated client by calling the candidates against a plain 200 with no
-feature on and no arguments. A token stands for the same operation
-everywhere in the case, map keys included, as in `rates: { '#OP1': 0.25 }`.
+on the generated client: by calling the candidates against a plain 200 with
+no feature on and no arguments, or, for `#ACTION`, by reading the client's
+config. A token stands for the same thing everywhere in the case, map keys
+included, as in `rates: { '#OP1': 0.25 }`. A step's `op` names an operation;
+`#ACTNAME`, `#ACCEPT`, `#SINK` and `#FAILSINK` stand for values instead.
 
 | Token | Stands for |
 | --- | --- |
@@ -122,23 +128,38 @@ everywhere in the case, map keys included, as in `rates: { '#OP1': 0.25 }`.
 | `#WRITE` | A `create`, `update`, `patch` or `remove` of that entity. |
 | `#ITEM` | An `update`, `patch` or `remove` of that entity that completes with `args: { id: 'corpus-item' }`. |
 | `#OTHER` | The first of `#OP1` and `#OP2` whose entity is not that of `#READ`. |
+| `#ACTION` | An operation with an action that every endpoint carrying it needs a field for. |
+| `#ACTNAME` | That action's name, passed as `args: { '$action': '#ACTNAME' }`. |
+| `#ALT` | An operation whose one endpoint declares a response type beside its first, and which completes with no arguments. |
+| `#ACCEPT` | That second response type, as in `ctrl: { accept: '#ACCEPT' }`. |
+| `#SINK` | A function for a callback option, which keeps every value it is called with for `sink`. It is read only as a whole option value in `feature`. |
+| `#FAILSINK` | The same function, failing on every call after it keeps the value. |
 
 ### What a runner reports
 
-A runner skips, by name and with its reason, a case that needs an operation,
-a `#READ` and `#WRITE` pair, `#ITEM` or `#OTHER` the SDK cannot drive, or a
-feature the SDK was not generated with. A section whose own feature the SDK
-lacks prints `feature.<name>: inert (this SDK does not generate the feature)`.
-Every section that runs prints
-`feature.<name>: ran N of M case(s) against K operation(s)`, and fails when
-no case ran. The ts and js runners also fail a case that leaves a new
-property on `Object` or `Object.prototype`. A `test.json` with no `feature`
-section skips them all.
+A runner skips a case it cannot drive, by name and with the first reason that
+applies:
+
+| The case needs | The runner prints |
+| --- | --- |
+| more operations than complete with no arguments | `skip "<case>": needs N operations, this SDK offers M` |
+| `#READ`, `#WRITE`, `#ITEM` or `#OTHER`, where no entity has both a read and a write | `skip "<case>": needs a read and a write of one entity, this SDK offers none` |
+| an `#ITEM` or `#OTHER` the SDK cannot drive, or an endpoint token for an endpoint the SDK does not have: `#ACTION` or `#ACTNAME` without such an action, `#ALT` or `#ACCEPT` without such a response type | `skip "<case>": needs <token>, which this SDK cannot drive` |
+| a feature the SDK was not generated with | `skip "<case>": needs the <feature> feature, which this SDK does not generate` |
+
+A section whose own feature the SDK lacks prints
+`feature.<name>: inert (this SDK does not generate the feature)`. Every
+section that runs prints
+`feature.<name>: ran N of M case(s) against K operation(s)`, where a refused
+case counts as run, and fails when no case ran. The ts and js runners also
+fail a case that leaves a new property on `Object` or `Object.prototype`. A
+`test.json` with no `feature` section skips them all.
 
 A section that runs but leaves part of its subject to each target's own
-suites says why beside `basic`, as `partial: '<reason>'`. A callback option
-is one such subject, because a function cannot be written as data.
+suites says why beside `basic`, as `partial: '<reason>'`. A callback option is
+not such a subject, since a case writes it as `#SINK`. A function whose own
+behaviour is the subject, such as an injected clock, is one.
 
 In create-sdkgen, `test/corpus.test.ts` checks these sources: every fixture
 compiles and is registered, `test.json` matches them, and every case uses
-only the fields and tokens above.
+only the fields and tokens above, each where a runner reads it.

@@ -354,6 +354,7 @@ describe('shared feature corpus', () => {
     }
 
     for (const e of set) {
+      if (null != e.refused) { continue }
       assert.ok(Array.isArray(e.op) && 0 < e.op.length,
         `cost: case "${e.name}" runs no operation`)
       assert.ok(null != e.out, `cost: case "${e.name}" asserts nothing`)
@@ -391,7 +392,7 @@ describe('shared feature corpus', () => {
 
   test('each section pins the behaviour it was written for', () => {
     const cases = (name: string): any[] => compileFeature(name).basic.set
-    const steps = (name: string): any[] => cases(name).flatMap((k: any) => k.op)
+    const steps = (name: string): any[] => cases(name).flatMap((k: any) => k.op ?? [])
     const answers = (name: string): any[] => cases(name).flatMap((k: any) => k.res ?? [])
     const header = (r: any, h: string): string | undefined =>
       own(r.headers, h) ? String(r.headers[h]) : undefined
@@ -425,6 +426,25 @@ describe('shared feature corpus', () => {
         steps('streaming').some((s: any) => true === s.stream && 0 < s.items) &&
         steps('streaming').some((s: any) => true === s.stream && 0 === s.items) &&
         answers('streaming').some((r: any) => true === r.cut)],
+      ['retry: a misspelt option is refused by its name', () => cases('retry').some((k: any) =>
+        'string' === typeof k.refused && k.feature.some((f: any) => own(f, k.refused)))],
+      ['metrics: the sink is called once per operation', () => cases('metrics').some((k: any) =>
+        callbackTokens(k.feature).includes('#SINK') && 1 < k.op.length && k.op.length === k.sink?.length)],
+      ['metrics: a refusal at PrePoint sends nothing', () => cases('metrics').some((k: any) =>
+        0 === k.sent?.length && k.op.some((s: any) => 'rbac_denied' === s.err))],
+      ['cost, debug, metrics and telemetry: a callback failing on every call', () =>
+        ['cost', 'debug', 'metrics', 'telemetry'].every((n: string) => cases(n).some((k: any) =>
+          callbackTokens(k.feature).includes('#FAILSINK') && Array.isArray(k.sink)))],
+      ['debug: an entry names its operation', () => cases('debug').some((k: any) =>
+        (k.out.entries ?? []).some((e: any) => OPERATIONS.includes(e.op)))],
+      ['debug: the client accept, a call accept, and the call accept over the client', () =>
+        [[true, false], [false, true], [true, true]].every(([client, call]) =>
+          steps('debug').some((s: any) => '#ALT' === s.op &&
+            client === own(s.headers, 'accept') && call === ('#ACCEPT' === s.ctrl?.accept)))],
+      ['cost: an undeclared action or accept is refused before anything is sent', () =>
+        ['point_no_match', 'point_action_invalid', 'spec_accept_undeclared'].every((code: string) =>
+          cases('cost').some((k: any) => 0 === k.sent?.length && 0 === k.out.total?.amount &&
+            k.op.some((s: any) => code === s.err && ['#ACTION', '#ALT'].includes(s.op))))],
     ]
     assert.deepEqual(pins.filter(([, holds]) => !holds()).map(([what]) => what), [])
   })
@@ -434,18 +454,35 @@ describe('shared feature corpus', () => {
 
 // What the feature corpus runners read, by where it sits in a case.
 const GRAMMAR: Record<string, string[]> = {
-  case: ['name', 'feature', 'res', 'ctrl', 'op', 'sent', 'pace', 'out'],
+  case: ['name', 'feature', 'refused', 'res', 'ctrl', 'op', 'sent', 'sink', 'pace', 'out'],
   res: ['status', 'headers', 'body', 'throw', 'cut', 'delay'],
   step: ['op', 'err', 'ctrl', 'args', 'headers', 'wait', 'cancel', 'within', 'together',
     'stream', 'items'],
   sent: ['path', 'query'],
   pace: ['ms', 'max'],
-  token: ['#OP1', '#OP2', '#READ', '#WRITE', '#ITEM', '#OTHER'],
+  token: ['#OP1', '#OP2', '#READ', '#WRITE', '#ITEM', '#OTHER', '#ACTION', '#ALT',
+    '#ACTNAME', '#ACCEPT', '#SINK', '#FAILSINK'],
 }
+
+// The tokens a step's `op` may name; the others stand for values.
+const OPERATIONS = ['#OP1', '#OP2', '#READ', '#WRITE', '#ITEM', '#OTHER', '#ACTION', '#ALT']
+
+const CALLBACKS = ['#SINK', '#FAILSINK']
+
+// A refused case builds no client, so a runner reads nothing else in it.
+const REFUSED_CASE = ['name', 'feature', 'refused']
 
 
 function own(map: any, key: string): boolean {
   return null != map && Object.prototype.hasOwnProperty.call(map, key)
+}
+
+
+// The option values a runner replaces with a function: whole values only.
+function callbackTokens(node: any): string[] {
+  if (Array.isArray(node)) { return node.flatMap(callbackTokens) }
+  if (null != node && 'object' === typeof node) { return Object.values(node).flatMap(callbackTokens) }
+  return CALLBACKS.includes(node) ? [node] : []
 }
 
 
@@ -479,15 +516,32 @@ function grammarFaults(kase: any): string[] {
   if (!Array.isArray(kase.feature) || !kase.feature.every((f: any) => 'string' === typeof f?.name)) {
     faults.push('feature is not a list of named features')
   }
+  const callbacks = callbackTokens(kase.feature)
+  if (tokensIn(kase).filter((t: string) => CALLBACKS.includes(t)).length !== callbacks.length) {
+    faults.push('#SINK and #FAILSINK are read only as a whole option value in feature')
+  }
+
+  if (null != kase.refused) {
+    if ('string' !== typeof kase.refused || '' === kase.refused) {
+      faults.push('refused is not the text the refusal must name')
+    }
+    faults.push(...Object.keys(kase).filter((field: string) => !REFUSED_CASE.includes(field))
+      .map((field: string) => 'case ' + field + ' is read by no runner in a refused case'))
+    return faults
+  }
+
   if (!Array.isArray(kase.op) || 0 === kase.op.length ||
-    !kase.op.every((s: any) => GRAMMAR.token.includes(s?.op))) {
-    faults.push('op is not a list of steps, each naming a token')
+    !kase.op.every((s: any) => OPERATIONS.includes(s?.op))) {
+    faults.push('op is not a list of steps, each naming an operation token')
   }
   if (null == kase.out || 'object' !== typeof kase.out || Array.isArray(kase.out)) {
     faults.push('out is not a map')
   }
   if (null != kase.pace && !GRAMMAR.pace.every((f: string) => 'number' === typeof kase.pace[f])) {
     faults.push('pace needs both ms and max')
+  }
+  if (null != kase.sink && (!Array.isArray(kase.sink) || 0 === callbacks.length)) {
+    faults.push('sink is not a list of what a #SINK or #FAILSINK was called with')
   }
   return faults
 }

@@ -1,0 +1,11 @@
+
+basic: set: [
+
+  {
+    name: 'an exporter that fails on every call changes no outcome'
+    feature: [ { name: 'telemetry', active: true, exporter: '#FAILSINK' } ]
+    op: [ { op: '#OP1' }, { op: '#OP1' } ]
+    sink: [ { name: '#OP1', ok: true }, { name: '#OP1', ok: true } ]
+    out: { spans: [ { name: '#OP1' }, { name: '#OP1' } ] }
+  }
+]
