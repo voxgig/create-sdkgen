@@ -31,6 +31,41 @@ A section with no cases yet says why, in data, as `basic: pending: '<reason>'`,
 and every runner carries the same names on its PENDING list. A section that
 compiles to zero cases without one fails.
 
+### The body codec sections
+
+Four fixtures carry a section beside `basic` for the body codecs:
+`prepareBody` has `form`, `multipart` and `raw`, `makeFetchDef` has
+`encoded`, `resultBody` has `raw`, and `clean` has `binary`. The runners of
+the ts, js, go, py, rb, php, perl, java, ocaml, rust, scala and zig targets
+read them. A runner skips a section its project's `test.json` lacks, and
+skips `prepareBody.form`, `prepareBody.multipart` and `resultBody.raw` in an
+SDK generated without that codec, which is one whose model has no point that
+sends or answers such a body. An empty section fails.
+
+Each entry names itself with `name`, passes its context as `ctx`, or as the
+first of `args`, and asserts with `out`, `err` or `match`. Bytes are written
+as latin1 text, one character to a byte, and no string may hold U+0000,
+because the c target's reader refuses a `test.json` that does.
+
+| Marker | Stands for |
+| --- | --- |
+| `{ 'source$': '<bytes>' }` | A source built by the SDK's `binary.bytes`, with the `name` and `type` written beside it. With `blob: true`, the ts and js runners build it from a `Blob`. |
+| `{ 'bytes$': '<bytes>' }` | Those bytes, held as the target holds bytes. |
+| `'spec$'` | As the second of `args` in `clean.binary`, the context's own `spec`. That spec holds only `headers` and `body`, since some runners pass on no more. |
+
+A `prepareBody` runner fixes the multipart boundary to `BOUNDARY` and answers
+`{ type, body }`: the content type `prepareBody` set, if any, and the body as
+latin1 text. A `resultBody.raw` entry asserts with `match` on the context: a
+text body at `ctx.result.body.$body`, the bytes of a binary read at
+`ctx.ctrl.transfer.bytes`. A `makeFetchDef.encoded` spec carries `base` and
+`path` beside the `url` they join to, because the rust and zig runners build
+the URL rather than take it.
+
+The rust and zig data cannot hold a source, so their runners skip three
+entries by name: `multipart: a source nested in other data is refused`,
+`multipart: a source in the match is refused` and `a source in a record`.
+Renaming one makes those runners run an entry they cannot state.
+
 ## Feature cases
 
 A feature fixture is `feature/<name>.aontu`, registered in

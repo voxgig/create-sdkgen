@@ -2,3 +2,115 @@
 basic: set: [
   { ctx:{response:{body:{a:A,b:B}},result:{}}, match:ctx:result:body:{a:A,b:B} }
 ]
+
+
+# A raw success body, read up to the `maxBuffer` option. In the response,
+# `bytes$` is a body of latin1 bytes; a binary read answers in its transfer.
+
+raw: set: [
+
+  {
+    name: 'raw: a text body is the string under $body'
+    ctx: {
+      point: { response: { kind: 'raw', media: 'text/vtt' } }
+      response: {
+        status: 200
+        headers: { 'content-type': 'text/vtt' }
+        body: 'WEBVTT\n\n00:01 Hello'
+      }
+      result: { status: 200, headers: {} }
+    }
+    match: { ctx: { result: { body: { '$body': 'WEBVTT\n\n00:01 Hello' } } } }
+  }
+
+  {
+    name: 'raw: text is decoded as UTF-8'
+    ctx: {
+      point: { response: { kind: 'raw', media: 'text/plain' } }
+      response: {
+        status: 200
+        headers: { 'content-type': 'text/plain; charset=utf-8' }
+        body: { 'bytes$': 'cafÃ©' }
+      }
+      result: { status: 200, headers: {} }
+    }
+    match: { ctx: { result: { body: { '$body': 'café' } } } }
+  }
+
+  {
+    name: 'raw: a body of exactly maxBuffer bytes is read'
+    ctx: {
+      options: { maxBuffer: 8 }
+      point: { response: { kind: 'raw', media: 'text/plain' } }
+      response: {
+        status: 200
+        headers: { 'content-type': 'text/plain', 'content-length': '8' }
+        body: '01234567'
+      }
+      result: { status: 200, headers: {} }
+    }
+    match: { ctx: { result: { body: { '$body': '01234567' } } } }
+  }
+
+  {
+    name: 'raw: a declared length past maxBuffer is refused before the body is read'
+    ctx: {
+      options: { maxBuffer: 8 }
+      point: { response: { kind: 'raw', media: 'text/plain' } }
+      response: {
+        status: 200
+        headers: { 'content-type': 'text/plain', 'content-length': '10' }
+        body: '0123456789'
+      }
+      result: { status: 200, headers: {} }
+    }
+    err: 'response: body of 10 bytes exceeds maxBuffer (8 bytes)'
+  }
+
+  {
+    name: 'raw: an undeclared length is counted as the body is read'
+    ctx: {
+      options: { maxBuffer: 8 }
+      point: { response: { kind: 'raw', media: 'text/plain' } }
+      response: {
+        status: 200
+        headers: { 'content-type': 'text/plain' }
+        body: '0123456789abcde'
+      }
+      result: { status: 200, headers: {} }
+    }
+    err: 'response: body is longer than maxBuffer (8 bytes)'
+  }
+
+  {
+    name: 'raw: bytes go to a binary read, never into the record'
+    ctx: {
+      point: { response: { kind: 'raw', media: 'audio/wav', binary: true } }
+      ctrl: { transfer: { slot: 'audio', direction: 'read' } }
+      response: {
+        status: 200
+        headers: { 'content-type': 'audio/wav' }
+        body: { 'bytes$': 'RIFFÿ\r\n' }
+      }
+      result: { status: 200, headers: {} }
+    }
+    match: { ctx: { ctrl: { transfer: { bytes: 'RIFFÿ\r\n' } } } }
+  }
+
+  {
+    name: 'raw: bytes past maxBuffer are refused'
+    ctx: {
+      options: { maxBuffer: 4 }
+      point: { response: { kind: 'raw', media: 'audio/wav', binary: true } }
+      ctrl: { transfer: { slot: 'audio', direction: 'read' } }
+      response: {
+        status: 200
+        headers: { 'content-type': 'audio/wav' }
+        body: { 'bytes$': 'RIFFÿ\r\n' }
+      }
+      result: { status: 200, headers: {} }
+    }
+    err: 'response: body is longer than maxBuffer (4 bytes)'
+  }
+
+]

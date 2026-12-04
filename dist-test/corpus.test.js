@@ -446,6 +446,124 @@ function grammarFaults(kase) {
     }
     return faults;
 }
+// The body codec sections sit beside `basic` in their primary fixtures. A
+// runner skips one its project's test.json lacks, so a missing one passes
+// silently.
+const CODEC_SECTIONS = [
+    ['prepareBody', 'form'], ['prepareBody', 'multipart'], ['prepareBody', 'raw'],
+    ['makeFetchDef', 'encoded'], ['resultBody', 'raw'], ['clean', 'binary'],
+];
+const CODEC_ENTRY = ['name', 'ctx', 'args', 'out', 'err', 'match'];
+const CODEC_MARKERS = ['source$', 'bytes$'];
+// The rust and zig runners skip these by name: their data holds no source.
+const INEXPRESSIBLE = [
+    'multipart: a source nested in other data is refused',
+    'multipart: a source in the match is refused',
+    'a source in a record',
+];
+function codecSet(fn, kind) {
+    return compile(fn)[kind]?.set ?? [];
+}
+function markersIn(node) {
+    if (Array.isArray(node)) {
+        return node.flatMap(markersIn);
+    }
+    if (null == node || 'object' !== typeof node) {
+        return [];
+    }
+    return Object.keys(node).flatMap((key) => [
+        ...(CODEC_MARKERS.includes(key) ? [[key, node[key]]] : []),
+        ...markersIn(node[key]),
+    ]);
+}
+function stringsIn(node) {
+    if ('string' === typeof node) {
+        return [node];
+    }
+    if (Array.isArray(node)) {
+        return node.flatMap(stringsIn);
+    }
+    if (null == node || 'object' !== typeof node) {
+        return [];
+    }
+    return Object.keys(node).flatMap((key) => [key, ...stringsIn(node[key])]);
+}
+(0, node_test_1.describe)('the body codec sections', () => {
+    (0, node_test_1.test)('each section has cases', () => {
+        const empty = CODEC_SECTIONS.filter(([fn, kind]) => 0 === codecSet(fn, kind).length)
+            .map(([fn, kind]) => fn + '.' + kind);
+        node_assert_1.default.deepEqual(empty, []);
+    });
+    (0, node_test_1.test)('every entry uses only the fields and markers the runners read', () => {
+        const bad = [];
+        for (const [fn, kind] of CODEC_SECTIONS) {
+            const named = new Set();
+            for (const entry of codecSet(fn, kind)) {
+                const at = `${fn}.${kind}: "${entry.name}": `;
+                bad.push(...Object.keys(entry).filter((field) => !CODEC_ENTRY.includes(field))
+                    .map((field) => at + field + ' is read by no runner'));
+                if ('string' !== typeof entry.name || '' === entry.name) {
+                    bad.push(at + 'no name');
+                }
+                if (named.has(entry.name)) {
+                    bad.push(at + 'the name is not unique');
+                }
+                named.add(entry.name);
+                if ((null == entry.ctx) === (null == entry.args)) {
+                    bad.push(at + 'needs ctx or args');
+                }
+                if (null == entry.out && null == entry.err && null == entry.match) {
+                    bad.push(at + 'asserts nothing');
+                }
+                for (const [marker, bytes] of markersIn([entry.ctx, entry.args])) {
+                    if ('string' !== typeof bytes || [...bytes].some((c) => 0xff < c.codePointAt(0))) {
+                        bad.push(at + marker + ' is not latin1 text');
+                    }
+                }
+                const spec = (entry.args ?? []).indexOf('spec$');
+                if (-1 !== spec && ('clean.binary' !== fn + '.' + kind || 1 !== spec)) {
+                    bad.push(at + 'spec$ is read only as the second argument in clean.binary');
+                }
+            }
+        }
+        node_assert_1.default.deepEqual(bad, []);
+    });
+    (0, node_test_1.test)('no string holds U+0000, which the c runner\'s reader refuses', () => {
+        const compiled = JSON.parse(Fs.readFileSync(TEST_JSON, 'utf8'));
+        const nul = stringsIn(compiled).filter((s) => s.includes('\u0000'));
+        node_assert_1.default.deepEqual(nul, []);
+    });
+    (0, node_test_1.test)('each name the rust and zig runners skip names one entry', () => {
+        const names = CODEC_SECTIONS.flatMap(([fn, kind]) => codecSet(fn, kind).map((entry) => entry.name));
+        node_assert_1.default.deepEqual(INEXPRESSIBLE.filter((name) => 1 !== names.filter((n) => name === n).length), []);
+    });
+    (0, node_test_1.test)('each section pins the behaviour it was written for', () => {
+        const errs = (fn, kind) => codecSet(fn, kind).map((e) => e.err).filter((e) => 'string' === typeof e);
+        const bodies = (fn, kind) => codecSet(fn, kind).map((e) => e.out?.body).filter((b) => null != b);
+        const described = (type) => bodies('clean', 'binary')
+            .some((b) => 'bytes' === b['binary$'] && type === b.type && 0 < b.size);
+        const pins = [
+            ['prepareBody.form: escaping, a file field, and a source refused', () => bodies('prepareBody', 'form').some((b) => b.includes('%C3%A9+')) &&
+                    bodies('prepareBody', 'form').some((b) => /^file=RIFF%FF/.test(b)) &&
+                    errs('prepareBody', 'form').some((e) => e.includes('"name"'))],
+            ['prepareBody.multipart: no header breaks out of a part', () => bodies('prepareBody', 'multipart').some((b) => b.includes('name="a%22b%0D%0AX-Evil: 1%5C"') && b.includes('filename="we%22ird%0D%0A.wav"'))],
+            ['prepareBody.multipart: a file part keeps its base name only', () => bodies('prepareBody', 'multipart').some((b) => b.includes('filename="take two.wav"'))],
+            ['prepareBody.multipart: each refusal', () => ['line break', '"title"', '"meta.inner.0"', '"id"'].every((part) => errs('prepareBody', 'multipart').some((e) => e.includes(part)))],
+            ['prepareBody.raw: a source, bytes, text, and a source refused', () => 3 <= bodies('prepareBody', 'raw').length &&
+                    errs('prepareBody', 'raw').some((e) => e.includes('"cover"'))],
+            ['makeFetchDef.encoded: each body kind, and JSON for a JSON point', () => ['form', 'multipart', 'raw', 'json'].every((kind) => codecSet('makeFetchDef', 'encoded').some((e) => kind === e.ctx.point?.body?.kind)) &&
+                    bodies('makeFetchDef', 'encoded').includes('"x"')],
+            ['resultBody.raw: text under $body, a binary read, and both bounds', () => codecSet('resultBody', 'raw').some((e) => null != e.match?.ctx?.result?.body?.['$body']) &&
+                    codecSet('resultBody', 'raw').some((e) => null != e.match?.ctx?.ctrl?.transfer?.bytes) &&
+                    errs('resultBody', 'raw').some((e) => /bytes exceeds maxBuffer/.test(e)) &&
+                    errs('resultBody', 'raw').some((e) => /is longer than maxBuffer/.test(e))],
+            ['clean.binary: a raw, a multipart and a form body described, text kept', () => described('audio/wav') && described('multipart/form-data; boundary=BOUNDARY') &&
+                    described('application/x-www-form-urlencoded') &&
+                    bodies('clean', 'binary').some((b) => 'string' === typeof b)],
+        ];
+        node_assert_1.default.deepEqual(pins.filter(([, holds]) => !holds()).map(([what]) => what), []);
+    });
+});
 (0, node_test_1.describe)('generated-SDK CI covers every target', () => {
     // TARGETS is the list the CLI takes a positional target from. A target with
     // no CI job is generated into consumer repos and never compiled there.

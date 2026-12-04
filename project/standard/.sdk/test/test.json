@@ -2534,6 +2534,234 @@
             ]
           }
         ]
+      },
+      "binary": {
+        "set": [
+          {
+            "args": [
+              {
+                "point": {
+                  "body": {
+                    "binary": true,
+                    "kind": "raw",
+                    "media": "audio/wav"
+                  }
+                },
+                "spec": {
+                  "body": {
+                    "bytes$": "RIFFdata"
+                  },
+                  "headers": {
+                    "content-type": "audio/wav"
+                  }
+                }
+              },
+              "spec$"
+            ],
+            "name": "clean: a raw binary body is described, never copied",
+            "out": {
+              "body": {
+                "binary$": "bytes",
+                "size": 8,
+                "type": "audio/wav"
+              },
+              "headers": {
+                "content-type": "audio/wav"
+              }
+            }
+          },
+          {
+            "args": [
+              {
+                "point": {
+                  "body": {
+                    "binary": true,
+                    "kind": "raw",
+                    "media": "audio/wav"
+                  }
+                },
+                "spec": {
+                  "body": "RIFFdata",
+                  "headers": {
+                    "content-type": "audio/wav"
+                  }
+                }
+              },
+              "spec$"
+            ],
+            "name": "clean: a string body on a binary point is described too",
+            "out": {
+              "body": {
+                "binary$": "bytes",
+                "size": 8,
+                "type": "audio/wav"
+              },
+              "headers": {
+                "content-type": "audio/wav"
+              }
+            }
+          },
+          {
+            "args": [
+              {
+                "point": {
+                  "body": {
+                    "fields": [
+                      {
+                        "binary": true,
+                        "media": "audio/wav",
+                        "name": "audio"
+                      },
+                      {
+                        "name": "title"
+                      }
+                    ],
+                    "kind": "multipart",
+                    "media": "multipart/form-data"
+                  }
+                },
+                "spec": {
+                  "body": {
+                    "bytes$": "--BOUNDARY\r\nContent-Disposition: form-data; name=\"audio\"; filename=\"pilot.wav\"\r\nContent-Type: audio/wav\r\n\r\nRIFFdata\r\n--BOUNDARY--\r\n"
+                  },
+                  "headers": {
+                    "content-type": "multipart/form-data; boundary=BOUNDARY"
+                  }
+                }
+              },
+              "spec$"
+            ],
+            "name": "clean: a multipart body is described with its content type",
+            "out": {
+              "body": {
+                "binary$": "bytes",
+                "size": 131,
+                "type": "multipart/form-data; boundary=BOUNDARY"
+              },
+              "headers": {
+                "content-type": "multipart/form-data; boundary=BOUNDARY"
+              }
+            }
+          },
+          {
+            "args": [
+              {
+                "point": {
+                  "body": {
+                    "fields": [
+                      {
+                        "binary": true,
+                        "name": "file"
+                      },
+                      {
+                        "name": "name"
+                      }
+                    ],
+                    "kind": "form",
+                    "media": "application/x-www-form-urlencoded"
+                  }
+                },
+                "spec": {
+                  "body": "file=RIFFdata&name=x",
+                  "headers": {
+                    "content-type": "application/x-www-form-urlencoded"
+                  }
+                }
+              },
+              "spec$"
+            ],
+            "name": "clean: a form body that carries a file is described",
+            "out": {
+              "body": {
+                "binary$": "bytes",
+                "size": 20,
+                "type": "application/x-www-form-urlencoded"
+              },
+              "headers": {
+                "content-type": "application/x-www-form-urlencoded"
+              }
+            }
+          },
+          {
+            "args": [
+              {
+                "point": {
+                  "body": {
+                    "fields": [
+                      {
+                        "name": "note"
+                      }
+                    ],
+                    "kind": "form",
+                    "media": "application/x-www-form-urlencoded"
+                  }
+                },
+                "spec": {
+                  "body": "note=hello",
+                  "headers": {
+                    "content-type": "application/x-www-form-urlencoded"
+                  }
+                }
+              },
+              "spec$"
+            ],
+            "name": "clean: a form body without a file stays data",
+            "out": {
+              "body": "note=hello",
+              "headers": {
+                "content-type": "application/x-www-form-urlencoded"
+              }
+            }
+          },
+          {
+            "args": [
+              {
+                "point": {
+                  "body": {
+                    "kind": "raw",
+                    "media": "text/vtt"
+                  }
+                },
+                "spec": {
+                  "body": "WEBVTT",
+                  "headers": {
+                    "content-type": "text/vtt"
+                  }
+                }
+              },
+              "spec$"
+            ],
+            "name": "clean: a raw text body stays data",
+            "out": {
+              "body": "WEBVTT",
+              "headers": {
+                "content-type": "text/vtt"
+              }
+            }
+          },
+          {
+            "args": [
+              {},
+              {
+                "audio": {
+                  "name": "pilot.wav",
+                  "source$": "RIFFdata",
+                  "type": "audio/wav"
+                },
+                "title": "Pilot"
+              }
+            ],
+            "name": "a source in a record",
+            "out": {
+              "audio": {
+                "binary$": "bytes",
+                "size": 8,
+                "type": "audio/wav"
+              },
+              "title": "Pilot"
+            }
+          }
+        ]
       }
     },
     "done": {
@@ -2686,6 +2914,179 @@
       "basic": {
         "pending": "Depends on a fully built ctx (spec + point + options) that the runner cannot assemble from a literal map.",
         "set": []
+      },
+      "encoded": {
+        "set": [
+          {
+            "ctx": {
+              "point": {
+                "body": {
+                  "fields": [
+                    {
+                      "name": "note"
+                    },
+                    {
+                      "list": true,
+                      "name": "topics"
+                    }
+                  ],
+                  "kind": "form",
+                  "media": "application/x-www-form-urlencoded"
+                }
+              },
+              "spec": {
+                "base": "http://localhost:8080",
+                "body": "note=a+b%26c&topics=x&topics=y",
+                "headers": {
+                  "content-type": "application/x-www-form-urlencoded"
+                },
+                "method": "POST",
+                "path": "episode",
+                "url": "http://localhost:8080/episode"
+              }
+            },
+            "name": "encoded: a form body is sent as the string it is",
+            "out": {
+              "body": "note=a+b%26c&topics=x&topics=y",
+              "headers": {
+                "content-type": "application/x-www-form-urlencoded"
+              },
+              "method": "POST",
+              "url": "http://localhost:8080/episode"
+            }
+          },
+          {
+            "ctx": {
+              "point": {
+                "body": {
+                  "fields": [
+                    {
+                      "binary": true,
+                      "media": "audio/wav",
+                      "name": "audio"
+                    },
+                    {
+                      "name": "title"
+                    }
+                  ],
+                  "kind": "multipart",
+                  "media": "multipart/form-data"
+                }
+              },
+              "spec": {
+                "base": "http://localhost:8080",
+                "body": {
+                  "bytes$": "--BOUNDARY\r\nContent-Disposition: form-data; name=\"audio\"\r\nContent-Type: audio/wav\r\n\r\nRIFFÿ\r\n\r\n--BOUNDARY--\r\n"
+                },
+                "headers": {
+                  "content-type": "multipart/form-data; boundary=BOUNDARY"
+                },
+                "method": "POST",
+                "path": "episode",
+                "url": "http://localhost:8080/episode"
+              }
+            },
+            "name": "encoded: a multipart body is sent as its bytes",
+            "out": {
+              "body": "--BOUNDARY\r\nContent-Disposition: form-data; name=\"audio\"\r\nContent-Type: audio/wav\r\n\r\nRIFFÿ\r\n\r\n--BOUNDARY--\r\n",
+              "headers": {
+                "content-type": "multipart/form-data; boundary=BOUNDARY"
+              },
+              "method": "POST",
+              "url": "http://localhost:8080/episode"
+            }
+          },
+          {
+            "ctx": {
+              "point": {
+                "body": {
+                  "binary": true,
+                  "kind": "raw",
+                  "media": "audio/wav"
+                }
+              },
+              "spec": {
+                "base": "http://localhost:8080",
+                "body": {
+                  "bytes$": "RIFFÿ\r\n"
+                },
+                "headers": {
+                  "content-type": "audio/wav"
+                },
+                "method": "PUT",
+                "path": "episode",
+                "url": "http://localhost:8080/episode"
+              }
+            },
+            "name": "encoded: a raw body of bytes is sent as it is",
+            "out": {
+              "body": "RIFFÿ\r\n",
+              "headers": {
+                "content-type": "audio/wav"
+              },
+              "method": "PUT",
+              "url": "http://localhost:8080/episode"
+            }
+          },
+          {
+            "ctx": {
+              "point": {
+                "body": {
+                  "kind": "raw",
+                  "media": "text/vtt"
+                }
+              },
+              "spec": {
+                "base": "http://localhost:8080",
+                "body": "WEBVTT",
+                "headers": {
+                  "content-type": "text/vtt"
+                },
+                "method": "PUT",
+                "path": "episode",
+                "url": "http://localhost:8080/episode"
+              }
+            },
+            "name": "encoded: raw text is sent as the string it is",
+            "out": {
+              "body": "WEBVTT",
+              "headers": {
+                "content-type": "text/vtt"
+              },
+              "method": "PUT",
+              "url": "http://localhost:8080/episode"
+            }
+          },
+          {
+            "ctx": {
+              "point": {
+                "body": {
+                  "kind": "json",
+                  "media": "application/json"
+                }
+              },
+              "spec": {
+                "base": "http://localhost:8080",
+                "body": "x",
+                "headers": {
+                  "content-type": "application/json"
+                },
+                "method": "POST",
+                "path": "episode",
+                "url": "http://localhost:8080/episode"
+              }
+            },
+            "name": "encoded: a string on a JSON point is sent as JSON",
+            "out": {
+              "body": "\"x\"",
+              "headers": {
+                "content-type": "application/json"
+              },
+              "method": "POST",
+              "url": "http://localhost:8080/episode"
+            }
+          }
+        ]
       }
     },
     "makeOptions": {
@@ -3640,6 +4041,901 @@
             }
           }
         ]
+      },
+      "form": {
+        "set": [
+          {
+            "ctx": {
+              "opname": "create",
+              "point": {
+                "body": {
+                  "fields": [
+                    {
+                      "join": ",",
+                      "name": "ids"
+                    },
+                    {
+                      "name": "name"
+                    },
+                    {
+                      "list": true,
+                      "name": "tags"
+                    }
+                  ],
+                  "kind": "form",
+                  "media": "application/x-www-form-urlencoded"
+                },
+                "transform": {
+                  "req": "`reqdata`"
+                }
+              },
+              "reqdata": {
+                "extra": true,
+                "ids": [
+                  1,
+                  2,
+                  3
+                ],
+                "name": "a b&c",
+                "tags": [
+                  "x",
+                  "y"
+                ],
+                "zeta": "z"
+              }
+            },
+            "name": "form: declared fields in model order, then the rest in code point order",
+            "out": {
+              "body": "ids=1%2C2%2C3&name=a+b%26c&tags=x&tags=y&extra=true&zeta=z",
+              "type": "application/x-www-form-urlencoded"
+            }
+          },
+          {
+            "ctx": {
+              "opname": "create",
+              "point": {
+                "body": {
+                  "fields": [
+                    {
+                      "join": ",",
+                      "name": "ids"
+                    },
+                    {
+                      "name": "name"
+                    },
+                    {
+                      "list": true,
+                      "name": "tags"
+                    }
+                  ],
+                  "kind": "form",
+                  "media": "application/x-www-form-urlencoded"
+                },
+                "transform": {
+                  "req": "`reqdata`"
+                }
+              },
+              "reqdata": {
+                "name": "café *-._~/"
+              }
+            },
+            "name": "form: UTF-8, then every byte outside the unreserved set escaped",
+            "out": {
+              "body": "name=caf%C3%A9+*-._%7E%2F",
+              "type": "application/x-www-form-urlencoded"
+            }
+          },
+          {
+            "ctx": {
+              "opname": "create",
+              "point": {
+                "body": {
+                  "fields": [
+                    {
+                      "join": ",",
+                      "name": "ids"
+                    },
+                    {
+                      "name": "name"
+                    },
+                    {
+                      "list": true,
+                      "name": "tags"
+                    }
+                  ],
+                  "kind": "form",
+                  "media": "application/x-www-form-urlencoded"
+                },
+                "transform": {
+                  "req": "`reqdata`"
+                }
+              },
+              "reqdata": {
+                "meta": {
+                  "k": 1
+                }
+              }
+            },
+            "name": "form: a map is JSON",
+            "out": {
+              "body": "meta=%7B%22k%22%3A1%7D",
+              "type": "application/x-www-form-urlencoded"
+            }
+          },
+          {
+            "ctx": {
+              "opname": "create",
+              "point": {
+                "body": {
+                  "fields": [
+                    {
+                      "join": ",",
+                      "name": "ids"
+                    },
+                    {
+                      "name": "name"
+                    },
+                    {
+                      "list": true,
+                      "name": "tags"
+                    }
+                  ],
+                  "kind": "form",
+                  "media": "application/x-www-form-urlencoded"
+                },
+                "transform": {
+                  "req": "`reqdata`"
+                }
+              },
+              "reqdata": {}
+            },
+            "name": "form: no data is an empty body",
+            "out": {
+              "body": "",
+              "type": "application/x-www-form-urlencoded"
+            }
+          },
+          {
+            "ctx": {
+              "opname": "create",
+              "point": {
+                "body": {
+                  "fields": [
+                    {
+                      "binary": true,
+                      "name": "file"
+                    },
+                    {
+                      "name": "name"
+                    }
+                  ],
+                  "kind": "form",
+                  "media": "application/x-www-form-urlencoded"
+                },
+                "transform": {
+                  "req": "`reqdata`"
+                }
+              },
+              "reqdata": {
+                "file": {
+                  "source$": "RIFFÿ\r\n"
+                },
+                "name": "x"
+              }
+            },
+            "name": "form: a file field sends its bytes, each escaped",
+            "out": {
+              "body": "file=RIFF%FF%0D%0A&name=x",
+              "type": "application/x-www-form-urlencoded"
+            }
+          },
+          {
+            "ctx": {
+              "opname": "create",
+              "point": {
+                "body": {
+                  "fields": [
+                    {
+                      "join": ",",
+                      "name": "ids"
+                    },
+                    {
+                      "name": "name"
+                    },
+                    {
+                      "list": true,
+                      "name": "tags"
+                    }
+                  ],
+                  "kind": "form",
+                  "media": "application/x-www-form-urlencoded"
+                },
+                "transform": {
+                  "req": "`reqdata`"
+                }
+              },
+              "reqdata": {
+                "name": {
+                  "source$": "x"
+                }
+              }
+            },
+            "err": "A binary source was passed in \"name\"",
+            "name": "form: a source in a field not declared binary is refused"
+          }
+        ]
+      },
+      "multipart": {
+        "set": [
+          {
+            "ctx": {
+              "opname": "create",
+              "point": {
+                "body": {
+                  "fields": [
+                    {
+                      "binary": true,
+                      "media": "audio/wav",
+                      "name": "file"
+                    },
+                    {
+                      "list": true,
+                      "name": "tags"
+                    },
+                    {
+                      "name": "title"
+                    }
+                  ],
+                  "kind": "multipart",
+                  "media": "multipart/form-data"
+                },
+                "transform": {
+                  "req": "`reqdata`"
+                }
+              },
+              "reqdata": {
+                "file": {
+                  "name": "/home/me/pilot.wav",
+                  "source$": "RIFFÿ\r\n",
+                  "type": "audio/wav"
+                },
+                "tags": [
+                  "a",
+                  "b"
+                ],
+                "title": "Pilot"
+              }
+            },
+            "name": "multipart: a file part, a list and a text field",
+            "out": {
+              "body": "--BOUNDARY\r\nContent-Disposition: form-data; name=\"file\"; filename=\"pilot.wav\"\r\nContent-Type: audio/wav\r\n\r\nRIFFÿ\r\n\r\n--BOUNDARY\r\nContent-Disposition: form-data; name=\"tags\"\r\n\r\na\r\n--BOUNDARY\r\nContent-Disposition: form-data; name=\"tags\"\r\n\r\nb\r\n--BOUNDARY\r\nContent-Disposition: form-data; name=\"title\"\r\n\r\nPilot\r\n--BOUNDARY--\r\n",
+              "type": "multipart/form-data; boundary=BOUNDARY"
+            }
+          },
+          {
+            "ctx": {
+              "opname": "create",
+              "point": {
+                "body": {
+                  "fields": [
+                    {
+                      "binary": true,
+                      "media": "audio/wav",
+                      "name": "file"
+                    },
+                    {
+                      "list": true,
+                      "name": "tags"
+                    },
+                    {
+                      "name": "title"
+                    }
+                  ],
+                  "kind": "multipart",
+                  "media": "multipart/form-data"
+                },
+                "transform": {
+                  "req": "`reqdata`"
+                }
+              },
+              "reqdata": {
+                "a\"b\r\nX-Evil: 1\\": "v",
+                "file": {
+                  "name": "we\"ird\r\n.wav",
+                  "source$": "x"
+                }
+              }
+            },
+            "name": "multipart: a quote, a line break or a backslash in a name cannot break out",
+            "out": {
+              "body": "--BOUNDARY\r\nContent-Disposition: form-data; name=\"file\"; filename=\"we%22ird%0D%0A.wav\"\r\nContent-Type: audio/wav\r\n\r\nx\r\n--BOUNDARY\r\nContent-Disposition: form-data; name=\"a%22b%0D%0AX-Evil: 1%5C\"\r\n\r\nv\r\n--BOUNDARY--\r\n",
+              "type": "multipart/form-data; boundary=BOUNDARY"
+            }
+          },
+          {
+            "ctx": {
+              "opname": "create",
+              "point": {
+                "body": {
+                  "fields": [
+                    {
+                      "binary": true,
+                      "media": "audio/wav",
+                      "name": "file"
+                    },
+                    {
+                      "list": true,
+                      "name": "tags"
+                    },
+                    {
+                      "name": "title"
+                    }
+                  ],
+                  "kind": "multipart",
+                  "media": "multipart/form-data"
+                },
+                "transform": {
+                  "req": "`reqdata`"
+                }
+              },
+              "reqdata": {
+                "file": {
+                  "name": "C:\\Users\\me\\take two.wav",
+                  "source$": "x",
+                  "type": "audio/x-wav"
+                }
+              }
+            },
+            "name": "multipart: a file name is its base name, from either separator",
+            "out": {
+              "body": "--BOUNDARY\r\nContent-Disposition: form-data; name=\"file\"; filename=\"take two.wav\"\r\nContent-Type: audio/x-wav\r\n\r\nx\r\n--BOUNDARY--\r\n",
+              "type": "multipart/form-data; boundary=BOUNDARY"
+            }
+          },
+          {
+            "ctx": {
+              "opname": "create",
+              "point": {
+                "body": {
+                  "fields": [
+                    {
+                      "binary": true,
+                      "media": "audio/wav",
+                      "name": "file"
+                    },
+                    {
+                      "list": true,
+                      "name": "tags"
+                    },
+                    {
+                      "name": "title"
+                    }
+                  ],
+                  "kind": "multipart",
+                  "media": "multipart/form-data"
+                },
+                "transform": {
+                  "req": "`reqdata`"
+                }
+              },
+              "reqdata": {
+                "file": {
+                  "source$": "x"
+                }
+              }
+            },
+            "name": "multipart: a withheld name sends no filename, and the field's type",
+            "out": {
+              "body": "--BOUNDARY\r\nContent-Disposition: form-data; name=\"file\"\r\nContent-Type: audio/wav\r\n\r\nx\r\n--BOUNDARY--\r\n",
+              "type": "multipart/form-data; boundary=BOUNDARY"
+            }
+          },
+          {
+            "ctx": {
+              "opname": "create",
+              "point": {
+                "body": {
+                  "fields": [
+                    {
+                      "binary": true,
+                      "media": "audio/wav",
+                      "name": "file"
+                    },
+                    {
+                      "list": true,
+                      "name": "tags"
+                    },
+                    {
+                      "name": "title"
+                    }
+                  ],
+                  "kind": "multipart",
+                  "media": "multipart/form-data"
+                },
+                "transform": {
+                  "req": "`reqdata`"
+                }
+              },
+              "reqdata": {
+                "file": {
+                  "name": "/tmp/",
+                  "source$": "x"
+                }
+              }
+            },
+            "name": "multipart: a name that is all path is withheld",
+            "out": {
+              "body": "--BOUNDARY\r\nContent-Disposition: form-data; name=\"file\"\r\nContent-Type: audio/wav\r\n\r\nx\r\n--BOUNDARY--\r\n",
+              "type": "multipart/form-data; boundary=BOUNDARY"
+            }
+          },
+          {
+            "ctx": {
+              "opname": "create",
+              "point": {
+                "body": {
+                  "fields": [
+                    {
+                      "binary": true,
+                      "name": "doc"
+                    }
+                  ],
+                  "kind": "multipart",
+                  "media": "multipart/form-data"
+                },
+                "transform": {
+                  "req": "`reqdata`"
+                }
+              },
+              "reqdata": {
+                "doc": {
+                  "bytes$": "%PDF"
+                }
+              }
+            },
+            "name": "multipart: a part with no declared type is application/octet-stream",
+            "out": {
+              "body": "--BOUNDARY\r\nContent-Disposition: form-data; name=\"doc\"\r\nContent-Type: application/octet-stream\r\n\r\n%PDF\r\n--BOUNDARY--\r\n",
+              "type": "multipart/form-data; boundary=BOUNDARY"
+            }
+          },
+          {
+            "ctx": {
+              "opname": "create",
+              "point": {
+                "body": {
+                  "fields": [
+                    {
+                      "binary": true,
+                      "media": "audio/wav",
+                      "name": "file"
+                    },
+                    {
+                      "list": true,
+                      "name": "tags"
+                    },
+                    {
+                      "name": "title"
+                    }
+                  ],
+                  "kind": "multipart",
+                  "media": "multipart/form-data"
+                },
+                "transform": {
+                  "req": "`reqdata`"
+                }
+              },
+              "reqdata": {
+                "file": "/etc/passwd"
+              }
+            },
+            "name": "multipart: a path-shaped string is content, never a path",
+            "out": {
+              "body": "--BOUNDARY\r\nContent-Disposition: form-data; name=\"file\"\r\nContent-Type: audio/wav\r\n\r\n/etc/passwd\r\n--BOUNDARY--\r\n",
+              "type": "multipart/form-data; boundary=BOUNDARY"
+            }
+          },
+          {
+            "ctx": {
+              "opname": "create",
+              "point": {
+                "body": {
+                  "fields": [
+                    {
+                      "binary": true,
+                      "media": "audio/wav",
+                      "name": "file"
+                    },
+                    {
+                      "list": true,
+                      "name": "tags"
+                    },
+                    {
+                      "name": "title"
+                    }
+                  ],
+                  "kind": "multipart",
+                  "media": "multipart/form-data"
+                },
+                "transform": {
+                  "req": "`reqdata`"
+                }
+              },
+              "reqdata": {
+                "file": {
+                  "source$": "x",
+                  "type": "audio/wav\r\nX-Evil: 1"
+                }
+              }
+            },
+            "err": "contains a line break",
+            "name": "multipart: a media type with a line break is refused"
+          },
+          {
+            "ctx": {
+              "opname": "create",
+              "point": {
+                "body": {
+                  "fields": [
+                    {
+                      "binary": true,
+                      "media": "audio/wav",
+                      "name": "file"
+                    },
+                    {
+                      "list": true,
+                      "name": "tags"
+                    },
+                    {
+                      "name": "title"
+                    }
+                  ],
+                  "kind": "multipart",
+                  "media": "multipart/form-data"
+                },
+                "transform": {
+                  "req": "`reqdata`"
+                }
+              },
+              "reqdata": {
+                "title": {
+                  "source$": "x"
+                }
+              }
+            },
+            "err": "A binary source was passed in \"title\"",
+            "name": "multipart: a source outside a binary field is refused"
+          },
+          {
+            "ctx": {
+              "opname": "create",
+              "point": {
+                "body": {
+                  "fields": [
+                    {
+                      "binary": true,
+                      "media": "audio/wav",
+                      "name": "file"
+                    },
+                    {
+                      "list": true,
+                      "name": "tags"
+                    },
+                    {
+                      "name": "title"
+                    }
+                  ],
+                  "kind": "multipart",
+                  "media": "multipart/form-data"
+                },
+                "transform": {
+                  "req": "`reqdata`"
+                }
+              },
+              "reqdata": {
+                "meta": {
+                  "inner": [
+                    {
+                      "source$": "x"
+                    }
+                  ]
+                }
+              }
+            },
+            "err": "A binary source was passed in \"meta.inner.0\"",
+            "name": "multipart: a source nested in other data is refused"
+          },
+          {
+            "ctx": {
+              "opname": "create",
+              "point": {
+                "body": {
+                  "fields": [
+                    {
+                      "binary": true,
+                      "media": "audio/wav",
+                      "name": "file"
+                    },
+                    {
+                      "list": true,
+                      "name": "tags"
+                    },
+                    {
+                      "name": "title"
+                    }
+                  ],
+                  "kind": "multipart",
+                  "media": "multipart/form-data"
+                },
+                "transform": {
+                  "req": "`reqdata`"
+                }
+              },
+              "reqdata": {},
+              "reqmatch": {
+                "id": {
+                  "source$": "x"
+                }
+              }
+            },
+            "err": "A binary source was passed in \"id\"",
+            "name": "multipart: a source in the match is refused"
+          },
+          {
+            "ctx": {
+              "opname": "create",
+              "point": {
+                "body": {
+                  "fields": [
+                    {
+                      "binary": true,
+                      "list": true,
+                      "name": "files"
+                    }
+                  ],
+                  "kind": "multipart",
+                  "media": "multipart/form-data"
+                },
+                "transform": {
+                  "req": "`reqdata`"
+                }
+              },
+              "reqdata": {
+                "files": [
+                  {
+                    "name": "a.txt",
+                    "source$": "one",
+                    "type": "text/plain"
+                  },
+                  {
+                    "bytes$": "two"
+                  }
+                ]
+              }
+            },
+            "name": "multipart: a list of files is a part each",
+            "out": {
+              "body": "--BOUNDARY\r\nContent-Disposition: form-data; name=\"files\"; filename=\"a.txt\"\r\nContent-Type: text/plain\r\n\r\none\r\n--BOUNDARY\r\nContent-Disposition: form-data; name=\"files\"\r\nContent-Type: application/octet-stream\r\n\r\ntwo\r\n--BOUNDARY--\r\n",
+              "type": "multipart/form-data; boundary=BOUNDARY"
+            }
+          },
+          {
+            "ctx": {
+              "opname": "create",
+              "point": {
+                "body": {
+                  "fields": [
+                    {
+                      "binary": true,
+                      "media": "audio/wav",
+                      "name": "file"
+                    },
+                    {
+                      "list": true,
+                      "name": "tags"
+                    },
+                    {
+                      "name": "title"
+                    }
+                  ],
+                  "kind": "multipart",
+                  "media": "multipart/form-data"
+                },
+                "transform": {
+                  "req": "`reqdata`"
+                }
+              },
+              "reqdata": {
+                "file": {
+                  "blob": true,
+                  "name": "b.wav",
+                  "source$": "RIFFÿ\r\n",
+                  "type": "audio/wave"
+                }
+              }
+            },
+            "name": "multipart: a Blob source keeps its name and type",
+            "out": {
+              "body": "--BOUNDARY\r\nContent-Disposition: form-data; name=\"file\"; filename=\"b.wav\"\r\nContent-Type: audio/wave\r\n\r\nRIFFÿ\r\n\r\n--BOUNDARY--\r\n",
+              "type": "multipart/form-data; boundary=BOUNDARY"
+            }
+          },
+          {
+            "ctx": {
+              "opname": "create",
+              "point": {
+                "body": {
+                  "fields": [
+                    {
+                      "binary": true,
+                      "media": "audio/wav",
+                      "name": "file"
+                    },
+                    {
+                      "list": true,
+                      "name": "tags"
+                    },
+                    {
+                      "name": "title"
+                    }
+                  ],
+                  "kind": "multipart",
+                  "media": "multipart/form-data"
+                },
+                "transform": {
+                  "req": "`reqdata`"
+                }
+              },
+              "reqdata": {
+                "live": false,
+                "meta": {
+                  "a": [
+                    1
+                  ]
+                },
+                "title": 7
+              }
+            },
+            "name": "multipart: numbers and booleans as text, a map as JSON",
+            "out": {
+              "body": "--BOUNDARY\r\nContent-Disposition: form-data; name=\"title\"\r\n\r\n7\r\n--BOUNDARY\r\nContent-Disposition: form-data; name=\"live\"\r\n\r\nfalse\r\n--BOUNDARY\r\nContent-Disposition: form-data; name=\"meta\"\r\n\r\n{\"a\":[1]}\r\n--BOUNDARY--\r\n",
+              "type": "multipart/form-data; boundary=BOUNDARY"
+            }
+          },
+          {
+            "ctx": {
+              "opname": "create",
+              "point": {
+                "body": {
+                  "fields": [
+                    {
+                      "binary": true,
+                      "media": "audio/wav",
+                      "name": "file"
+                    },
+                    {
+                      "list": true,
+                      "name": "tags"
+                    },
+                    {
+                      "name": "title"
+                    }
+                  ],
+                  "kind": "multipart",
+                  "media": "multipart/form-data"
+                },
+                "transform": {
+                  "req": "`reqdata`"
+                }
+              },
+              "reqdata": {}
+            },
+            "name": "multipart: no parts is the closing delimiter alone",
+            "out": {
+              "body": "--BOUNDARY--\r\n",
+              "type": "multipart/form-data; boundary=BOUNDARY"
+            }
+          }
+        ]
+      },
+      "raw": {
+        "set": [
+          {
+            "ctx": {
+              "opname": "update",
+              "point": {
+                "body": {
+                  "binary": true,
+                  "kind": "raw",
+                  "media": "audio/wav"
+                },
+                "transform": {
+                  "req": "`reqdata`"
+                }
+              },
+              "reqdata": {
+                "$body": {
+                  "source$": "RIFFÿ\r\n",
+                  "type": "audio/wav"
+                }
+              }
+            },
+            "name": "raw: a source is sent as its bytes",
+            "out": {
+              "body": "RIFFÿ\r\n"
+            }
+          },
+          {
+            "ctx": {
+              "opname": "update",
+              "point": {
+                "body": {
+                  "binary": true,
+                  "kind": "raw",
+                  "media": "application/octet-stream"
+                },
+                "transform": {
+                  "req": "`reqdata`"
+                }
+              },
+              "reqdata": {
+                "$body": {
+                  "bytes$": "%PDFâã"
+                }
+              }
+            },
+            "name": "raw: bytes are sent as they are",
+            "out": {
+              "body": "%PDFâã"
+            }
+          },
+          {
+            "ctx": {
+              "opname": "update",
+              "point": {
+                "body": {
+                  "kind": "raw",
+                  "media": "text/vtt"
+                },
+                "transform": {
+                  "req": "`reqdata`"
+                }
+              },
+              "reqdata": {
+                "$body": "WEBVTT"
+              }
+            },
+            "name": "raw: text is sent as the string it is",
+            "out": {
+              "body": "WEBVTT"
+            }
+          },
+          {
+            "ctx": {
+              "opname": "update",
+              "point": {
+                "body": {
+                  "binary": true,
+                  "kind": "raw",
+                  "media": "audio/wav"
+                },
+                "transform": {
+                  "req": "`reqdata`"
+                }
+              },
+              "reqdata": {
+                "$body": {
+                  "source$": "x"
+                },
+                "cover": {
+                  "source$": "x"
+                }
+              }
+            },
+            "err": "A binary source was passed in \"cover\"",
+            "name": "raw: a source beside the body is refused"
+          }
+        ]
       }
     },
     "prepareHeaders": {
@@ -4131,6 +5427,237 @@
                 }
               }
             }
+          }
+        ]
+      },
+      "raw": {
+        "set": [
+          {
+            "ctx": {
+              "point": {
+                "response": {
+                  "kind": "raw",
+                  "media": "text/vtt"
+                }
+              },
+              "response": {
+                "body": "WEBVTT\n\n00:01 Hello",
+                "headers": {
+                  "content-type": "text/vtt"
+                },
+                "status": 200
+              },
+              "result": {
+                "headers": {},
+                "status": 200
+              }
+            },
+            "match": {
+              "ctx": {
+                "result": {
+                  "body": {
+                    "$body": "WEBVTT\n\n00:01 Hello"
+                  }
+                }
+              }
+            },
+            "name": "raw: a text body is the string under $body"
+          },
+          {
+            "ctx": {
+              "point": {
+                "response": {
+                  "kind": "raw",
+                  "media": "text/plain"
+                }
+              },
+              "response": {
+                "body": {
+                  "bytes$": "cafÃ©"
+                },
+                "headers": {
+                  "content-type": "text/plain; charset=utf-8"
+                },
+                "status": 200
+              },
+              "result": {
+                "headers": {},
+                "status": 200
+              }
+            },
+            "match": {
+              "ctx": {
+                "result": {
+                  "body": {
+                    "$body": "café"
+                  }
+                }
+              }
+            },
+            "name": "raw: text is decoded as UTF-8"
+          },
+          {
+            "ctx": {
+              "options": {
+                "maxBuffer": 8
+              },
+              "point": {
+                "response": {
+                  "kind": "raw",
+                  "media": "text/plain"
+                }
+              },
+              "response": {
+                "body": "01234567",
+                "headers": {
+                  "content-length": "8",
+                  "content-type": "text/plain"
+                },
+                "status": 200
+              },
+              "result": {
+                "headers": {},
+                "status": 200
+              }
+            },
+            "match": {
+              "ctx": {
+                "result": {
+                  "body": {
+                    "$body": "01234567"
+                  }
+                }
+              }
+            },
+            "name": "raw: a body of exactly maxBuffer bytes is read"
+          },
+          {
+            "ctx": {
+              "options": {
+                "maxBuffer": 8
+              },
+              "point": {
+                "response": {
+                  "kind": "raw",
+                  "media": "text/plain"
+                }
+              },
+              "response": {
+                "body": "0123456789",
+                "headers": {
+                  "content-length": "10",
+                  "content-type": "text/plain"
+                },
+                "status": 200
+              },
+              "result": {
+                "headers": {},
+                "status": 200
+              }
+            },
+            "err": "response: body of 10 bytes exceeds maxBuffer (8 bytes)",
+            "name": "raw: a declared length past maxBuffer is refused before the body is read"
+          },
+          {
+            "ctx": {
+              "options": {
+                "maxBuffer": 8
+              },
+              "point": {
+                "response": {
+                  "kind": "raw",
+                  "media": "text/plain"
+                }
+              },
+              "response": {
+                "body": "0123456789abcde",
+                "headers": {
+                  "content-type": "text/plain"
+                },
+                "status": 200
+              },
+              "result": {
+                "headers": {},
+                "status": 200
+              }
+            },
+            "err": "response: body is longer than maxBuffer (8 bytes)",
+            "name": "raw: an undeclared length is counted as the body is read"
+          },
+          {
+            "ctx": {
+              "ctrl": {
+                "transfer": {
+                  "direction": "read",
+                  "slot": "audio"
+                }
+              },
+              "point": {
+                "response": {
+                  "binary": true,
+                  "kind": "raw",
+                  "media": "audio/wav"
+                }
+              },
+              "response": {
+                "body": {
+                  "bytes$": "RIFFÿ\r\n"
+                },
+                "headers": {
+                  "content-type": "audio/wav"
+                },
+                "status": 200
+              },
+              "result": {
+                "headers": {},
+                "status": 200
+              }
+            },
+            "match": {
+              "ctx": {
+                "ctrl": {
+                  "transfer": {
+                    "bytes": "RIFFÿ\r\n"
+                  }
+                }
+              }
+            },
+            "name": "raw: bytes go to a binary read, never into the record"
+          },
+          {
+            "ctx": {
+              "ctrl": {
+                "transfer": {
+                  "direction": "read",
+                  "slot": "audio"
+                }
+              },
+              "options": {
+                "maxBuffer": 4
+              },
+              "point": {
+                "response": {
+                  "binary": true,
+                  "kind": "raw",
+                  "media": "audio/wav"
+                }
+              },
+              "response": {
+                "body": {
+                  "bytes$": "RIFFÿ\r\n"
+                },
+                "headers": {
+                  "content-type": "audio/wav"
+                },
+                "status": 200
+              },
+              "result": {
+                "headers": {},
+                "status": 200
+              }
+            },
+            "err": "response: body is longer than maxBuffer (4 bytes)",
+            "name": "raw: bytes past maxBuffer are refused"
           }
         ]
       }
