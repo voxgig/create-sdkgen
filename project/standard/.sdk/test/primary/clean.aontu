@@ -6,3 +6,135 @@ basic: set: [
   { mark:30, args: [ {options:{}}, 'plain' ], out: 'plain' }
   { mark:40, args: [ {options:{}}, [1,2] ], out: [1,2] }
 ]
+
+
+# A body of bytes is described in a cleaned copy, never copied. `spec$` cleans
+# the context's spec, whose `bytes$` body is latin1 bytes; in a record,
+# `source$` is a source of latin1 bytes.
+
+binary: set: [
+
+  {
+    name: 'clean: a raw binary body is described, never copied'
+    args: [
+      {
+        point: { body: { kind: 'raw', media: 'audio/wav', binary: true } }
+        spec: { headers: { 'content-type': 'audio/wav' }, body: { 'bytes$': 'RIFFdata' } }
+      }
+      'spec$'
+    ]
+    out: {
+      headers: { 'content-type': 'audio/wav' }
+      body: { 'binary$': 'bytes', size: 8, type: 'audio/wav' }
+    }
+  }
+
+  {
+    name: 'clean: a string body on a binary point is described too'
+    args: [
+      {
+        point: { body: { kind: 'raw', media: 'audio/wav', binary: true } }
+        spec: { headers: { 'content-type': 'audio/wav' }, body: 'RIFFdata' }
+      }
+      'spec$'
+    ]
+    out: {
+      headers: { 'content-type': 'audio/wav' }
+      body: { 'binary$': 'bytes', size: 8, type: 'audio/wav' }
+    }
+  }
+
+  {
+    name: 'clean: a multipart body is described with its content type'
+    args: [
+      {
+        point: { body: { kind: 'multipart', media: 'multipart/form-data', fields: [
+          { name: 'audio', binary: true, media: 'audio/wav' }
+          { name: 'title' }
+        ] } }
+        spec: {
+          headers: { 'content-type': 'multipart/form-data; boundary=BOUNDARY' }
+          body: { 'bytes$':
+            '--BOUNDARY\r\nContent-Disposition: form-data; name="audio"; filename="pilot.wav"\r\n' +
+            'Content-Type: audio/wav\r\n\r\nRIFFdata\r\n' +
+            '--BOUNDARY--\r\n'
+          }
+        }
+      }
+      'spec$'
+    ]
+    out: {
+      headers: { 'content-type': 'multipart/form-data; boundary=BOUNDARY' }
+      body: { 'binary$': 'bytes', size: 131, type: 'multipart/form-data; boundary=BOUNDARY' }
+    }
+  }
+
+  {
+    name: 'clean: a form body that carries a file is described'
+    args: [
+      {
+        point: { body: { kind: 'form', media: 'application/x-www-form-urlencoded', fields: [
+          { name: 'file', binary: true }
+          { name: 'name' }
+        ] } }
+        spec: {
+          headers: { 'content-type': 'application/x-www-form-urlencoded' }
+          body: 'file=RIFFdata&name=x'
+        }
+      }
+      'spec$'
+    ]
+    out: {
+      headers: { 'content-type': 'application/x-www-form-urlencoded' }
+      body: { 'binary$': 'bytes', size: 20, type: 'application/x-www-form-urlencoded' }
+    }
+  }
+
+  {
+    name: 'clean: a form body without a file stays data'
+    args: [
+      {
+        point: { body: { kind: 'form', media: 'application/x-www-form-urlencoded', fields: [
+          { name: 'note' }
+        ] } }
+        spec: {
+          headers: { 'content-type': 'application/x-www-form-urlencoded' }
+          body: 'note=hello'
+        }
+      }
+      'spec$'
+    ]
+    out: {
+      headers: { 'content-type': 'application/x-www-form-urlencoded' }
+      body: 'note=hello'
+    }
+  }
+
+  {
+    name: 'clean: a raw text body stays data'
+    args: [
+      {
+        point: { body: { kind: 'raw', media: 'text/vtt' } }
+        spec: { headers: { 'content-type': 'text/vtt' }, body: 'WEBVTT' }
+      }
+      'spec$'
+    ]
+    out: {
+      headers: { 'content-type': 'text/vtt' }
+      body: 'WEBVTT'
+    }
+  }
+
+  {
+    name: 'a source in a record'
+    args: [
+      {}
+      { title: 'Pilot', audio: { 'source$': 'RIFFdata', name: 'pilot.wav', type: 'audio/wav' } }
+    ]
+    out: {
+      title: 'Pilot'
+      audio: { 'binary$': 'bytes', size: 8, type: 'audio/wav' }
+    }
+  }
+
+]

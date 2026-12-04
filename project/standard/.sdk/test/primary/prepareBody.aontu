@@ -16,3 +16,532 @@ basic: set: [
   }
 
 ]
+
+
+# A codec runner fixes the multipart boundary to BOUNDARY and answers the body
+# as latin1 text, with the content type prepareBody set. In the data, `source$`
+# is a source of latin1 bytes, with its `name` and `type`, and `bytes$` bytes.
+
+form: set: [
+
+  {
+    name: 'form: declared fields in model order, then the rest in code point order'
+    ctx: {
+      opname: 'create'
+      point: {
+        body: { kind: 'form', media: 'application/x-www-form-urlencoded', fields: [
+          { name: 'ids', join: ',' }
+          { name: 'name' }
+          { name: 'tags', list: true }
+        ] }
+        transform: { req: '`reqdata`' }
+      }
+      reqdata: { zeta: 'z', name: 'a b&c', tags: [ 'x', 'y' ], ids: [ 1, 2, 3 ], extra: true }
+    }
+    out: {
+      type: 'application/x-www-form-urlencoded'
+      body: 'ids=1%2C2%2C3&name=a+b%26c&tags=x&tags=y&extra=true&zeta=z'
+    }
+  }
+
+  {
+    name: 'form: UTF-8, then every byte outside the unreserved set escaped'
+    ctx: {
+      opname: 'create'
+      point: {
+        body: { kind: 'form', media: 'application/x-www-form-urlencoded', fields: [
+          { name: 'ids', join: ',' }
+          { name: 'name' }
+          { name: 'tags', list: true }
+        ] }
+        transform: { req: '`reqdata`' }
+      }
+      reqdata: { name: 'caf\u00e9 *-._~/' }
+    }
+    out: {
+      type: 'application/x-www-form-urlencoded'
+      body: 'name=caf%C3%A9+*-._%7E%2F'
+    }
+  }
+
+  {
+    name: 'form: a map is JSON'
+    ctx: {
+      opname: 'create'
+      point: {
+        body: { kind: 'form', media: 'application/x-www-form-urlencoded', fields: [
+          { name: 'ids', join: ',' }
+          { name: 'name' }
+          { name: 'tags', list: true }
+        ] }
+        transform: { req: '`reqdata`' }
+      }
+      reqdata: { meta: { k: 1 } }
+    }
+    out: {
+      type: 'application/x-www-form-urlencoded'
+      body: 'meta=%7B%22k%22%3A1%7D'
+    }
+  }
+
+  {
+    name: 'form: no data is an empty body'
+    ctx: {
+      opname: 'create'
+      point: {
+        body: { kind: 'form', media: 'application/x-www-form-urlencoded', fields: [
+          { name: 'ids', join: ',' }
+          { name: 'name' }
+          { name: 'tags', list: true }
+        ] }
+        transform: { req: '`reqdata`' }
+      }
+      reqdata: {}
+    }
+    out: {
+      type: 'application/x-www-form-urlencoded'
+      body: ''
+    }
+  }
+
+  {
+    name: 'form: a file field sends its bytes, each escaped'
+    ctx: {
+      opname: 'create'
+      point: {
+        body: { kind: 'form', media: 'application/x-www-form-urlencoded', fields: [
+          { name: 'file', binary: true }
+          { name: 'name' }
+        ] }
+        transform: { req: '`reqdata`' }
+      }
+      reqdata: { name: 'x', file: { 'source$': 'RIFF\u00ff\r\n' } }
+    }
+    out: {
+      type: 'application/x-www-form-urlencoded'
+      body: 'file=RIFF%FF%0D%0A&name=x'
+    }
+  }
+
+  {
+    name: 'form: a source in a field not declared binary is refused'
+    ctx: {
+      opname: 'create'
+      point: {
+        body: { kind: 'form', media: 'application/x-www-form-urlencoded', fields: [
+          { name: 'ids', join: ',' }
+          { name: 'name' }
+          { name: 'tags', list: true }
+        ] }
+        transform: { req: '`reqdata`' }
+      }
+      reqdata: { name: { 'source$': 'x' } }
+    }
+    err: 'A binary source was passed in "name"'
+  }
+
+]
+
+
+multipart: set: [
+
+  {
+    name: 'multipart: a file part, a list and a text field'
+    ctx: {
+      opname: 'create'
+      point: {
+        body: { kind: 'multipart', media: 'multipart/form-data', fields: [
+          { name: 'file', binary: true, media: 'audio/wav' }
+          { name: 'tags', list: true }
+          { name: 'title' }
+        ] }
+        transform: { req: '`reqdata`' }
+      }
+      reqdata: {
+        title: 'Pilot'
+        tags: [ 'a', 'b' ]
+        file: { 'source$': 'RIFF\u00ff\r\n', name: '/home/me/pilot.wav', type: 'audio/wav' }
+      }
+    }
+    out: {
+      type: 'multipart/form-data; boundary=BOUNDARY'
+      body:
+        '--BOUNDARY\r\nContent-Disposition: form-data; name="file"; filename="pilot.wav"\r\n' +
+        'Content-Type: audio/wav\r\n\r\nRIFF\u00ff\r\n\r\n' +
+        '--BOUNDARY\r\nContent-Disposition: form-data; name="tags"\r\n\r\na\r\n' +
+        '--BOUNDARY\r\nContent-Disposition: form-data; name="tags"\r\n\r\nb\r\n' +
+        '--BOUNDARY\r\nContent-Disposition: form-data; name="title"\r\n\r\nPilot\r\n' +
+        '--BOUNDARY--\r\n'
+    }
+  }
+
+  {
+    name: 'multipart: a quote, a line break or a backslash in a name cannot break out'
+    ctx: {
+      opname: 'create'
+      point: {
+        body: { kind: 'multipart', media: 'multipart/form-data', fields: [
+          { name: 'file', binary: true, media: 'audio/wav' }
+          { name: 'tags', list: true }
+          { name: 'title' }
+        ] }
+        transform: { req: '`reqdata`' }
+      }
+      reqdata: {
+        'a"b\r\nX-Evil: 1\\': 'v'
+        file: { 'source$': 'x', name: 'we"ird\r\n.wav' }
+      }
+    }
+    out: {
+      type: 'multipart/form-data; boundary=BOUNDARY'
+      body:
+        '--BOUNDARY\r\nContent-Disposition: form-data; name="file"; filename="we%22ird%0D%0A.wav"\r\n' +
+        'Content-Type: audio/wav\r\n\r\nx\r\n' +
+        '--BOUNDARY\r\nContent-Disposition: form-data; name="a%22b%0D%0AX-Evil: 1%5C"\r\n\r\nv\r\n' +
+        '--BOUNDARY--\r\n'
+    }
+  }
+
+  {
+    name: 'multipart: a file name is its base name, from either separator'
+    ctx: {
+      opname: 'create'
+      point: {
+        body: { kind: 'multipart', media: 'multipart/form-data', fields: [
+          { name: 'file', binary: true, media: 'audio/wav' }
+          { name: 'tags', list: true }
+          { name: 'title' }
+        ] }
+        transform: { req: '`reqdata`' }
+      }
+      reqdata: {
+        file: { 'source$': 'x', name: 'C:\\Users\\me\\take two.wav', type: 'audio/x-wav' }
+      }
+    }
+    out: {
+      type: 'multipart/form-data; boundary=BOUNDARY'
+      body:
+        '--BOUNDARY\r\nContent-Disposition: form-data; name="file"; filename="take two.wav"\r\n' +
+        'Content-Type: audio/x-wav\r\n\r\nx\r\n' +
+        '--BOUNDARY--\r\n'
+    }
+  }
+
+  {
+    name: "multipart: a withheld name sends no filename, and the field's type"
+    ctx: {
+      opname: 'create'
+      point: {
+        body: { kind: 'multipart', media: 'multipart/form-data', fields: [
+          { name: 'file', binary: true, media: 'audio/wav' }
+          { name: 'tags', list: true }
+          { name: 'title' }
+        ] }
+        transform: { req: '`reqdata`' }
+      }
+      reqdata: { file: { 'source$': 'x' } }
+    }
+    out: {
+      type: 'multipart/form-data; boundary=BOUNDARY'
+      body:
+        '--BOUNDARY\r\nContent-Disposition: form-data; name="file"\r\n' +
+        'Content-Type: audio/wav\r\n\r\nx\r\n' +
+        '--BOUNDARY--\r\n'
+    }
+  }
+
+  {
+    name: 'multipart: a name that is all path is withheld'
+    ctx: {
+      opname: 'create'
+      point: {
+        body: { kind: 'multipart', media: 'multipart/form-data', fields: [
+          { name: 'file', binary: true, media: 'audio/wav' }
+          { name: 'tags', list: true }
+          { name: 'title' }
+        ] }
+        transform: { req: '`reqdata`' }
+      }
+      reqdata: { file: { 'source$': 'x', name: '/tmp/' } }
+    }
+    out: {
+      type: 'multipart/form-data; boundary=BOUNDARY'
+      body:
+        '--BOUNDARY\r\nContent-Disposition: form-data; name="file"\r\n' +
+        'Content-Type: audio/wav\r\n\r\nx\r\n' +
+        '--BOUNDARY--\r\n'
+    }
+  }
+
+  {
+    name: 'multipart: a part with no declared type is application/octet-stream'
+    ctx: {
+      opname: 'create'
+      point: {
+        body: { kind: 'multipart', media: 'multipart/form-data', fields: [
+          { name: 'doc', binary: true }
+        ] }
+        transform: { req: '`reqdata`' }
+      }
+      reqdata: { doc: { 'bytes$': '%PDF' } }
+    }
+    out: {
+      type: 'multipart/form-data; boundary=BOUNDARY'
+      body:
+        '--BOUNDARY\r\nContent-Disposition: form-data; name="doc"\r\n' +
+        'Content-Type: application/octet-stream\r\n\r\n%PDF\r\n' +
+        '--BOUNDARY--\r\n'
+    }
+  }
+
+  {
+    name: 'multipart: a path-shaped string is content, never a path'
+    ctx: {
+      opname: 'create'
+      point: {
+        body: { kind: 'multipart', media: 'multipart/form-data', fields: [
+          { name: 'file', binary: true, media: 'audio/wav' }
+          { name: 'tags', list: true }
+          { name: 'title' }
+        ] }
+        transform: { req: '`reqdata`' }
+      }
+      reqdata: { file: '/etc/passwd' }
+    }
+    out: {
+      type: 'multipart/form-data; boundary=BOUNDARY'
+      body:
+        '--BOUNDARY\r\nContent-Disposition: form-data; name="file"\r\n' +
+        'Content-Type: audio/wav\r\n\r\n/etc/passwd\r\n' +
+        '--BOUNDARY--\r\n'
+    }
+  }
+
+  {
+    name: 'multipart: a media type with a line break is refused'
+    ctx: {
+      opname: 'create'
+      point: {
+        body: { kind: 'multipart', media: 'multipart/form-data', fields: [
+          { name: 'file', binary: true, media: 'audio/wav' }
+          { name: 'tags', list: true }
+          { name: 'title' }
+        ] }
+        transform: { req: '`reqdata`' }
+      }
+      reqdata: { file: { 'source$': 'x', type: 'audio/wav\r\nX-Evil: 1' } }
+    }
+    err: 'contains a line break'
+  }
+
+  {
+    name: 'multipart: a source outside a binary field is refused'
+    ctx: {
+      opname: 'create'
+      point: {
+        body: { kind: 'multipart', media: 'multipart/form-data', fields: [
+          { name: 'file', binary: true, media: 'audio/wav' }
+          { name: 'tags', list: true }
+          { name: 'title' }
+        ] }
+        transform: { req: '`reqdata`' }
+      }
+      reqdata: { title: { 'source$': 'x' } }
+    }
+    err: 'A binary source was passed in "title"'
+  }
+
+  {
+    name: 'multipart: a source nested in other data is refused'
+    ctx: {
+      opname: 'create'
+      point: {
+        body: { kind: 'multipart', media: 'multipart/form-data', fields: [
+          { name: 'file', binary: true, media: 'audio/wav' }
+          { name: 'tags', list: true }
+          { name: 'title' }
+        ] }
+        transform: { req: '`reqdata`' }
+      }
+      reqdata: { meta: { inner: [ { 'source$': 'x' } ] } }
+    }
+    err: 'A binary source was passed in "meta.inner.0"'
+  }
+
+  {
+    name: 'multipart: a source in the match is refused'
+    ctx: {
+      opname: 'create'
+      point: {
+        body: { kind: 'multipart', media: 'multipart/form-data', fields: [
+          { name: 'file', binary: true, media: 'audio/wav' }
+          { name: 'tags', list: true }
+          { name: 'title' }
+        ] }
+        transform: { req: '`reqdata`' }
+      }
+      reqdata: {}
+      reqmatch: { id: { 'source$': 'x' } }
+    }
+    err: 'A binary source was passed in "id"'
+  }
+
+  {
+    name: 'multipart: a list of files is a part each'
+    ctx: {
+      opname: 'create'
+      point: {
+        body: { kind: 'multipart', media: 'multipart/form-data', fields: [
+          { name: 'files', binary: true, list: true }
+        ] }
+        transform: { req: '`reqdata`' }
+      }
+      reqdata: {
+        files: [
+          { 'source$': 'one', name: 'a.txt', type: 'text/plain' }
+          { 'bytes$': 'two' }
+        ]
+      }
+    }
+    out: {
+      type: 'multipart/form-data; boundary=BOUNDARY'
+      body:
+        '--BOUNDARY\r\nContent-Disposition: form-data; name="files"; filename="a.txt"\r\n' +
+        'Content-Type: text/plain\r\n\r\none\r\n' +
+        '--BOUNDARY\r\nContent-Disposition: form-data; name="files"\r\n' +
+        'Content-Type: application/octet-stream\r\n\r\ntwo\r\n' +
+        '--BOUNDARY--\r\n'
+    }
+  }
+
+  # `blob` asks for a platform Blob where the target has one.
+  {
+    name: 'multipart: a Blob source keeps its name and type'
+    ctx: {
+      opname: 'create'
+      point: {
+        body: { kind: 'multipart', media: 'multipart/form-data', fields: [
+          { name: 'file', binary: true, media: 'audio/wav' }
+          { name: 'tags', list: true }
+          { name: 'title' }
+        ] }
+        transform: { req: '`reqdata`' }
+      }
+      reqdata: {
+        file: { 'source$': 'RIFF\u00ff\r\n', blob: true, name: 'b.wav', type: 'audio/wave' }
+      }
+    }
+    out: {
+      type: 'multipart/form-data; boundary=BOUNDARY'
+      body:
+        '--BOUNDARY\r\nContent-Disposition: form-data; name="file"; filename="b.wav"\r\n' +
+        'Content-Type: audio/wave\r\n\r\nRIFF\u00ff\r\n\r\n' +
+        '--BOUNDARY--\r\n'
+    }
+  }
+
+  {
+    name: 'multipart: numbers and booleans as text, a map as JSON'
+    ctx: {
+      opname: 'create'
+      point: {
+        body: { kind: 'multipart', media: 'multipart/form-data', fields: [
+          { name: 'file', binary: true, media: 'audio/wav' }
+          { name: 'tags', list: true }
+          { name: 'title' }
+        ] }
+        transform: { req: '`reqdata`' }
+      }
+      reqdata: { title: 7, live: false, meta: { a: [ 1 ] } }
+    }
+    out: {
+      type: 'multipart/form-data; boundary=BOUNDARY'
+      body:
+        '--BOUNDARY\r\nContent-Disposition: form-data; name="title"\r\n\r\n7\r\n' +
+        '--BOUNDARY\r\nContent-Disposition: form-data; name="live"\r\n\r\nfalse\r\n' +
+        '--BOUNDARY\r\nContent-Disposition: form-data; name="meta"\r\n\r\n{"a":[1]}\r\n' +
+        '--BOUNDARY--\r\n'
+    }
+  }
+
+  {
+    name: 'multipart: no parts is the closing delimiter alone'
+    ctx: {
+      opname: 'create'
+      point: {
+        body: { kind: 'multipart', media: 'multipart/form-data', fields: [
+          { name: 'file', binary: true, media: 'audio/wav' }
+          { name: 'tags', list: true }
+          { name: 'title' }
+        ] }
+        transform: { req: '`reqdata`' }
+      }
+      reqdata: {}
+    }
+    out: {
+      type: 'multipart/form-data; boundary=BOUNDARY'
+      body: '--BOUNDARY--\r\n'
+    }
+  }
+
+]
+
+
+# A raw body is the `$body` of the data, and its content type is set later,
+# from the point, so prepareBody answers the body alone.
+
+raw: set: [
+
+  {
+    name: 'raw: a source is sent as its bytes'
+    ctx: {
+      opname: 'update'
+      point: {
+        body: { kind: 'raw', media: 'audio/wav', binary: true }
+        transform: { req: '`reqdata`' }
+      }
+      reqdata: { '$body': { 'source$': 'RIFF\u00ff\r\n', type: 'audio/wav' } }
+    }
+    out: { body: 'RIFF\u00ff\r\n' }
+  }
+
+  {
+    name: 'raw: bytes are sent as they are'
+    ctx: {
+      opname: 'update'
+      point: {
+        body: { kind: 'raw', media: 'application/octet-stream', binary: true }
+        transform: { req: '`reqdata`' }
+      }
+      reqdata: { '$body': { 'bytes$': '%PDF\u00e2\u00e3' } }
+    }
+    out: { body: '%PDF\u00e2\u00e3' }
+  }
+
+  {
+    name: 'raw: text is sent as the string it is'
+    ctx: {
+      opname: 'update'
+      point: {
+        body: { kind: 'raw', media: 'text/vtt' }
+        transform: { req: '`reqdata`' }
+      }
+      reqdata: { '$body': 'WEBVTT' }
+    }
+    out: { body: 'WEBVTT' }
+  }
+
+  {
+    name: 'raw: a source beside the body is refused'
+    ctx: {
+      opname: 'update'
+      point: {
+        body: { kind: 'raw', media: 'audio/wav', binary: true }
+        transform: { req: '`reqdata`' }
+      }
+      reqdata: { '$body': { 'source$': 'x' }, cover: { 'source$': 'x' } }
+    }
+    err: 'A binary source was passed in "cover"'
+  }
+
+]
