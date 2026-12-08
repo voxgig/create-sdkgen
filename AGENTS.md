@@ -302,9 +302,51 @@ from before the pins declares open floors and cannot be fixed after the fact.
 Before a release,
 run `npm run toolchain` to move the pins to the latest patch line of each
 package (`npm run toolchain-check` only reports), then scaffold and generate
-a project against the result. `test/create-sdkgen.test.ts` fails on a pin
+a project against the result, and run `npm run keyless-check`.
+`test/create-sdkgen.test.ts` fails on a pin
 that is not a tilde range, or that is below the first release reading only
 `.aontu`.
+
+**Read the upgrade notes before moving the pins or releasing**, for every
+version the pins cross, not only the newest. A change you had to work around
+in an example, a README, a harness or a test to keep it passing is a breaking
+change reaching every new SDK: stop and report it instead of adapting to it.
+State in the release commit, the one that moves the pins, which versions'
+notes you read and what they change.
+
+Two gates hold a release to that:
+
+- **The keyless check** (`npm run keyless-check`, `build/keyless-check.js`)
+  scaffolds each real definition in `test/fixture/keyless/` with this
+  checkout (no scheme, an optional key, an API with open and closed
+  operations, a required bearer), installs the toolchain from the registry at
+  the scaffold's pins, generates and builds the `ts` and `js` targets, and
+  builds each client with no credential and outside test mode. One open call
+  per definition goes to a local server; the check fails when construction
+  throws, the call fails, or the request carries a credential. The generator
+  never refuses what the API might accept: the server decides. In
+  `publish.yml` it is the `keyless` job, which holds `contents: read` and no
+  `id-token`, so the toolchain's install scripts never run beside the
+  publishing credential; the `publish` job needs it, so a release cannot
+  publish pins that fail it. It also runs in `build.yml`'s scaffold job.
+  `test/workflow.test.ts` pins that wiring. The check needs the network and a
+  few minutes, so `npm test` leaves it out. `KEYLESS_FACT_OVERLAY=<file>`
+  copies a `fact.aontu` over the installed generator's before generating, to
+  try a generator fix before its release; it is refused under GitHub Actions.
+- **The upgrade notes** (`build/upgrade-notes.js`) compare the scaffold's
+  pins at the latest release tag on origin with the working tree. For each
+  moved pin whose package publishes an upgrade guide (`GUIDES` in the script;
+  only `@voxgig/sdkgen` does), it fetches the guide at the tags of both
+  versions and lists every `## ` section that is new or whose text changed,
+  with its `### ` headings and first paragraph. Sections are compared by
+  text, because a guide's headings do not reliably name the release that
+  carries a change. `make publish` runs it before anything is written and
+  stops until `ACK=` names the token the listing prints
+  (`make publish V=x.y.z ACK=1a2b3c4d`); a wrong or stale token, a guide that
+  cannot be fetched and a version with no tag yet stop it too.
+  `npm run toolchain` ends with the same listing. `--from=<ref>` and
+  `--to=<ref>`, each a tag on origin or a `package.json` path, replay any
+  pair: `node build/upgrade-notes.js --from=v0.35.1 --to=v0.35.2`.
 
 ### Releasing a generated SDK
 

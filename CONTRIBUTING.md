@@ -21,6 +21,11 @@ The build step is not optional. `npm test` runs the compiled `dist-test/`
 suite, so without a build first `node --test` matches zero files and exits 0 —
 green, having tested nothing.
 
+A change to the scaffold or its toolchain pins also needs
+`npm run keyless-check`, which CI's scaffold job runs. It scaffolds four real
+API definitions with the toolchain from the registry and builds a client of
+each with no credential, so it needs the network and takes a few minutes.
+
 Say in your pull request that you ran it, and what the result was. On a fork
 PR that is the only evidence a maintainer has.
 

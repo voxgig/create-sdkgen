@@ -8,6 +8,7 @@
 # ONE COMMAND RELEASES THIS PACKAGE.
 #
 #   make publish V=0.18.0
+#   make publish V=0.18.0 ACK=1a2b3c4d   once the upgrade notes are read
 #
 # Bumps package.json (and its lockfile) via `npm version
 # --no-git-tag-version`, commits, pushes main, and dispatches publish.yml —
@@ -50,6 +51,11 @@ publish:
 	  echo "publish: tag v$(V) already exists locally"; exit 1; fi
 	@node build/toolchain.js --check || \
 	  echo "publish: releasing with the scaffold's toolchain pins as they are (npm run toolchain moves them)"
+	@# THE UPGRADE NOTES OF EVERY PIN MOVED SINCE THE LAST RELEASE. Any section
+	@# of an upgrade guide that is new or changed between the old and new pins
+	@# stops the release until ACK= names the token the listing prints. A guide
+	@# that cannot be fetched stops it too.
+	@node build/upgrade-notes.js --gate --ack="$(ACK)"
 	npm version --no-git-tag-version $(V)
 	git add package.json package-lock.json
 	git commit -m "$(V)"

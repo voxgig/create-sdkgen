@@ -14,15 +14,30 @@
 #
 # — a 404, not a 403, so as not to leak whether the package exists.
 #
-# TWO JOBS, BECAUSE THEY NEED DIFFERENT PRIVILEGES.
+# THREE JOBS, BECAUSE THEY NEED DIFFERENT PRIVILEGES.
 #
+#   keyless  contents: READ, and nothing else. Runs the keyless check, which
+#            installs the whole toolchain from the registry at the scaffold's
+#            pins — i.e. far more dependency lifecycle scripts than npm ci.
 #   publish  id-token: write, contents: READ. Runs npm ci, the build and the
 #            tests — i.e. dependency lifecycle scripts and project code.
 #   tag      contents: write. Runs git and nothing else.
 #
 # Keeping them in one job would hand a repository-write credential to every
 # dependency postinstall script that runs during `npm ci`, because checkout
-# persists its token into the git config for the whole job.
+# persists its token into the git config for the whole job. The same goes
+# for the publishing credential: an id-token in scope lets any install script
+# beside it mint the token npm trusts, so the check runs where there is none.
+#
+# THE ORDER IS keyless -> publish -> tag, and each `needs` the one before.
+# A release cannot publish pins that fail the check, and the tag still
+# follows only a publish. Three consequences, all intended:
+#
+#   - the tag-push path runs keyless before it publishes, like the dispatch;
+#   - a re-dispatch to finish tagging an already-published version reruns
+#     the check, so it can refuse if the registry moved under the pins;
+#   - publish's guards (main, expect_sha, the tag) run after the check, so a
+#     dispatch they refuse still spends the check's minutes first.
 #
 # A ref pushed with GITHUB_TOKEN does NOT start another workflow run (GitHub
 # suppresses that so workflows cannot trigger themselves), so the tag job
@@ -59,8 +74,38 @@ env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
 jobs:
+  # THE PINS BEING RELEASED MUST BUILD A CLIENT THAT ASKS FOR NO KEY THE API
+  # MIGHT NOT NEED. Each definition in test/fixture/keyless/ is scaffolded,
+  # generated and built from the registry at the scaffold's pins, and its
+  # client, given no credential and outside test mode, must send one call to
+  # a local server. Several minutes with a warm npm cache; the timeout leaves
+  # room for a cold one.
+  keyless:
+    name: keyless check
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    # No id-token — see the header.
+    permissions:
+      contents: read
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
+        with:
+          node-version: 24.x
+
+      - run: npm ci
+
+      - name: Keyless check
+        run: node build/keyless-check.js
+
   publish:
     name: npm publish
+    needs: keyless
     runs-on: ubuntu-latest
     timeout-minutes: 20
 
