@@ -2,7 +2,8 @@
 // release and the pins about to be released. With --gate, stop until the
 // listing is acknowledged with its token. Sections are compared by their
 // text, because a guide's headings do not reliably name the release that
-// carries a change.
+// carries a change. A release a pin crosses that has no section of its own is
+// listed too, since a guide says nothing of a release it leaves out.
 //
 //   node build/upgrade-notes.js                    list; npm run toolchain ends with it
 //   node build/upgrade-notes.js --gate --ack=TOKEN make publish runs this
@@ -161,6 +162,44 @@ function latestReleaseTag(lsRemote) {
 }
 
 
+// The release versions in `git ls-remote --tags --refs` output that a pin
+// crosses: above `from`, up to and including `to`, lowest first.
+function crossedReleases(lsRemote, from, to) {
+  return String(lsRemote).split('\n')
+    .map((line) => line.trim().split(/\s+/))
+    .filter((parts) => 2 === parts.length && parts[1].startsWith('refs/tags/v'))
+    .map((parts) => parts[1].slice('refs/tags/v'.length))
+    .filter((version) => SEMVER.test(version) && !version.includes('-'))
+    .filter((version) => 0 < compareVersions(version, from) && 0 >= compareVersions(version, to))
+    .sort(compareVersions)
+}
+
+
+// The versions no section of the guide is headed for. A heading names a
+// version where the version stands in it as a whole word.
+function silentReleases(guideText, versions) {
+  const headings = splitSections(guideText).map((section) => section.heading)
+  return versions.filter((version) => {
+    const named = new RegExp('(?<![0-9.])' + version.replace(/\./g, '\\.') + '(?![0-9]|\\.[0-9]|-)')
+    return !headings.some((heading) => named.test(heading))
+  })
+}
+
+
+function silentSection(name, repo, version, previous) {
+  return {
+    heading: version,
+    status: 'no section',
+    silent: true,
+    text: name + ' ' + version + ' has no section in the upgrade guide',
+    paragraph: 'The guide has no section headed for ' + version + ', so it says nothing of what\n' +
+      'that release changes. Regenerate a project across it and read the diff,\n' +
+      'beside what the release merged:\n' +
+      'https://github.com/' + repo + '/compare/v' + previous + '...v' + version,
+  }
+}
+
+
 function movedPins(oldManifest, newManifest) {
   const oldDeps = Object.assign({}, oldManifest.dependencies, oldManifest.devDependencies)
   const newDeps = Object.assign({}, newManifest.dependencies, newManifest.devDependencies)
@@ -186,6 +225,18 @@ function remoteTags() {
   }
   catch (err) {
     throw new Error('cannot list the tags on origin: ' + String(err.stderr || err.message).trim())
+  }
+}
+
+
+function guideTags(name) {
+  const url = 'https://github.com/' + GUIDES[name].repo + '.git'
+  try {
+    return git(['ls-remote', '--tags', '--refs', url, 'v*'])
+  }
+  catch (err) {
+    throw new Error('cannot list the releases of ' + name + ': ' +
+      String(err.stderr || err.message).trim() + ' (' + url + ')')
   }
 }
 
@@ -236,9 +287,11 @@ async function fetchGuide(name, version) {
 
 
 function printSection(section) {
-  const shape = outline(section)
+  const shape = section.silent ? { heading: section.heading, paragraph: section.paragraph, subheadings: [] }
+    : outline(section)
   console.log('')
-  console.log('  ' + ('' === shape.heading ? '(before the first section)' : '## ' + shape.heading) +
+  console.log('  ' + (section.silent ? shape.heading
+    : '' === shape.heading ? '(before the first section)' : '## ' + shape.heading) +
     '  [' + section.status + ']')
   if ('' !== shape.paragraph) {
     console.log(shape.paragraph.split('\n').map((line) => '    ' + line).join('\n'))
@@ -319,14 +372,31 @@ async function main(argv) {
     console.log('upgrade-notes: ' + move + ': ' + sections.length +
       ' section(s) new or changed in https://github.com/' + guide.repo + '/blob/v' + to + '/' + guide.path)
     sections.forEach(printSection)
-    if (0 < sections.length) {
+    const silent = []
+    if (null != pin.from) {
+      const from = pinVersion(pin.from)
+      const crossed = crossedReleases(guideTags(pin.name), from, to)
+      const unnamed = silentReleases(newText, crossed)
+      for (const version of unnamed) {
+        const at = crossed.indexOf(version)
+        silent.push(silentSection(pin.name, guide.repo, version, 0 === at ? from : crossed[at - 1]))
+      }
+      if (0 < silent.length) {
+        console.log('')
+        console.log('upgrade-notes: ' + move + ': ' + silent.length + ' of the ' + crossed.length +
+          ' release(s) crossed have no section in that guide')
+        silent.forEach(printSection)
+      }
+    }
+    if (0 < sections.length + silent.length) {
       console.log('')
     }
-    listed.push(...sections)
+    listed.push(...sections, ...silent)
   }
 
   if (0 === listed.length) {
-    console.log('upgrade-notes: no upgrade guide changed between the pins; nothing to read')
+    console.log('upgrade-notes: no upgrade guide changed between the pins, and each release ' +
+      'crossed has its section; nothing to read')
     return 0
   }
 
@@ -336,11 +406,11 @@ async function main(argv) {
     return 0
   }
   if (token === args.ack) {
-    console.log('upgrade-notes: ACK=' + token + ' acknowledges the ' + listed.length + ' section(s) above')
+    console.log('upgrade-notes: ACK=' + token + ' acknowledges the ' + listed.length + ' entries above')
     return 0
   }
   console.log('upgrade-notes: ' + ('' === args.ack ? 'no ACK given'
-    : 'ACK=' + args.ack + ' is not the token of these sections (wrong, or from an older listing)') +
+    : 'ACK=' + args.ack + ' is not the token of this listing (wrong, or from an older one)') +
     '. Read these, then rerun make publish with ACK=' + token)
   return 1
 }
@@ -351,10 +421,12 @@ module.exports = {
   TOOLCHAIN,
   ackToken,
   changedSections,
+  crossedReleases,
   latestReleaseTag,
   movedPins,
   outline,
   pinVersion,
+  silentReleases,
   splitSections,
 }
 

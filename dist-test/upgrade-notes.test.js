@@ -91,6 +91,26 @@ const headings = (sections) => sections.map((s) => s.heading);
         (0, node_assert_1.deepEqual)(Notes.latestReleaseTag(remote), { sha: 'a2', tag: 'v0.10.0' });
         (0, node_assert_1.equal)(Notes.latestReleaseTag(''), null);
     });
+    (0, node_test_1.test)('the releases a pin crosses are those above the old version, up to the new one', () => {
+        const tags = [
+            'aaa\trefs/tags/v1.3.9', 'bbb\trefs/tags/v1.4.0', 'ccc\trefs/tags/v1.10.0',
+            'ddd\trefs/tags/v1.5.0', 'eee\trefs/tags/v1.5.1-rc.1', 'fff\trefs/tags/v1.5.1',
+            'ggg\trefs/tags/v1.11.0', 'hhh\trefs/tags/checkpoint-7', 'iii\trefs/heads/v1.6.0', '',
+        ].join('\n');
+        (0, node_assert_1.deepEqual)(Notes.crossedReleases(tags, '1.4.0', '1.10.0'), ['1.5.0', '1.5.1', '1.10.0']);
+        (0, node_assert_1.deepEqual)(Notes.crossedReleases(tags, '1.10.0', '1.10.0'), []);
+        (0, node_assert_1.deepEqual)(Notes.crossedReleases('', '1.4.0', '1.10.0'), []);
+    });
+    (0, node_test_1.test)('a release no section is headed for is silent', () => {
+        const guide = OLD.replace('## Related', '## Upgrade to 1.6.0 and 1.6.1\n\nText.\n\n## Related');
+        (0, node_assert_1.deepEqual)(Notes.silentReleases(guide, ['1.4.0', '1.5.0', '1.6.0', '1.6.1', '1.6.10']), ['1.5.0', '1.6.10']);
+        (0, node_assert_1.deepEqual)(Notes.silentReleases(OLD.replace('## Upgrade to 1.4.0', '## Upgrade to 11.4.0'), ['1.4.0']), ['1.4.0']);
+        (0, node_assert_1.deepEqual)(Notes.silentReleases(OLD.replace('## Upgrade to 1.4.0', '## Upgrade to 1.4.01'), ['1.4.0']), ['1.4.0']);
+        (0, node_assert_1.deepEqual)(Notes.silentReleases(OLD.replace('## not a heading', '## Upgrade to 1.5.0'), ['1.5.0']), ['1.5.0']);
+        (0, node_assert_1.deepEqual)(Notes.silentReleases(OLD.replace('## Upgrade to 1.4.0', '## Upgrade to 1.4.0.'), ['1.4.0']), []);
+        (0, node_assert_1.deepEqual)(Notes.silentReleases(OLD.replace('## Upgrade to 1.4.0', '## Upgrade to 1.4.0-rc.1'), ['1.4.0']), ['1.4.0']);
+        (0, node_assert_1.deepEqual)(Notes.silentReleases(OLD, []), []);
+    });
     (0, node_test_1.test)('only a moved toolchain pin is read', () => {
         const before = { devDependencies: {
                 '@voxgig/sdkgen': '~4.60.0', '@voxgig/apidef': '~8.38.1', typescript: '>=6.0',
