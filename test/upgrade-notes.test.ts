@@ -140,6 +140,28 @@ describe('upgrade-notes', () => {
     deepEqual(Notes.silentReleases(OLD, []), [])
   })
 
+  test('a pin of a package with no guide lists each release it crosses', () => {
+    const tags = [
+      'aaa\trefs/tags/v2.0.0', 'bbb\trefs/tags/v2.1.0', 'ccc\trefs/tags/v2.2.0',
+      'ddd\trefs/tags/v2.3.0', '',
+    ].join('\n')
+    const entries = Notes.unguidedReleases('@voxgig/apidef', tags, '2.0.0', '2.2.0')
+    deepEqual(headings(entries), ['@voxgig/apidef 2.1.0', '@voxgig/apidef 2.2.0'])
+    ok(entries[0].paragraph.endsWith('/voxgig/apidef/compare/v2.0.0...v2.1.0'))
+    ok(entries[1].paragraph.endsWith('/voxgig/apidef/compare/v2.1.0...v2.2.0'))
+    notEqual(Notes.ackToken(entries), Notes.ackToken(entries.slice(0, 1)))
+
+    deepEqual(Notes.unguidedReleases('@voxgig/apidef', tags, '2.2.0', '2.1.0'), [])
+    throws(() => Notes.unguidedReleases('@voxgig/apidef', tags, '2.2.0', '2.4.0'),
+      /no release tag v2\.4\.0 in voxgig\/apidef/)
+  })
+
+  test('each toolchain package names where its releases are tagged', () => {
+    deepEqual(Notes.TOOLCHAIN.filter((name: string) => 'string' !== typeof Notes.REPOS[name]), [])
+    deepEqual(Object.keys(Notes.GUIDES).filter((name: string) =>
+      Notes.GUIDES[name].repo !== Notes.REPOS[name]), [])
+  })
+
   test('only a moved toolchain pin is read', () => {
     const before = { devDependencies: {
       '@voxgig/sdkgen': '~4.60.0', '@voxgig/apidef': '~8.38.1', typescript: '>=6.0',

@@ -344,8 +344,11 @@ Two gates hold a release to that:
   section is headed for, with a link to what that release merged: a guide
   says nothing of a release it leaves out, and sdkgen 4.62.0, which changed
   the type of the client's `binary` builder, had no section when 0.35.3
-  crossed it. Read such a release in the diff it makes to a regenerated
-  project, not in the titles of its pull requests. `make publish` runs the
+  crossed it. For a moved pin whose package publishes no guide (`apidef`,
+  `model`, `docgen`), it lists each release the pin crosses, read from the
+  release tags of the package's repository (`REPOS`). Read such a release
+  in the diff it makes to a regenerated project, not in the titles of its
+  pull requests. `make publish` runs the
   script before anything is written and stops until `ACK=` names the token
   the listing prints (`make publish V=x.y.z ACK=1a2b3c4d`); a wrong or stale
   token, a guide that cannot be fetched, releases that cannot be listed and
