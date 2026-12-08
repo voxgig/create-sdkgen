@@ -86,3 +86,7 @@ jobs:
       working-directory: ${{ runner.temp }}/petstore-sdk/.sdk
     - run: |
         node -e "process.exit(require('fs').existsSync(process.argv[1]) ? 1 : 0)" "$RUNNER_TEMP/petstore-sdk/.sdk/node_modules"
+    # The release gate in publish.yml, run on every push: a client built from
+    # the pinned toolchain for each keyless definition, with no credential
+    # and outside test mode, sends one call to a local server.
+    - run: node build/keyless-check.js

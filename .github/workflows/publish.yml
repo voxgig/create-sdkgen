@@ -62,7 +62,7 @@ jobs:
   publish:
     name: npm publish
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
 
     # Deliberately NOT contents: write — see the header. This job runs
     # dependency lifecycle scripts.
@@ -162,6 +162,16 @@ jobs:
           npm ci
           npm run build
           npm test
+
+      # THE PINS BEING RELEASED MUST BUILD A CLIENT THAT ASKS FOR NO KEY THE
+      # API MIGHT NOT NEED. Each definition in test/fixture/keyless/ is
+      # scaffolded, generated and built from the registry at the scaffold's
+      # pins, and its client, given no credential and outside test mode, must
+      # send one call to a local server. A generator that refuses it fails the
+      # release here, before anything reaches the registry.
+      - name: Keyless check
+        working-directory: .
+        run: node build/keyless-check.js
 
       # Trusted publishing requires npm >= 11.5.1.
       - name: Use a trusted-publishing capable npm
