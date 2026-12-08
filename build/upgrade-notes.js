@@ -3,7 +3,8 @@
 // listing is acknowledged with its token. Sections are compared by their
 // text, because a guide's headings do not reliably name the release that
 // carries a change. A release a pin crosses that has no section of its own is
-// listed too, since a guide says nothing of a release it leaves out.
+// listed too, since a guide says nothing of a release it leaves out, and so
+// is each release crossed of a package that publishes no guide.
 //
 //   node build/upgrade-notes.js                    list; npm run toolchain ends with it
 //   node build/upgrade-notes.js --gate --ack=TOKEN make publish runs this
@@ -24,9 +25,17 @@ const MANIFEST = 'project/standard/.sdk/package.json'
 
 const TOOLCHAIN = ['@voxgig/apidef', '@voxgig/model', '@voxgig/sdkgen', '@voxgig/docgen']
 
+// Where each package tags its releases, as v<version>.
+const REPOS = {
+  '@voxgig/apidef': 'voxgig/apidef',
+  '@voxgig/model': 'voxgig/model',
+  '@voxgig/sdkgen': 'voxgig/sdkgen',
+  '@voxgig/docgen': 'voxgig/docgen',
+}
+
 // The packages that publish an upgrade guide, read at the tag v<version>.
 const GUIDES = {
-  '@voxgig/sdkgen': { repo: 'voxgig/sdkgen', path: 'docs/how-to/upgrade-the-generator.md' },
+  '@voxgig/sdkgen': { repo: REPOS['@voxgig/sdkgen'], path: 'docs/how-to/upgrade-the-generator.md' },
 }
 
 const FETCH_MS = 20_000
@@ -200,6 +209,33 @@ function silentSection(name, repo, version, previous) {
 }
 
 
+function unguidedSection(name, repo, version, previous) {
+  return {
+    heading: name + ' ' + version,
+    status: 'no upgrade guide',
+    silent: true,
+    text: name + ' ' + version + ' has no upgrade guide',
+    paragraph: name + ' publishes no upgrade guide, so nothing states what ' + version + '\n' +
+      'changes. Regenerate a project across it and read the diff, beside what the\n' +
+      'release merged:\n' +
+      'https://github.com/' + repo + '/compare/v' + previous + '...v' + version,
+  }
+}
+
+
+// The entries for a pin of a package that publishes no guide: one for each
+// release it crosses. A pin moved up to a version with no tag cannot be read.
+function unguidedReleases(name, lsRemote, from, to) {
+  const crossed = crossedReleases(lsRemote, from, to)
+  if (0 < compareVersions(to, from) && !crossed.includes(to)) {
+    throw new Error(name + ' has no release tag v' + to + ' in ' + REPOS[name] +
+      ', so what the pin crosses cannot be listed')
+  }
+  return crossed.map((version, at) =>
+    unguidedSection(name, REPOS[name], version, 0 === at ? from : crossed[at - 1]))
+}
+
+
 function movedPins(oldManifest, newManifest) {
   const oldDeps = Object.assign({}, oldManifest.dependencies, oldManifest.devDependencies)
   const newDeps = Object.assign({}, newManifest.dependencies, newManifest.devDependencies)
@@ -229,8 +265,8 @@ function remoteTags() {
 }
 
 
-function guideTags(name) {
-  const url = 'https://github.com/' + GUIDES[name].repo + '.git'
+function releaseTags(name) {
+  const url = 'https://github.com/' + REPOS[name] + '.git'
   try {
     return git(['ls-remote', '--tags', '--refs', url, 'v*'])
   }
@@ -359,7 +395,15 @@ async function main(argv) {
   for (const pin of moved) {
     const move = pin.name + ' ' + (pin.from || '(unpinned)') + ' -> ' + pin.to
     if (null == GUIDES[pin.name]) {
-      console.log('upgrade-notes: ' + move + ': no upgrade guide to read')
+      const unguided = null == pin.from ? []
+        : unguidedReleases(pin.name, releaseTags(pin.name), pinVersion(pin.from), pinVersion(pin.to))
+      console.log('upgrade-notes: ' + move + ': ' + pin.name + ' publishes no upgrade guide; ' +
+        unguided.length + ' release(s) crossed')
+      unguided.forEach(printSection)
+      if (0 < unguided.length) {
+        console.log('')
+      }
+      listed.push(...unguided)
       continue
     }
     const to = pinVersion(pin.to)
@@ -375,7 +419,7 @@ async function main(argv) {
     const silent = []
     if (null != pin.from) {
       const from = pinVersion(pin.from)
-      const crossed = crossedReleases(guideTags(pin.name), from, to)
+      const crossed = crossedReleases(releaseTags(pin.name), from, to)
       const unnamed = silentReleases(newText, crossed)
       for (const version of unnamed) {
         const at = crossed.indexOf(version)
@@ -418,6 +462,7 @@ async function main(argv) {
 
 module.exports = {
   GUIDES,
+  REPOS,
   TOOLCHAIN,
   ackToken,
   changedSections,
@@ -428,6 +473,7 @@ module.exports = {
   pinVersion,
   silentReleases,
   splitSections,
+  unguidedReleases,
 }
 
 
