@@ -2,9 +2,13 @@
 
 The OpenAPI definitions `build/keyless-check.js` scaffolds, one for each way
 an API can declare its authentication. Each describes a real, public API and
-is copied unchanged from the public SDK generated for it:
+is the public definition its SDK is generated from,
 `.sdk/def/<slug>_0.1.0.json` in `https://github.com/voxgig-sdk/<slug>-sdk`,
-where the slug is the second part of the file name. Keep them real: the check exists because a generator default that every
+where the slug is the second part of the file name. The four are copied
+unchanged, except that `no-scheme.random-fox.json` leaves out the name in
+`info.contact`, which is a person's handle.
+
+Keep them real: the check exists because a generator default that every
 hand-written fixture passed refused real APIs, and a definition trimmed or
 invented to suit the generator would hide exactly that. To replace one,
 vendor another real definition with the same shape and update the table in
