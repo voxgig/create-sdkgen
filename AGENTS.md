@@ -324,13 +324,15 @@ Two gates hold a release to that:
   builds each client with no credential and outside test mode. One open call
   per definition goes to a local server; the check fails when construction
   throws, the call fails, or the request carries a credential. The generator
-  never refuses what the API might accept: the server decides. It is a step
-  of the `publish` job in `publish.yml`, after the build and test, so a
-  release cannot publish pins that fail it, and it runs in `build.yml`'s
-  scaffold job. It needs the network and a few minutes, so `npm test` leaves
-  it out. `KEYLESS_FACT_OVERLAY=<file>` copies a `fact.aontu` over the
-  installed generator's before generating, to try a generator fix before its
-  release; it is refused under GitHub Actions.
+  never refuses what the API might accept: the server decides. In
+  `publish.yml` it is the `keyless` job, which holds `contents: read` and no
+  `id-token`, so the toolchain's install scripts never run beside the
+  publishing credential; the `publish` job needs it, so a release cannot
+  publish pins that fail it. It also runs in `build.yml`'s scaffold job.
+  `test/workflow.test.ts` pins that wiring. The check needs the network and a
+  few minutes, so `npm test` leaves it out. `KEYLESS_FACT_OVERLAY=<file>`
+  copies a `fact.aontu` over the installed generator's before generating, to
+  try a generator fix before its release; it is refused under GitHub Actions.
 - **The upgrade notes** (`build/upgrade-notes.js`) compare the scaffold's
   pins at the latest release tag on origin with the working tree. For each
   moved pin whose package publishes an upgrade guide (`GUIDES` in the script;
