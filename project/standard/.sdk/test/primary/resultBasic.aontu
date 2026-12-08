@@ -11,4 +11,63 @@ basic: set: [
   { ctx:{response:{status:400,statusText:'BAD'},result:{err:{message:'Foo'}}},
     match:out:{status:400,statusText:'BAD',err:message:'Foo: request: 400: BAD'}
   }
+
+  # out.credential is the mark the auth step leaves on the call: only one that
+  # says nothing was sent, under a 401 or a 403, adds to the message.
+  { ctx:{response:{status:401,statusText:'Unauthorized'},result:{},
+      out:credential:{sent:false,off:false,needs:['apikey']}},
+    match:out:{status:401,statusText:'Unauthorized',
+      err:message:'request: 401: Unauthorized: no credential was sent: set the apikey option to send one'}
+  }
+
+  { ctx:{response:{status:403,statusText:'Forbidden'},result:{},
+      out:credential:{sent:false,off:false,needs:['apikey','secret']}},
+    match:out:{status:403,statusText:'Forbidden',
+      err:message:'request: 403: Forbidden: no credential was sent: set the apikey and secret options to send one'}
+  }
+
+  { ctx:{response:{status:401,statusText:'Unauthorized'},result:{},
+      out:credential:{sent:false,off:true,needs:['apikey']}},
+    match:out:{status:401,statusText:'Unauthorized',
+      err:message:'request: 401: Unauthorized: no credential was sent: auth is switched off for this client'}
+  }
+
+  { ctx:{response:{status:403,statusText:'Forbidden'},result:{err:{message:'Foo'}},
+      out:credential:{sent:false,off:false,needs:['apikey']}},
+    match:out:{status:403,statusText:'Forbidden',
+      err:message:'Foo: request: 403: Forbidden: no credential was sent: set the apikey option to send one'}
+  }
+
+  { ctx:{response:{status:401,statusText:'Unauthorized'},result:{},
+      out:credential:{sent:true}},
+    match:out:{status:401,statusText:'Unauthorized',err:message:'request: 401: Unauthorized'}
+  }
+
+  { ctx:{response:{status:403,statusText:'Forbidden'},result:{},
+      out:credential:{sent:true}},
+    match:out:{status:403,statusText:'Forbidden',err:message:'request: 403: Forbidden'}
+  }
+
+  { ctx:{response:{status:401,statusText:'Unauthorized'},result:{}},
+    match:out:{status:401,statusText:'Unauthorized',err:message:'request: 401: Unauthorized'}
+  }
+
+  { ctx:{response:{status:403,statusText:'Forbidden'},result:{}},
+    match:out:{status:403,statusText:'Forbidden',err:message:'request: 403: Forbidden'}
+  }
+
+  { ctx:{response:{status:401,statusText:'Unauthorized'},result:{},
+      out:credential:{sent:false,off:false,needs:[]}},
+    match:out:{status:401,statusText:'Unauthorized',err:message:'request: 401: Unauthorized'}
+  }
+
+  { ctx:{response:{status:500,statusText:'r01'},result:{},
+      out:credential:{sent:false,off:false,needs:['apikey']}},
+    match:out:{status:500,statusText:'r01',err:message:'request: 500: r01'}
+  }
+
+  { ctx:{response:{status:404,statusText:'Not Found'},result:{},
+      out:credential:{sent:false,off:false,needs:['apikey']}},
+    match:out:{status:404,statusText:'Not Found',err:message:'request: 404: Not Found'}
+  }
 ]

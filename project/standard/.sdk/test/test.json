@@ -5400,6 +5400,280 @@
                 "statusText": "BAD"
               }
             }
+          },
+          {
+            "ctx": {
+              "out": {
+                "credential": {
+                  "needs": [
+                    "apikey"
+                  ],
+                  "off": false,
+                  "sent": false
+                }
+              },
+              "response": {
+                "status": 401,
+                "statusText": "Unauthorized"
+              },
+              "result": {}
+            },
+            "match": {
+              "out": {
+                "err": {
+                  "message": "request: 401: Unauthorized: no credential was sent: set the apikey option to send one"
+                },
+                "status": 401,
+                "statusText": "Unauthorized"
+              }
+            }
+          },
+          {
+            "ctx": {
+              "out": {
+                "credential": {
+                  "needs": [
+                    "apikey",
+                    "secret"
+                  ],
+                  "off": false,
+                  "sent": false
+                }
+              },
+              "response": {
+                "status": 403,
+                "statusText": "Forbidden"
+              },
+              "result": {}
+            },
+            "match": {
+              "out": {
+                "err": {
+                  "message": "request: 403: Forbidden: no credential was sent: set the apikey and secret options to send one"
+                },
+                "status": 403,
+                "statusText": "Forbidden"
+              }
+            }
+          },
+          {
+            "ctx": {
+              "out": {
+                "credential": {
+                  "needs": [
+                    "apikey"
+                  ],
+                  "off": true,
+                  "sent": false
+                }
+              },
+              "response": {
+                "status": 401,
+                "statusText": "Unauthorized"
+              },
+              "result": {}
+            },
+            "match": {
+              "out": {
+                "err": {
+                  "message": "request: 401: Unauthorized: no credential was sent: auth is switched off for this client"
+                },
+                "status": 401,
+                "statusText": "Unauthorized"
+              }
+            }
+          },
+          {
+            "ctx": {
+              "out": {
+                "credential": {
+                  "needs": [
+                    "apikey"
+                  ],
+                  "off": false,
+                  "sent": false
+                }
+              },
+              "response": {
+                "status": 403,
+                "statusText": "Forbidden"
+              },
+              "result": {
+                "err": {
+                  "message": "Foo"
+                }
+              }
+            },
+            "match": {
+              "out": {
+                "err": {
+                  "message": "Foo: request: 403: Forbidden: no credential was sent: set the apikey option to send one"
+                },
+                "status": 403,
+                "statusText": "Forbidden"
+              }
+            }
+          },
+          {
+            "ctx": {
+              "out": {
+                "credential": {
+                  "sent": true
+                }
+              },
+              "response": {
+                "status": 401,
+                "statusText": "Unauthorized"
+              },
+              "result": {}
+            },
+            "match": {
+              "out": {
+                "err": {
+                  "message": "request: 401: Unauthorized"
+                },
+                "status": 401,
+                "statusText": "Unauthorized"
+              }
+            }
+          },
+          {
+            "ctx": {
+              "out": {
+                "credential": {
+                  "sent": true
+                }
+              },
+              "response": {
+                "status": 403,
+                "statusText": "Forbidden"
+              },
+              "result": {}
+            },
+            "match": {
+              "out": {
+                "err": {
+                  "message": "request: 403: Forbidden"
+                },
+                "status": 403,
+                "statusText": "Forbidden"
+              }
+            }
+          },
+          {
+            "ctx": {
+              "response": {
+                "status": 401,
+                "statusText": "Unauthorized"
+              },
+              "result": {}
+            },
+            "match": {
+              "out": {
+                "err": {
+                  "message": "request: 401: Unauthorized"
+                },
+                "status": 401,
+                "statusText": "Unauthorized"
+              }
+            }
+          },
+          {
+            "ctx": {
+              "response": {
+                "status": 403,
+                "statusText": "Forbidden"
+              },
+              "result": {}
+            },
+            "match": {
+              "out": {
+                "err": {
+                  "message": "request: 403: Forbidden"
+                },
+                "status": 403,
+                "statusText": "Forbidden"
+              }
+            }
+          },
+          {
+            "ctx": {
+              "out": {
+                "credential": {
+                  "needs": [],
+                  "off": false,
+                  "sent": false
+                }
+              },
+              "response": {
+                "status": 401,
+                "statusText": "Unauthorized"
+              },
+              "result": {}
+            },
+            "match": {
+              "out": {
+                "err": {
+                  "message": "request: 401: Unauthorized"
+                },
+                "status": 401,
+                "statusText": "Unauthorized"
+              }
+            }
+          },
+          {
+            "ctx": {
+              "out": {
+                "credential": {
+                  "needs": [
+                    "apikey"
+                  ],
+                  "off": false,
+                  "sent": false
+                }
+              },
+              "response": {
+                "status": 500,
+                "statusText": "r01"
+              },
+              "result": {}
+            },
+            "match": {
+              "out": {
+                "err": {
+                  "message": "request: 500: r01"
+                },
+                "status": 500,
+                "statusText": "r01"
+              }
+            }
+          },
+          {
+            "ctx": {
+              "out": {
+                "credential": {
+                  "needs": [
+                    "apikey"
+                  ],
+                  "off": false,
+                  "sent": false
+                }
+              },
+              "response": {
+                "status": 404,
+                "statusText": "Not Found"
+              },
+              "result": {}
+            },
+            "match": {
+              "out": {
+                "err": {
+                  "message": "request: 404: Not Found"
+                },
+                "status": 404,
+                "statusText": "Not Found"
+              }
+            }
           }
         ]
       }

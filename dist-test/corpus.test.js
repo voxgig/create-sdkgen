@@ -186,6 +186,34 @@ function compileFeature(name) {
         node_assert_1.default.deepEqual(drift, [], 'test.json is out of date — run `npm run test-model` in a scaffolded ' +
             'project and copy the result back, patching only the changed sections');
     });
+    (0, node_test_1.test)('resultBasic pins what a 401 or 403 says of a request sent without a credential', () => {
+        const set = compile('resultBasic').basic.set;
+        const message = (status, mark) => set.find((e) => status === e.ctx?.response?.status && null == e.ctx?.result?.err &&
+            JSON.stringify(canonical(mark)) === JSON.stringify(canonical(e.ctx?.out?.credential)))
+            ?.match?.out?.err?.message;
+        const hint = ': no credential was sent: ';
+        const pins = [
+            ['401 with nothing sent names the option',
+                'request: 401: Unauthorized' + hint + 'set the apikey option to send one' ===
+                    message(401, { needs: ['apikey'], off: false, sent: false })],
+            ['403 with nothing sent names both options',
+                'request: 403: Forbidden' + hint + 'set the apikey and secret options to send one' ===
+                    message(403, { needs: ['apikey', 'secret'], off: false, sent: false })],
+            ['auth switched off says so, naming no option',
+                'request: 401: Unauthorized' + hint + 'auth is switched off for this client' ===
+                    message(401, { needs: ['apikey'], off: true, sent: false })],
+            ['a credential sent leaves the message as it was',
+                'request: 401: Unauthorized' === message(401, { sent: true }) &&
+                    'request: 403: Forbidden' === message(403, { sent: true })],
+            ['no mark leaves the message as it was',
+                'request: 401: Unauthorized' === message(401, undefined) &&
+                    'request: 403: Forbidden' === message(403, undefined)],
+            ['another status, or no option to name, adds nothing',
+                'request: 500: r01' === message(500, { needs: ['apikey'], off: false, sent: false }) &&
+                    'request: 401: Unauthorized' === message(401, { needs: [], off: false, sent: false })],
+        ];
+        node_assert_1.default.deepEqual(pins.filter(([, holds]) => !holds).map(([what]) => what), []);
+    });
     (0, node_test_1.test)('preparePath is covered — it is the riskiest shaping step', () => {
         // Regression pin: this shipped as `set: []` while go/py/rust/csharp each
         // kept private hand-written cases that had drifted apart.
