@@ -340,10 +340,16 @@ Two gates hold a release to that:
   versions and lists every `## ` section that is new or whose text changed,
   with its `### ` headings and first paragraph. Sections are compared by
   text, because a guide's headings do not reliably name the release that
-  carries a change. `make publish` runs it before anything is written and
-  stops until `ACK=` names the token the listing prints
-  (`make publish V=x.y.z ACK=1a2b3c4d`); a wrong or stale token, a guide that
-  cannot be fetched and a version with no tag yet stop it too.
+  carries a change. It also lists each release the pin crosses that no
+  section is headed for, with a link to what that release merged: a guide
+  says nothing of a release it leaves out, and sdkgen 4.62.0, which changed
+  the type of the client's `binary` builder, had no section when 0.35.3
+  crossed it. Read such a release in the diff it makes to a regenerated
+  project, not in the titles of its pull requests. `make publish` runs the
+  script before anything is written and stops until `ACK=` names the token
+  the listing prints (`make publish V=x.y.z ACK=1a2b3c4d`); a wrong or stale
+  token, a guide that cannot be fetched, releases that cannot be listed and
+  a version with no tag yet stop it too.
   `npm run toolchain` ends with the same listing. `--from=<ref>` and
   `--to=<ref>`, each a tag on origin or a `package.json` path, replay any
   pair: `node build/upgrade-notes.js --from=v0.35.1 --to=v0.35.2`.
