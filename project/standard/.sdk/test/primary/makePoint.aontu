@@ -142,4 +142,190 @@ basic: set: [
     match: { out: { code: 'point_action_invalid' } }
   }
 
+  # A select.exist key that is one of the point's path parameters is given
+  # wherever the parameter is filled from: the call, the entity's match or
+  # data, the point's alias, or the client's params option, under the
+  # parameter's name or the API's. Any other key is read from the call and
+  # the operation's own selector, as before.
+  {
+    name: 'a params default satisfies its route, under the model name'
+    ctx: {
+      opname: 'create'
+      entity: { name: 'payment' }
+      options: { allow: { op: 'create' }, params: { course_id: 'c01' } }
+      data: {}
+      config: { entity: { payment: { op: { create: { points: [
+        { method: 'POST', parts: ['course', '{course_id}', 'pay'],
+          args: { params: [ { name: 'course_id', orig: 'courseId' } ] },
+          select: { exist: ['course_id'] } }
+        { method: 'POST', parts: ['pay'], select: {} }
+      ] } } } } }
+    }
+    out: { method: 'POST', parts: ['course', '{course_id}', 'pay'],
+      args: { params: [ { name: 'course_id', orig: 'courseId' } ] },
+      select: { exist: ['course_id'] } }
+  }
+
+  {
+    name: 'a params default satisfies its route, under the API name'
+    ctx: {
+      opname: 'create'
+      entity: { name: 'payment' }
+      options: { allow: { op: 'create' }, params: { courseId: 'c01' } }
+      data: {}
+      config: { entity: { payment: { op: { create: { points: [
+        { method: 'POST', parts: ['course', '{course_id}', 'pay'],
+          args: { params: [ { name: 'course_id', orig: 'courseId' } ] },
+          select: { exist: ['course_id'] } }
+        { method: 'POST', parts: ['pay'], select: {} }
+      ] } } } } }
+    }
+    out: { method: 'POST', parts: ['course', '{course_id}', 'pay'],
+      args: { params: [ { name: 'course_id', orig: 'courseId' } ] },
+      select: { exist: ['course_id'] } }
+  }
+
+  {
+    name: 'the entity match satisfies a route on a create with empty data'
+    ctx: {
+      opname: 'create'
+      entity: { name: 'payment' }
+      options: { allow: { op: 'create' } }
+      match: { course_id: 'c01' }
+      data: {}
+      config: { entity: { payment: { op: { create: { points: [
+        { method: 'POST', parts: ['course', '{course_id}', 'pay'],
+          args: { params: [ { name: 'course_id', orig: 'courseId' } ] },
+          select: { exist: ['course_id'] } }
+        { method: 'POST', parts: ['pay'], select: {} }
+      ] } } } } }
+    }
+    out: { method: 'POST', parts: ['course', '{course_id}', 'pay'],
+      args: { params: [ { name: 'course_id', orig: 'courseId' } ] },
+      select: { exist: ['course_id'] } }
+  }
+
+  {
+    name: 'nothing given takes the plain route'
+    ctx: {
+      opname: 'create'
+      entity: { name: 'payment' }
+      options: { allow: { op: 'create' } }
+      data: {}
+      config: { entity: { payment: { op: { create: { points: [
+        { method: 'POST', parts: ['course', '{course_id}', 'pay'],
+          args: { params: [ { name: 'course_id', orig: 'courseId' } ] },
+          select: { exist: ['course_id'] } }
+        { method: 'POST', parts: ['pay'], select: {} }
+      ] } } } } }
+    }
+    out: { method: 'POST', parts: ['pay'], select: {} }
+  }
+
+  {
+    name: 'the entity data does not satisfy a key that is not a path parameter'
+    ctx: {
+      opname: 'list'
+      entity: { name: 'payment' }
+      options: { allow: { op: 'list' } }
+      match: {}
+      data: { status: 'open' }
+      config: { entity: { payment: { op: { list: { points: [
+        { method: 'GET', parts: ['open'], select: { exist: ['status'] } }
+        { method: 'GET', parts: ['all'], select: {} }
+      ] } } } } }
+    }
+    out: { method: 'GET', parts: ['all'], select: {} }
+  }
+
+  # Of the routes a call satisfies, it takes the one whose path parameters
+  # its own argument names most; the first of equals. What the entity holds
+  # or the params option gives satisfies a route without drawing the call to it.
+  {
+    name: 'the route the call names wins over one every call satisfies'
+    ctx: {
+      opname: 'create'
+      entity: { name: 'payment' }
+      options: { allow: { op: 'create' } }
+      reqdata: { course_id: 'c01' }
+      data: {}
+      config: { entity: { payment: { op: { create: { points: [
+        { method: 'POST', parts: ['pay'], select: {} }
+        { method: 'POST', parts: ['course', '{course_id}', 'pay'],
+          args: { params: [ { name: 'course_id', orig: 'courseId' } ] },
+          select: { exist: ['course_id'] } }
+      ] } } } } }
+    }
+    out: { method: 'POST', parts: ['course', '{course_id}', 'pay'],
+      args: { params: [ { name: 'course_id', orig: 'courseId' } ] },
+      select: { exist: ['course_id'] } }
+  }
+
+  {
+    name: 'a path parameter named under the point alias counts'
+    ctx: {
+      opname: 'create'
+      entity: { name: 'payment' }
+      options: { allow: { op: 'create' } }
+      reqdata: { courseId: 'c01' }
+      data: {}
+      config: { entity: { payment: { op: { create: { points: [
+        { method: 'POST', parts: ['pay'], select: {} }
+        { method: 'POST', parts: ['course', '{course_id}', 'pay'],
+          alias: { course_id: 'courseId' },
+          args: { params: [ { name: 'course_id', orig: 'courseId' } ] },
+          select: { exist: ['course_id'] } }
+      ] } } } } }
+    }
+    out: { method: 'POST', parts: ['course', '{course_id}', 'pay'],
+      alias: { course_id: 'courseId' },
+      args: { params: [ { name: 'course_id', orig: 'courseId' } ] },
+      select: { exist: ['course_id'] } }
+  }
+
+  {
+    name: 'of routes named equally the first wins'
+    ctx: {
+      opname: 'create'
+      entity: { name: 'payment' }
+      options: { allow: { op: 'create' } }
+      reqdata: { course_id: 'c01' }
+      data: {}
+      config: { entity: { payment: { op: { create: { points: [
+        { method: 'POST', parts: ['course', '{course_id}', 'pay'],
+          args: { params: [ { name: 'course_id', orig: 'courseId' } ] },
+          select: { exist: ['course_id'] } }
+        { method: 'POST', parts: ['course', '{course_id}', 'charge'],
+          args: { params: [ { name: 'course_id', orig: 'courseId' } ] },
+          select: { exist: ['course_id'] } }
+      ] } } } } }
+    }
+    out: { method: 'POST', parts: ['course', '{course_id}', 'pay'],
+      args: { params: [ { name: 'course_id', orig: 'courseId' } ] },
+      select: { exist: ['course_id'] } }
+  }
+
+  {
+    name: 'what the entity holds does not outrank what the call names'
+    ctx: {
+      opname: 'create'
+      entity: { name: 'payment' }
+      options: { allow: { op: 'create' } }
+      match: { school_id: 's01' }
+      reqdata: { course_id: 'c01' }
+      data: {}
+      config: { entity: { payment: { op: { create: { points: [
+        { method: 'POST', parts: ['school', '{school_id}', 'pay'],
+          args: { params: [ { name: 'school_id', orig: 'schoolId' } ] },
+          select: { exist: ['school_id'] } }
+        { method: 'POST', parts: ['course', '{course_id}', 'pay'],
+          args: { params: [ { name: 'course_id', orig: 'courseId' } ] },
+          select: { exist: ['course_id'] } }
+      ] } } } } }
+    }
+    out: { method: 'POST', parts: ['course', '{course_id}', 'pay'],
+      args: { params: [ { name: 'course_id', orig: 'courseId' } ] },
+      select: { exist: ['course_id'] } }
+  }
+
 ]
