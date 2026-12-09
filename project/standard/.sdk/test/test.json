@@ -5409,7 +5409,10 @@
                     "apikey"
                   ],
                   "off": false,
-                  "sent": false
+                  "sent": false,
+                  "unset": [
+                    "apikey"
+                  ]
                 }
               },
               "response": {
@@ -5421,7 +5424,7 @@
             "match": {
               "out": {
                 "err": {
-                  "message": "request: 401: Unauthorized: no credential was sent: set the apikey option to send one"
+                  "message": "request: 401: Unauthorized: the apikey option is not set"
                 },
                 "status": 401,
                 "statusText": "Unauthorized"
@@ -5437,7 +5440,11 @@
                     "secret"
                   ],
                   "off": false,
-                  "sent": false
+                  "sent": false,
+                  "unset": [
+                    "apikey",
+                    "secret"
+                  ]
                 }
               },
               "response": {
@@ -5449,10 +5456,41 @@
             "match": {
               "out": {
                 "err": {
-                  "message": "request: 403: Forbidden: no credential was sent: set the apikey and secret options to send one"
+                  "message": "request: 403: Forbidden: the apikey and secret options are not set"
                 },
                 "status": 403,
                 "statusText": "Forbidden"
+              }
+            }
+          },
+          {
+            "ctx": {
+              "out": {
+                "credential": {
+                  "needs": [
+                    "apikey",
+                    "secret"
+                  ],
+                  "off": false,
+                  "sent": false,
+                  "unset": [
+                    "apikey"
+                  ]
+                }
+              },
+              "response": {
+                "status": 401,
+                "statusText": "Unauthorized"
+              },
+              "result": {}
+            },
+            "match": {
+              "out": {
+                "err": {
+                  "message": "request: 401: Unauthorized: the apikey option is not set"
+                },
+                "status": 401,
+                "statusText": "Unauthorized"
               }
             }
           },
@@ -5464,7 +5502,10 @@
                     "apikey"
                   ],
                   "off": true,
-                  "sent": false
+                  "sent": false,
+                  "unset": [
+                    "apikey"
+                  ]
                 }
               },
               "response": {
@@ -5476,7 +5517,7 @@
             "match": {
               "out": {
                 "err": {
-                  "message": "request: 401: Unauthorized: no credential was sent: auth is switched off for this client"
+                  "message": "request: 401: Unauthorized: auth is switched off for this client"
                 },
                 "status": 401,
                 "statusText": "Unauthorized"
@@ -5488,10 +5529,42 @@
               "out": {
                 "credential": {
                   "needs": [
+                    "apikey",
+                    "secret"
+                  ],
+                  "off": true,
+                  "sent": false,
+                  "unset": []
+                }
+              },
+              "response": {
+                "status": 403,
+                "statusText": "Forbidden"
+              },
+              "result": {}
+            },
+            "match": {
+              "out": {
+                "err": {
+                  "message": "request: 403: Forbidden: auth is switched off for this client"
+                },
+                "status": 403,
+                "statusText": "Forbidden"
+              }
+            }
+          },
+          {
+            "ctx": {
+              "out": {
+                "credential": {
+                  "needs": [
                     "apikey"
                   ],
                   "off": false,
-                  "sent": false
+                  "sent": false,
+                  "unset": [
+                    "apikey"
+                  ]
                 }
               },
               "response": {
@@ -5507,10 +5580,38 @@
             "match": {
               "out": {
                 "err": {
-                  "message": "Foo: request: 403: Forbidden: no credential was sent: set the apikey option to send one"
+                  "message": "Foo: request: 403: Forbidden: the apikey option is not set"
                 },
                 "status": 403,
                 "statusText": "Forbidden"
+              }
+            }
+          },
+          {
+            "ctx": {
+              "out": {
+                "credential": {
+                  "needs": [
+                    "apikey"
+                  ],
+                  "off": false,
+                  "sent": false,
+                  "unset": []
+                }
+              },
+              "response": {
+                "status": 401,
+                "statusText": "Unauthorized"
+              },
+              "result": {}
+            },
+            "match": {
+              "out": {
+                "err": {
+                  "message": "request: 401: Unauthorized"
+                },
+                "status": 401,
+                "statusText": "Unauthorized"
               }
             }
           },
@@ -5602,7 +5703,8 @@
                 "credential": {
                   "needs": [],
                   "off": false,
-                  "sent": false
+                  "sent": false,
+                  "unset": []
                 }
               },
               "response": {
@@ -5629,7 +5731,10 @@
                     "apikey"
                   ],
                   "off": false,
-                  "sent": false
+                  "sent": false,
+                  "unset": [
+                    "apikey"
+                  ]
                 }
               },
               "response": {
@@ -5656,7 +5761,10 @@
                     "apikey"
                   ],
                   "off": false,
-                  "sent": false
+                  "sent": false,
+                  "unset": [
+                    "apikey"
+                  ]
                 }
               },
               "response": {

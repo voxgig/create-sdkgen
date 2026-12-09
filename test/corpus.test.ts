@@ -214,32 +214,40 @@ describe('shared test corpus', () => {
   })
 
 
-  test('resultBasic pins what a 401 or 403 says of a request sent without a credential', () => {
+  test('resultBasic pins what a 401 or 403 says where the auth step placed no credential', () => {
     const set = compile('resultBasic').basic.set
     const message = (status: number, mark: any) => set.find((e: any) =>
       status === e.ctx?.response?.status && null == e.ctx?.result?.err &&
       JSON.stringify(canonical(mark)) === JSON.stringify(canonical(e.ctx?.out?.credential)))
       ?.match?.out?.err?.message
-    const hint = ': no credential was sent: '
+    const none = (needs: string[], unset: string[], off = false) => ({ needs, off, sent: false, unset })
     const pins: [string, boolean][] = [
-      ['401 with nothing sent names the option',
-        'request: 401: Unauthorized' + hint + 'set the apikey option to send one' ===
-        message(401, { needs: ['apikey'], off: false, sent: false })],
-      ['403 with nothing sent names both options',
-        'request: 403: Forbidden' + hint + 'set the apikey and secret options to send one' ===
-        message(403, { needs: ['apikey', 'secret'], off: false, sent: false })],
-      ['auth switched off says so, naming no option',
-        'request: 401: Unauthorized' + hint + 'auth is switched off for this client' ===
-        message(401, { needs: ['apikey'], off: true, sent: false })],
-      ['a credential sent leaves the message as it was',
+      ['401 with the one option unset names it',
+        'request: 401: Unauthorized: the apikey option is not set' ===
+        message(401, none(['apikey'], ['apikey']))],
+      ['403 with both options unset names both',
+        'request: 403: Forbidden: the apikey and secret options are not set' ===
+        message(403, none(['apikey', 'secret'], ['apikey', 'secret']))],
+      ['only the unset option of two is named',
+        'request: 401: Unauthorized: the apikey option is not set' ===
+        message(401, none(['apikey', 'secret'], ['apikey']))],
+      ['auth switched off says so, whatever is unset',
+        'request: 401: Unauthorized: auth is switched off for this client' ===
+        message(401, none(['apikey'], ['apikey'], true)) &&
+        'request: 403: Forbidden: auth is switched off for this client' ===
+        message(403, none(['apikey', 'secret'], [], true))],
+      ['every option set adds nothing',
+        'request: 401: Unauthorized' === message(401, none(['apikey'], []))],
+      ['a credential placed leaves the message as it was',
         'request: 401: Unauthorized' === message(401, { sent: true }) &&
         'request: 403: Forbidden' === message(403, { sent: true })],
       ['no mark leaves the message as it was',
         'request: 401: Unauthorized' === message(401, undefined) &&
         'request: 403: Forbidden' === message(403, undefined)],
-      ['another status, or no option to name, adds nothing',
-        'request: 500: r01' === message(500, { needs: ['apikey'], off: false, sent: false }) &&
-        'request: 401: Unauthorized' === message(401, { needs: [], off: false, sent: false })],
+      ['another status, or a scheme that takes no option, adds nothing',
+        'request: 500: r01' === message(500, none(['apikey'], ['apikey'])) &&
+        'request: 404: Not Found' === message(404, none(['apikey'], ['apikey'])) &&
+        'request: 401: Unauthorized' === message(401, none([], []))],
     ]
     assert.deepEqual(pins.filter(([, holds]) => !holds).map(([what]) => what), [])
   })
