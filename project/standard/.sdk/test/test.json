@@ -3980,6 +3980,85 @@
                 "entity": {
                   "payment": {
                     "op": {
+                      "list": {
+                        "points": [
+                          {
+                            "args": {
+                              "params": [
+                                {
+                                  "name": "course_id",
+                                  "orig": "courseId"
+                                }
+                              ]
+                            },
+                            "method": "GET",
+                            "parts": [
+                              "course",
+                              "{course_id}",
+                              "pay"
+                            ],
+                            "select": {
+                              "exist": [
+                                "course_id"
+                              ]
+                            }
+                          },
+                          {
+                            "method": "GET",
+                            "parts": [
+                              "pay"
+                            ],
+                            "select": {}
+                          }
+                        ]
+                      }
+                    }
+                  }
+                }
+              },
+              "data": {
+                "course_id": "c01"
+              },
+              "entity": {
+                "name": "payment"
+              },
+              "match": {},
+              "opname": "list",
+              "options": {
+                "allow": {
+                  "op": "list"
+                }
+              }
+            },
+            "name": "the entity data satisfies a route on a list",
+            "out": {
+              "args": {
+                "params": [
+                  {
+                    "name": "course_id",
+                    "orig": "courseId"
+                  }
+                ]
+              },
+              "method": "GET",
+              "parts": [
+                "course",
+                "{course_id}",
+                "pay"
+              ],
+              "select": {
+                "exist": [
+                  "course_id"
+                ]
+              }
+            }
+          },
+          {
+            "ctx": {
+              "config": {
+                "entity": {
+                  "payment": {
+                    "op": {
                       "create": {
                         "points": [
                           {

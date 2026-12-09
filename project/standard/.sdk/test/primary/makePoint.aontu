@@ -238,6 +238,26 @@ basic: set: [
     out: { method: 'GET', parts: ['all'], select: {} }
   }
 
+  {
+    name: 'the entity data satisfies a route on a list'
+    ctx: {
+      opname: 'list'
+      entity: { name: 'payment' }
+      options: { allow: { op: 'list' } }
+      match: {}
+      data: { course_id: 'c01' }
+      config: { entity: { payment: { op: { list: { points: [
+        { method: 'GET', parts: ['course', '{course_id}', 'pay'],
+          args: { params: [ { name: 'course_id', orig: 'courseId' } ] },
+          select: { exist: ['course_id'] } }
+        { method: 'GET', parts: ['pay'], select: {} }
+      ] } } } } }
+    }
+    out: { method: 'GET', parts: ['course', '{course_id}', 'pay'],
+      args: { params: [ { name: 'course_id', orig: 'courseId' } ] },
+      select: { exist: ['course_id'] } }
+  }
+
   # Of the routes a call satisfies, it takes the one whose path parameters
   # its own argument names most; the first of equals. What the entity holds
   # or the params option gives satisfies a route without drawing the call to it.
