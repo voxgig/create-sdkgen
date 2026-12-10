@@ -303,6 +303,27 @@ Before a release,
 run `npm run toolchain` to move the pins to the latest patch line of each
 package (`npm run toolchain-check` only reports), then scaffold and generate
 a project against the result, and run `npm run keyless-check`.
+
+**The script never writes a set of pins that does not install.** It reads,
+at each version it would pin, every peer range one pinned package declares
+for another, optional peers included, since npm holds an optional peer to
+its range whenever it is installed. A package whose latest version a range
+refuses is held at the newest patch line every range admits, and the script
+says so in one line naming both packages, the range and the version held
+back: `@voxgig/apidef ~8.40.0 held: @voxgig/sdkgen 4.66.1 accepts
+@voxgig/apidef >=8.25.0 <9.0.0, which excludes the latest 9.0.0`. Holding a
+package back changes the ranges it declares in turn, so the holds are
+settled in rounds: every refused package moves down together, never up, and
+the rounds repeat until none moves, which makes the result independent of
+the order the packages are listed in. Where no version is admitted, it
+writes nothing and exits 3. The ranges are asked of the registry
+(`npm view <name>@<range> version`), never compared locally. With `--check`
+it tests the set the manifest holds first and exits 3 on a conflict there;
+a pin that lags only because it is held is reported as held and passes,
+and one that lags otherwise exits 1. `make publish` stops on exit 3 and
+releases on exit 1. `test/toolchain.test.ts` drives all of this against a
+table standing in for the registry.
+
 `test/create-sdkgen.test.ts` fails on a pin
 that is not a tilde range, or that is below the first release reading only
 `.aontu`.
