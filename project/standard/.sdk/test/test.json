@@ -3619,6 +3619,792 @@
                 "code": "point_action_invalid"
               }
             }
+          },
+          {
+            "ctx": {
+              "config": {
+                "entity": {
+                  "payment": {
+                    "op": {
+                      "create": {
+                        "points": [
+                          {
+                            "args": {
+                              "params": [
+                                {
+                                  "name": "course_id",
+                                  "orig": "courseId"
+                                }
+                              ]
+                            },
+                            "method": "POST",
+                            "parts": [
+                              "course",
+                              "{course_id}",
+                              "pay"
+                            ],
+                            "select": {
+                              "exist": [
+                                "course_id"
+                              ]
+                            }
+                          },
+                          {
+                            "method": "POST",
+                            "parts": [
+                              "pay"
+                            ],
+                            "select": {}
+                          }
+                        ]
+                      }
+                    }
+                  }
+                }
+              },
+              "data": {},
+              "entity": {
+                "name": "payment"
+              },
+              "opname": "create",
+              "options": {
+                "allow": {
+                  "op": "create"
+                },
+                "params": {
+                  "course_id": "c01"
+                }
+              }
+            },
+            "name": "a params default satisfies its route, under the model name",
+            "out": {
+              "args": {
+                "params": [
+                  {
+                    "name": "course_id",
+                    "orig": "courseId"
+                  }
+                ]
+              },
+              "method": "POST",
+              "parts": [
+                "course",
+                "{course_id}",
+                "pay"
+              ],
+              "select": {
+                "exist": [
+                  "course_id"
+                ]
+              }
+            }
+          },
+          {
+            "ctx": {
+              "config": {
+                "entity": {
+                  "payment": {
+                    "op": {
+                      "create": {
+                        "points": [
+                          {
+                            "args": {
+                              "params": [
+                                {
+                                  "name": "course_id",
+                                  "orig": "courseId"
+                                }
+                              ]
+                            },
+                            "method": "POST",
+                            "parts": [
+                              "course",
+                              "{course_id}",
+                              "pay"
+                            ],
+                            "select": {
+                              "exist": [
+                                "course_id"
+                              ]
+                            }
+                          },
+                          {
+                            "method": "POST",
+                            "parts": [
+                              "pay"
+                            ],
+                            "select": {}
+                          }
+                        ]
+                      }
+                    }
+                  }
+                }
+              },
+              "data": {},
+              "entity": {
+                "name": "payment"
+              },
+              "opname": "create",
+              "options": {
+                "allow": {
+                  "op": "create"
+                },
+                "params": {
+                  "courseId": "c01"
+                }
+              }
+            },
+            "name": "a params default satisfies its route, under the API name",
+            "out": {
+              "args": {
+                "params": [
+                  {
+                    "name": "course_id",
+                    "orig": "courseId"
+                  }
+                ]
+              },
+              "method": "POST",
+              "parts": [
+                "course",
+                "{course_id}",
+                "pay"
+              ],
+              "select": {
+                "exist": [
+                  "course_id"
+                ]
+              }
+            }
+          },
+          {
+            "ctx": {
+              "config": {
+                "entity": {
+                  "payment": {
+                    "op": {
+                      "create": {
+                        "points": [
+                          {
+                            "args": {
+                              "params": [
+                                {
+                                  "name": "course_id",
+                                  "orig": "courseId"
+                                }
+                              ]
+                            },
+                            "method": "POST",
+                            "parts": [
+                              "course",
+                              "{course_id}",
+                              "pay"
+                            ],
+                            "select": {
+                              "exist": [
+                                "course_id"
+                              ]
+                            }
+                          },
+                          {
+                            "method": "POST",
+                            "parts": [
+                              "pay"
+                            ],
+                            "select": {}
+                          }
+                        ]
+                      }
+                    }
+                  }
+                }
+              },
+              "data": {},
+              "entity": {
+                "name": "payment"
+              },
+              "match": {
+                "course_id": "c01"
+              },
+              "opname": "create",
+              "options": {
+                "allow": {
+                  "op": "create"
+                }
+              }
+            },
+            "name": "the entity match satisfies a route on a create with empty data",
+            "out": {
+              "args": {
+                "params": [
+                  {
+                    "name": "course_id",
+                    "orig": "courseId"
+                  }
+                ]
+              },
+              "method": "POST",
+              "parts": [
+                "course",
+                "{course_id}",
+                "pay"
+              ],
+              "select": {
+                "exist": [
+                  "course_id"
+                ]
+              }
+            }
+          },
+          {
+            "ctx": {
+              "config": {
+                "entity": {
+                  "payment": {
+                    "op": {
+                      "create": {
+                        "points": [
+                          {
+                            "args": {
+                              "params": [
+                                {
+                                  "name": "course_id",
+                                  "orig": "courseId"
+                                }
+                              ]
+                            },
+                            "method": "POST",
+                            "parts": [
+                              "course",
+                              "{course_id}",
+                              "pay"
+                            ],
+                            "select": {
+                              "exist": [
+                                "course_id"
+                              ]
+                            }
+                          },
+                          {
+                            "method": "POST",
+                            "parts": [
+                              "pay"
+                            ],
+                            "select": {}
+                          }
+                        ]
+                      }
+                    }
+                  }
+                }
+              },
+              "data": {},
+              "entity": {
+                "name": "payment"
+              },
+              "opname": "create",
+              "options": {
+                "allow": {
+                  "op": "create"
+                }
+              }
+            },
+            "name": "nothing given takes the plain route",
+            "out": {
+              "method": "POST",
+              "parts": [
+                "pay"
+              ],
+              "select": {}
+            }
+          },
+          {
+            "ctx": {
+              "config": {
+                "entity": {
+                  "payment": {
+                    "op": {
+                      "list": {
+                        "points": [
+                          {
+                            "method": "GET",
+                            "parts": [
+                              "open"
+                            ],
+                            "select": {
+                              "exist": [
+                                "status"
+                              ]
+                            }
+                          },
+                          {
+                            "method": "GET",
+                            "parts": [
+                              "all"
+                            ],
+                            "select": {}
+                          }
+                        ]
+                      }
+                    }
+                  }
+                }
+              },
+              "data": {
+                "status": "open"
+              },
+              "entity": {
+                "name": "payment"
+              },
+              "match": {},
+              "opname": "list",
+              "options": {
+                "allow": {
+                  "op": "list"
+                }
+              }
+            },
+            "name": "the entity data does not satisfy a key that is not a path parameter",
+            "out": {
+              "method": "GET",
+              "parts": [
+                "all"
+              ],
+              "select": {}
+            }
+          },
+          {
+            "ctx": {
+              "config": {
+                "entity": {
+                  "payment": {
+                    "op": {
+                      "list": {
+                        "points": [
+                          {
+                            "args": {
+                              "params": [
+                                {
+                                  "name": "course_id",
+                                  "orig": "courseId"
+                                }
+                              ]
+                            },
+                            "method": "GET",
+                            "parts": [
+                              "course",
+                              "{course_id}",
+                              "pay"
+                            ],
+                            "select": {
+                              "exist": [
+                                "course_id"
+                              ]
+                            }
+                          },
+                          {
+                            "method": "GET",
+                            "parts": [
+                              "pay"
+                            ],
+                            "select": {}
+                          }
+                        ]
+                      }
+                    }
+                  }
+                }
+              },
+              "data": {
+                "course_id": "c01"
+              },
+              "entity": {
+                "name": "payment"
+              },
+              "match": {},
+              "opname": "list",
+              "options": {
+                "allow": {
+                  "op": "list"
+                }
+              }
+            },
+            "name": "the entity data satisfies a route on a list",
+            "out": {
+              "args": {
+                "params": [
+                  {
+                    "name": "course_id",
+                    "orig": "courseId"
+                  }
+                ]
+              },
+              "method": "GET",
+              "parts": [
+                "course",
+                "{course_id}",
+                "pay"
+              ],
+              "select": {
+                "exist": [
+                  "course_id"
+                ]
+              }
+            }
+          },
+          {
+            "ctx": {
+              "config": {
+                "entity": {
+                  "payment": {
+                    "op": {
+                      "create": {
+                        "points": [
+                          {
+                            "method": "POST",
+                            "parts": [
+                              "pay"
+                            ],
+                            "select": {}
+                          },
+                          {
+                            "args": {
+                              "params": [
+                                {
+                                  "name": "course_id",
+                                  "orig": "courseId"
+                                }
+                              ]
+                            },
+                            "method": "POST",
+                            "parts": [
+                              "course",
+                              "{course_id}",
+                              "pay"
+                            ],
+                            "select": {
+                              "exist": [
+                                "course_id"
+                              ]
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  }
+                }
+              },
+              "data": {},
+              "entity": {
+                "name": "payment"
+              },
+              "opname": "create",
+              "options": {
+                "allow": {
+                  "op": "create"
+                }
+              },
+              "reqdata": {
+                "course_id": "c01"
+              }
+            },
+            "name": "the route the call names wins over one every call satisfies",
+            "out": {
+              "args": {
+                "params": [
+                  {
+                    "name": "course_id",
+                    "orig": "courseId"
+                  }
+                ]
+              },
+              "method": "POST",
+              "parts": [
+                "course",
+                "{course_id}",
+                "pay"
+              ],
+              "select": {
+                "exist": [
+                  "course_id"
+                ]
+              }
+            }
+          },
+          {
+            "ctx": {
+              "config": {
+                "entity": {
+                  "payment": {
+                    "op": {
+                      "create": {
+                        "points": [
+                          {
+                            "method": "POST",
+                            "parts": [
+                              "pay"
+                            ],
+                            "select": {}
+                          },
+                          {
+                            "alias": {
+                              "course_id": "courseId"
+                            },
+                            "args": {
+                              "params": [
+                                {
+                                  "name": "course_id",
+                                  "orig": "courseId"
+                                }
+                              ]
+                            },
+                            "method": "POST",
+                            "parts": [
+                              "course",
+                              "{course_id}",
+                              "pay"
+                            ],
+                            "select": {
+                              "exist": [
+                                "course_id"
+                              ]
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  }
+                }
+              },
+              "data": {},
+              "entity": {
+                "name": "payment"
+              },
+              "opname": "create",
+              "options": {
+                "allow": {
+                  "op": "create"
+                }
+              },
+              "reqdata": {
+                "courseId": "c01"
+              }
+            },
+            "name": "a path parameter named under the point alias counts",
+            "out": {
+              "alias": {
+                "course_id": "courseId"
+              },
+              "args": {
+                "params": [
+                  {
+                    "name": "course_id",
+                    "orig": "courseId"
+                  }
+                ]
+              },
+              "method": "POST",
+              "parts": [
+                "course",
+                "{course_id}",
+                "pay"
+              ],
+              "select": {
+                "exist": [
+                  "course_id"
+                ]
+              }
+            }
+          },
+          {
+            "ctx": {
+              "config": {
+                "entity": {
+                  "payment": {
+                    "op": {
+                      "create": {
+                        "points": [
+                          {
+                            "args": {
+                              "params": [
+                                {
+                                  "name": "course_id",
+                                  "orig": "courseId"
+                                }
+                              ]
+                            },
+                            "method": "POST",
+                            "parts": [
+                              "course",
+                              "{course_id}",
+                              "pay"
+                            ],
+                            "select": {
+                              "exist": [
+                                "course_id"
+                              ]
+                            }
+                          },
+                          {
+                            "args": {
+                              "params": [
+                                {
+                                  "name": "course_id",
+                                  "orig": "courseId"
+                                }
+                              ]
+                            },
+                            "method": "POST",
+                            "parts": [
+                              "course",
+                              "{course_id}",
+                              "charge"
+                            ],
+                            "select": {
+                              "exist": [
+                                "course_id"
+                              ]
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  }
+                }
+              },
+              "data": {},
+              "entity": {
+                "name": "payment"
+              },
+              "opname": "create",
+              "options": {
+                "allow": {
+                  "op": "create"
+                }
+              },
+              "reqdata": {
+                "course_id": "c01"
+              }
+            },
+            "name": "of routes named equally the first wins",
+            "out": {
+              "args": {
+                "params": [
+                  {
+                    "name": "course_id",
+                    "orig": "courseId"
+                  }
+                ]
+              },
+              "method": "POST",
+              "parts": [
+                "course",
+                "{course_id}",
+                "pay"
+              ],
+              "select": {
+                "exist": [
+                  "course_id"
+                ]
+              }
+            }
+          },
+          {
+            "ctx": {
+              "config": {
+                "entity": {
+                  "payment": {
+                    "op": {
+                      "create": {
+                        "points": [
+                          {
+                            "args": {
+                              "params": [
+                                {
+                                  "name": "school_id",
+                                  "orig": "schoolId"
+                                }
+                              ]
+                            },
+                            "method": "POST",
+                            "parts": [
+                              "school",
+                              "{school_id}",
+                              "pay"
+                            ],
+                            "select": {
+                              "exist": [
+                                "school_id"
+                              ]
+                            }
+                          },
+                          {
+                            "args": {
+                              "params": [
+                                {
+                                  "name": "course_id",
+                                  "orig": "courseId"
+                                }
+                              ]
+                            },
+                            "method": "POST",
+                            "parts": [
+                              "course",
+                              "{course_id}",
+                              "pay"
+                            ],
+                            "select": {
+                              "exist": [
+                                "course_id"
+                              ]
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  }
+                }
+              },
+              "data": {},
+              "entity": {
+                "name": "payment"
+              },
+              "match": {
+                "school_id": "s01"
+              },
+              "opname": "create",
+              "options": {
+                "allow": {
+                  "op": "create"
+                }
+              },
+              "reqdata": {
+                "course_id": "c01"
+              }
+            },
+            "name": "what the entity holds does not outrank what the call names",
+            "out": {
+              "args": {
+                "params": [
+                  {
+                    "name": "course_id",
+                    "orig": "courseId"
+                  }
+                ]
+              },
+              "method": "POST",
+              "parts": [
+                "course",
+                "{course_id}",
+                "pay"
+              ],
+              "select": {
+                "exist": [
+                  "course_id"
+                ]
+              }
+            }
           }
         ]
       }
