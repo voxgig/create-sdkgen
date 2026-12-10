@@ -49,8 +49,9 @@ publish:
 	  echo "publish: tag v$(V) already exists on origin"; exit 1; fi
 	@if git rev-parse -q --verify "refs/tags/v$(V)" >/dev/null 2>&1; then \
 	  echo "publish: tag v$(V) already exists locally"; exit 1; fi
-	@node build/toolchain.js --check || \
-	  echo "publish: releasing with the scaffold's toolchain pins as they are (npm run toolchain moves them)"
+	@node build/toolchain.js --check; status=$$?; \
+	  if [ 3 -eq $$status ]; then echo "publish: the scaffold's toolchain pins do not install together"; exit 1; fi; \
+	  if [ 0 -ne $$status ]; then echo "publish: releasing with the scaffold's toolchain pins as they are (npm run toolchain moves them)"; fi
 	@# THE UPGRADE NOTES OF EVERY PIN MOVED SINCE THE LAST RELEASE. Any section
 	@# of an upgrade guide that is new or changed between the old and new pins
 	@# stops the release until ACK= names the token the listing prints. A guide
