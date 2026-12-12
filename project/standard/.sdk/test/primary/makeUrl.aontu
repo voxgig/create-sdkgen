@@ -18,4 +18,92 @@ basic: set: [
     out: 'base-/prefix-/p0/A/suffix-'
   }
 
+  # A list or map query value goes out as the style and explode the point's
+  # args.query gives it under the name it travels by (orig, else name), where
+  # OpenAPI's default is form and exploded. Map keys go out sorted.
+  {
+    mark: 10
+    ctx: {
+      point: { args: { query: [] } }
+      spec: {
+        base: 'base-', prefix: 'prefix-', suffix: 'suffix-', path: '/p0',
+        params: {}, alias: {},
+        query: { include: ['a', 'b'], meta: { team: 'research' }, q: 's' }
+      },
+      result: { resmatch: {} }
+    },
+    out: 'base-/prefix-/p0/suffix-?include=a&include=b&team=research&q=s'
+  }
+
+  # Form not exploded: one pair, its items or its names and values comma-joined.
+  {
+    mark: 20
+    ctx: {
+      point: { args: { query: [
+        { name: 'opts', orig: 'opts', explode: false }
+        { name: 'tags', orig: 'tags', explode: false }
+      ] } }
+      spec: {
+        base: 'base-', prefix: 'prefix-', suffix: 'suffix-', path: '/p0',
+        params: {}, alias: {},
+        query: { opts: { k1: 'v1', k2: 'v2' }, tags: ['a', 'b'] }
+      },
+      result: { resmatch: {} }
+    },
+    out: 'base-/prefix-/p0/suffix-?opts=k1,v1,k2,v2&tags=a,b'
+  }
+
+  # The delimited styles join a list by an escaped space, pipe or tab (tsv).
+  {
+    mark: 30
+    ctx: {
+      point: { args: { query: [
+        { name: 'cols', orig: 'cols', style: 'tabDelimited' }
+        { name: 'ids', orig: 'ids', style: 'pipeDelimited' }
+        { name: 'words', orig: 'words', style: 'spaceDelimited' }
+      ] } }
+      spec: {
+        base: 'base-', prefix: 'prefix-', suffix: 'suffix-', path: '/p0',
+        params: {}, alias: {},
+        query: { cols: ['c', 'd'], ids: ['1', '2'], words: ['x', 'y'] }
+      },
+      result: { resmatch: {} }
+    },
+    out: 'base-/prefix-/p0/suffix-?cols=c%09d&ids=1%7C2&words=x%20y'
+  }
+
+  # deepObject sends a map as one name[key] pair per entry.
+  {
+    mark: 40
+    ctx: {
+      point: { args: { query: [
+        { name: 'filter', orig: 'filter', style: 'deepObject' }
+      ] } }
+      spec: {
+        base: 'base-', prefix: 'prefix-', suffix: 'suffix-', path: '/p0',
+        params: {}, alias: {},
+        query: { filter: { a: 'x', b: 'y' } }
+      },
+      result: { resmatch: {} }
+    },
+    out: 'base-/prefix-/p0/suffix-?filter%5Ba%5D=x&filter%5Bb%5D=y'
+  }
+
+  # A renamed parameter is found by its orig; an empty list or map sends nothing.
+  {
+    mark: 50
+    ctx: {
+      point: { args: { query: [
+        { name: 'tag_list', orig: 'tag-list', explode: false }
+      ] } }
+      spec: {
+        base: 'base-', prefix: 'prefix-', suffix: 'suffix-', path: '/p0',
+        params: {}, alias: {},
+        query: { none: [], nothing: {}, 'tag-list': ['a', 'b'] }
+      },
+      result: { resmatch: {} }
+    },
+    out: 'base-/prefix-/p0/suffix-?tag-list=a,b'
+  }
+
 ]

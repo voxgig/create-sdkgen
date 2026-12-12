@@ -4552,6 +4552,203 @@
               }
             },
             "out": "base-/prefix-/p0/A/suffix-"
+          },
+          {
+            "ctx": {
+              "point": {
+                "args": {
+                  "query": []
+                }
+              },
+              "result": {
+                "resmatch": {}
+              },
+              "spec": {
+                "alias": {},
+                "base": "base-",
+                "params": {},
+                "path": "/p0",
+                "prefix": "prefix-",
+                "query": {
+                  "include": [
+                    "a",
+                    "b"
+                  ],
+                  "meta": {
+                    "team": "research"
+                  },
+                  "q": "s"
+                },
+                "suffix": "suffix-"
+              }
+            },
+            "mark": 10,
+            "out": "base-/prefix-/p0/suffix-?include=a&include=b&team=research&q=s"
+          },
+          {
+            "ctx": {
+              "point": {
+                "args": {
+                  "query": [
+                    {
+                      "explode": false,
+                      "name": "opts",
+                      "orig": "opts"
+                    },
+                    {
+                      "explode": false,
+                      "name": "tags",
+                      "orig": "tags"
+                    }
+                  ]
+                }
+              },
+              "result": {
+                "resmatch": {}
+              },
+              "spec": {
+                "alias": {},
+                "base": "base-",
+                "params": {},
+                "path": "/p0",
+                "prefix": "prefix-",
+                "query": {
+                  "opts": {
+                    "k1": "v1",
+                    "k2": "v2"
+                  },
+                  "tags": [
+                    "a",
+                    "b"
+                  ]
+                },
+                "suffix": "suffix-"
+              }
+            },
+            "mark": 20,
+            "out": "base-/prefix-/p0/suffix-?opts=k1,v1,k2,v2&tags=a,b"
+          },
+          {
+            "ctx": {
+              "point": {
+                "args": {
+                  "query": [
+                    {
+                      "name": "cols",
+                      "orig": "cols",
+                      "style": "tabDelimited"
+                    },
+                    {
+                      "name": "ids",
+                      "orig": "ids",
+                      "style": "pipeDelimited"
+                    },
+                    {
+                      "name": "words",
+                      "orig": "words",
+                      "style": "spaceDelimited"
+                    }
+                  ]
+                }
+              },
+              "result": {
+                "resmatch": {}
+              },
+              "spec": {
+                "alias": {},
+                "base": "base-",
+                "params": {},
+                "path": "/p0",
+                "prefix": "prefix-",
+                "query": {
+                  "cols": [
+                    "c",
+                    "d"
+                  ],
+                  "ids": [
+                    "1",
+                    "2"
+                  ],
+                  "words": [
+                    "x",
+                    "y"
+                  ]
+                },
+                "suffix": "suffix-"
+              }
+            },
+            "mark": 30,
+            "out": "base-/prefix-/p0/suffix-?cols=c%09d&ids=1%7C2&words=x%20y"
+          },
+          {
+            "ctx": {
+              "point": {
+                "args": {
+                  "query": [
+                    {
+                      "name": "filter",
+                      "orig": "filter",
+                      "style": "deepObject"
+                    }
+                  ]
+                }
+              },
+              "result": {
+                "resmatch": {}
+              },
+              "spec": {
+                "alias": {},
+                "base": "base-",
+                "params": {},
+                "path": "/p0",
+                "prefix": "prefix-",
+                "query": {
+                  "filter": {
+                    "a": "x",
+                    "b": "y"
+                  }
+                },
+                "suffix": "suffix-"
+              }
+            },
+            "mark": 40,
+            "out": "base-/prefix-/p0/suffix-?filter%5Ba%5D=x&filter%5Bb%5D=y"
+          },
+          {
+            "ctx": {
+              "point": {
+                "args": {
+                  "query": [
+                    {
+                      "explode": false,
+                      "name": "tag_list",
+                      "orig": "tag-list"
+                    }
+                  ]
+                }
+              },
+              "result": {
+                "resmatch": {}
+              },
+              "spec": {
+                "alias": {},
+                "base": "base-",
+                "params": {},
+                "path": "/p0",
+                "prefix": "prefix-",
+                "query": {
+                  "none": [],
+                  "nothing": {},
+                  "tag-list": [
+                    "a",
+                    "b"
+                  ]
+                },
+                "suffix": "suffix-"
+              }
+            },
+            "mark": 50,
+            "out": "base-/prefix-/p0/suffix-?tag-list=a,b"
           }
         ]
       }
