@@ -18,11 +18,9 @@ basic: set: [
     out: 'base-/prefix-/p0/A/suffix-'
   }
 
-  # A list or map query value goes out as its parameter's style and explode
-  # say, where the point's args.query declares it under the name it travels
-  # by (orig, else name). OpenAPI's default is form and exploded: one pair per
-  # list item or map entry. A scalar is one pair. Items and keys are strings,
-  # and map keys are in sorted order.
+  # A list or map query value goes out as the style and explode the point's
+  # args.query gives it under the name it travels by (orig, else name), where
+  # OpenAPI's default is form and exploded. Map keys go out sorted.
   {
     mark: 10
     ctx: {
@@ -37,8 +35,7 @@ basic: set: [
     out: 'base-/prefix-/p0/suffix-?include=a&include=b&team=research&q=s'
   }
 
-  # Form not exploded: one pair, its items, or its names and values, joined by
-  # a comma.
+  # Form not exploded: one pair, its items or its names and values comma-joined.
   {
     mark: 20
     ctx: {
@@ -56,8 +53,7 @@ basic: set: [
     out: 'base-/prefix-/p0/suffix-?opts=k1,v1,k2,v2&tags=a,b'
   }
 
-  # spaceDelimited and pipeDelimited join a list by an escaped space or pipe,
-  # and tabDelimited, Swagger's tsv, by an escaped tab.
+  # The delimited styles join a list by an escaped space, pipe or tab (tsv).
   {
     mark: 30
     ctx: {
@@ -93,8 +89,7 @@ basic: set: [
     out: 'base-/prefix-/p0/suffix-?filter%5Ba%5D=x&filter%5Bb%5D=y'
   }
 
-  # A parameter the model renamed is found by the name it travels under, and
-  # an empty list or map sends nothing.
+  # A renamed parameter is found by its orig; an empty list or map sends nothing.
   {
     mark: 50
     ctx: {
