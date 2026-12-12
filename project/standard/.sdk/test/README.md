@@ -31,6 +31,14 @@ A section with no cases yet says why, in data, as `basic: pending: '<reason>'`,
 and every runner carries the same names on its PENDING list. A section that
 compiles to zero cases without one fails.
 
+A `resultBasic` entry's context may carry `out.credential`, the mark the
+auth step leaves on a call: `sent`, and where the step placed no credential,
+`needs` (the options the scheme takes), `unset` (those of them the client
+has not set) and `off` (auth switched off). Every target's runner sets it on
+the context it builds. A `401` or `403` whose mark says the step placed no
+credential ends its message with the options in `unset`, or says that auth
+is switched off.
+
 ### The body codec sections
 
 Four fixtures carry a section beside `basic` for the body codecs:
