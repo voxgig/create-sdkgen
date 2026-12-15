@@ -219,6 +219,9 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+          # Keeps Maven's local repository between runs, so a run reaches
+          # Maven Central only for what changed, and its rate limit less often.
+          cache: maven
       - if: hashFiles('java/Makefile') != ''
         run: make -C java test
 

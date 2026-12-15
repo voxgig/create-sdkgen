@@ -663,5 +663,12 @@ function ciJob(job) {
             node_assert_1.default.ok(!steps.some((line) => /GOSUMDB/.test(line)), job + ': no GOSUMDB');
         }
     });
+    (0, node_test_1.test)('the java job keeps the Maven repository between runs', () => {
+        const steps = ciJob('java');
+        const setup = steps.findIndex((line) => /uses: actions\/setup-java@/.test(line));
+        const cache = steps.findIndex((line) => /^\s*cache: maven$/.test(line));
+        const suite = steps.findIndex((line) => line.includes('make -C java test'));
+        node_assert_1.default.ok(-1 < setup && setup < cache && cache < suite, 'java: setup-java with cache: maven');
+    });
 });
 //# sourceMappingURL=corpus.test.js.map

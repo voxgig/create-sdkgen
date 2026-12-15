@@ -799,4 +799,12 @@ describe('generated-SDK CI covers every target', () => {
       assert.ok(!steps.some((line) => /GOSUMDB/.test(line)), job + ': no GOSUMDB')
     }
   })
+
+  test('the java job keeps the Maven repository between runs', () => {
+    const steps = ciJob('java')
+    const setup = steps.findIndex((line) => /uses: actions\/setup-java@/.test(line))
+    const cache = steps.findIndex((line) => /^\s*cache: maven$/.test(line))
+    const suite = steps.findIndex((line) => line.includes('make -C java test'))
+    assert.ok(-1 < setup && setup < cache && cache < suite, 'java: setup-java with cache: maven')
+  })
 })
