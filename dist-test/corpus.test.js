@@ -750,5 +750,13 @@ function ciInput(step, input) {
         const stale = cached.filter((job) => ciJob(job).some((line) => /\bgo test\b/.test(line) && !/\bgo test -count=1\b/.test(line)));
         node_assert_1.default.deepEqual({ cached, stale }, { cached: ['go-cli', 'go-mcp'], stale: [] });
     });
+    // The generated ts package builds in its pretest script, from an empty
+    // dist-test/, so a build step before npm test compiles the SDK twice.
+    (0, node_test_1.test)('the ts job leaves the build to npm test', () => {
+        const runs = ciSteps(ciJob('ts')).flatMap((step) => step
+            .filter((line) => /^ {8}run: /.test(line))
+            .map((line) => line.replace(/^ {8}run: /, '')));
+        node_assert_1.default.deepEqual(runs, ['cd ts && npm install --no-audit --no-fund', 'cd ts && npm test']);
+    });
 });
 //# sourceMappingURL=corpus.test.js.map

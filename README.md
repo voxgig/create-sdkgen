@@ -21,7 +21,7 @@ npx voxgig-sdkgen feature add test
 npm run generate
 
 # 4. Verify
-cd ../ts && npm install && npm run build && npm test
+cd ../ts && npm install && npm test
 ```
 
 You shape the SDK by editing the **model** in `.sdk/model/` (entities, ops,
