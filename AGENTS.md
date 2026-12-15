@@ -88,6 +88,8 @@ create-sdkgen <name> -d <path/to/openapi.yaml> -o <output-dir>
 - `-t, --target <langs>` — comma-separated targets to add during scaffold (e.g. `-t ts,py,go`). Optional; can also add later.
 - `-f, --feature <features>` — features to add (e.g. `-f test`). Optional.
 - `-p, --project <name>` — project template, by name or folder (default `standard`).
+- `--origin <scope>`, `--publisher <name>`, `--publisher-url <url>`, `--security <contact>`, `--repo <org/repo>` — the package scope (`origin` in `sdk.aontu`, default `voxgig-sdk`), the publisher (`main.kit.publisher`, default Voxgig) and the repository (`main.kit.repo.path`, default `<origin>/<name>-sdk`). The last four go into `project.aontu`. On a terminal, a NEW project is asked for each one no option gave, with the default shown and taken on Enter; nothing else is ever asked. With no options and no terminal the scaffold is exactly the Voxgig one. A re-scaffold never asks: it keeps the scope and the publisher the project declares, appends what an option adds, and refuses an option that contradicts `project.aontu`.
+- `-y, --yes` — take every default without asking.
 - `--no-install` — skip `npm install` (default is to install).
 - `--dryrun` — report what the scaffold would write, and write nothing.
 - `--debug <level>` — log level: `trace`, `debug`, `info`, `warn`, `error` or `fatal` (default `info`).
@@ -95,8 +97,12 @@ create-sdkgen <name> -d <path/to/openapi.yaml> -o <output-dir>
 
 Through `npm create`, put `--` before the options:
 `npm create @voxgig/sdkgen@latest <name> -- -d <spec> -t ts`. Without it npm
-keeps `-d`, `-o`, `-t`, `-f`, `--dryrun` and `--no-install` for itself and
-passes on only their values, which the CLI refuses.
+keeps `-d`, `-o`, `-t`, `-f`, `--dryrun`, `--no-install` and the publisher
+options for itself and passes on only their values, which the CLI refuses. npm
+keeps `-y` too, and the CLI cannot tell, so the questions are then asked. The
+option is `--origin`, not `--scope`, because npm has a `scope` setting of its
+own, often set in `.npmrc`, which the CLI could not tell from one given on the
+command line.
 
 This produces `<output-dir>/` containing a **`.sdk/`** build folder wired to
 `@voxgig/sdkgen`, plus the generated target directories once you generate.

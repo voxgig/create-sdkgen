@@ -1,6 +1,8 @@
 import { Pino } from '@voxgig/util';
 import { TARGETS, forwardingError } from './args';
 import { NAME_REQUIRED, NAME_USAGE, askName, interactive, nameProblem, terminalAsk } from './prompt';
+import { DEFAULT_ORIGIN, askIdentity, declared, defaultRepo } from './identity';
+import type { Identity, Publisher } from './identity';
 type FullCreateSdkGenOptions = {
     fs?: any;
     debug?: boolean | string;
@@ -21,6 +23,10 @@ type GenerateSpec = {
     force?: boolean;
     keep?: boolean;
     folder?: string;
+    origin?: string;
+    publisher?: Publisher;
+    repo?: string;
+    overlay?: string;
 };
 declare function CreateSdkGen(opts: FullCreateSdkGenOptions): {
     generate: (spec: GenerateSpec) => Promise<void>;
@@ -38,5 +44,5 @@ type NpmLaunch = {
 };
 declare function npmLaunch(args: string[], host?: Host): NpmLaunch;
 declare function npmEnv(host?: Host): Record<string, string | undefined>;
-export type { CreateSdkGenOptions, Host, NpmLaunch, };
-export { CreateSdkGen, NAME_REQUIRED, NAME_USAGE, TARGETS, askName, forwardingError, interactive, nameProblem, npmEnv, npmLaunch, terminalAsk, };
+export type { CreateSdkGenOptions, Identity, Publisher, Host, NpmLaunch, };
+export { CreateSdkGen, DEFAULT_ORIGIN, askIdentity, declared, defaultRepo, NAME_REQUIRED, NAME_USAGE, TARGETS, askName, forwardingError, interactive, nameProblem, npmEnv, npmLaunch, terminalAsk, };

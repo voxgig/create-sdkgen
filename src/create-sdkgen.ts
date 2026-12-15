@@ -20,6 +20,11 @@ import {
 } from './prompt'
 
 import {
+  DEFAULT_ORIGIN, askIdentity, declared, defaultRepo, identityProblem, normalOrigin, overlay,
+} from './identity'
+import type { Identity, Publisher } from './identity'
+
+import {
   SCAFFOLD_BASE, SCAFFOLD_CONFLICT,
   fingerprint, scaffoldMode, readScaffold, recordScaffold,
 } from './scaffold-record'
@@ -50,6 +55,10 @@ type GenerateSpec = {
   force?: boolean // take the incoming scaffold over local changes
   keep?: boolean // keep local changes whose merge stops
   folder?: string // Target folder for project
+  origin?: string // package scope, `origin` in sdk.aontu
+  publisher?: Publisher // main.kit.publisher, written to project.aontu
+  repo?: string // main.kit.repo.path, written to project.aontu
+  overlay?: string // what the scaffold appends to project.aontu
 
 }
 
@@ -106,6 +115,19 @@ function CreateSdkGen(opts: FullCreateSdkGenOptions) {
       Path.join(cwd, name + (name.endsWith('-sdk') ? '' : '-sdk')) :
       Path.isAbsolute(spec.folder) ? spec.folder :
         Path.join(cwd, spec.folder)
+
+    const given: Identity = {
+      origin: normalOrigin(spec.origin),
+      publisher: spec.publisher,
+      repo: spec.repo,
+    }
+    const problem = identityProblem(given)
+    if (null != problem) {
+      throw new Error(problem)
+    }
+    const have = declared(fs, folder)
+    spec.overlay = overlay(given, have)
+    spec.origin = given.origin ?? have.origin ?? DEFAULT_ORIGIN
 
     // A dry run must not touch the filesystem — logCreate() mkdir's
     // <folder>/.sdk/log and appends to create.log, which created a real
@@ -440,6 +462,8 @@ async function installFeatures(spec: GenerateSpec, opts: any, model: any, spawn_
 
 export type {
   CreateSdkGenOptions,
+  Identity,
+  Publisher,
   Host,
   NpmLaunch,
 }
@@ -448,6 +472,10 @@ export type {
 
 export {
   CreateSdkGen,
+  DEFAULT_ORIGIN,
+  askIdentity,
+  declared,
+  defaultRepo,
   NAME_REQUIRED,
   NAME_USAGE,
   TARGETS,

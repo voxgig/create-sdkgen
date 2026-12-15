@@ -15,6 +15,11 @@ exports.TARGETS = TARGETS;
 const NPM_KEPT_FLAGS = {
     dryrun: '--dryrun',
     install: '--no-install',
+    origin: '--origin',
+    publisher: '--publisher',
+    publisher_url: '--publisher-url',
+    security: '--security',
+    repo: '--repo',
 };
 // `npm create <name> -d spec.yaml -t ts` hands the initializer
 // `<name> spec.yaml ts`: npm keeps each flag and passes its value on.

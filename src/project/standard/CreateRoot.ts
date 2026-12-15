@@ -272,7 +272,7 @@ const CreateRoot = cmp(function CreateRoot(props: any) {
           fs.existsSync(projectPath) ? fs.readFileSync(projectPath, 'utf8') : null
 
         File({ name: PROJECT_FILE }, () => {
-          Content(null == existingProject ? PROJECT_STUB : existingProject)
+          Content((null == existingProject ? PROJECT_STUB : existingProject) + (spec.overlay ?? ''))
         })
 
         const textPath = Path.join(folder, spec.sdk_folder, 'model', TEXT_FILE)

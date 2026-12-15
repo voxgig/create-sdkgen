@@ -37,7 +37,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.terminalAsk = exports.nameProblem = exports.interactive = exports.forwardingError = exports.askName = exports.TARGETS = exports.NAME_USAGE = exports.NAME_REQUIRED = void 0;
+exports.terminalAsk = exports.nameProblem = exports.interactive = exports.forwardingError = exports.askName = exports.TARGETS = exports.NAME_USAGE = exports.NAME_REQUIRED = exports.defaultRepo = exports.declared = exports.askIdentity = exports.DEFAULT_ORIGIN = void 0;
 exports.CreateSdkGen = CreateSdkGen;
 exports.npmEnv = npmEnv;
 exports.npmLaunch = npmLaunch;
@@ -59,6 +59,11 @@ Object.defineProperty(exports, "askName", { enumerable: true, get: function () {
 Object.defineProperty(exports, "interactive", { enumerable: true, get: function () { return prompt_1.interactive; } });
 Object.defineProperty(exports, "nameProblem", { enumerable: true, get: function () { return prompt_1.nameProblem; } });
 Object.defineProperty(exports, "terminalAsk", { enumerable: true, get: function () { return prompt_1.terminalAsk; } });
+const identity_1 = require("./identity");
+Object.defineProperty(exports, "DEFAULT_ORIGIN", { enumerable: true, get: function () { return identity_1.DEFAULT_ORIGIN; } });
+Object.defineProperty(exports, "askIdentity", { enumerable: true, get: function () { return identity_1.askIdentity; } });
+Object.defineProperty(exports, "declared", { enumerable: true, get: function () { return identity_1.declared; } });
+Object.defineProperty(exports, "defaultRepo", { enumerable: true, get: function () { return identity_1.defaultRepo; } });
 const scaffold_record_1 = require("./scaffold-record");
 const { names, Jostraca } = JostracaModule;
 const SDK_FOLDER = '.sdk';
@@ -95,6 +100,18 @@ function CreateSdkGen(opts) {
             node_path_1.default.join(cwd, name + (name.endsWith('-sdk') ? '' : '-sdk')) :
             node_path_1.default.isAbsolute(spec.folder) ? spec.folder :
                 node_path_1.default.join(cwd, spec.folder);
+        const given = {
+            origin: (0, identity_1.normalOrigin)(spec.origin),
+            publisher: spec.publisher,
+            repo: spec.repo,
+        };
+        const problem = (0, identity_1.identityProblem)(given);
+        if (null != problem) {
+            throw new Error(problem);
+        }
+        const have = (0, identity_1.declared)(fs, folder);
+        spec.overlay = (0, identity_1.overlay)(given, have);
+        spec.origin = given.origin ?? have.origin ?? identity_1.DEFAULT_ORIGIN;
         // A dry run must not touch the filesystem — logCreate() mkdir's
         // <folder>/.sdk/log and appends to create.log, which created a real
         // directory tree for a run that is supposed to write nothing.
