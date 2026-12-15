@@ -82,7 +82,7 @@ it actually has, drawn from `list`, `load`, `create`, `update`, `remove`.
 create-sdkgen <name> -d <path/to/openapi.yaml> -o <output-dir>
 ```
 
-- `<name>` — the SDK name (kebab-case, e.g. `acme-billing`). Becomes the package base name.
+- `<name>` — the SDK name (kebab-case, e.g. `acme-billing`). Becomes the package base name. Left out, the CLI asks for it when stdin and stdout are both a terminal, and otherwise exits non-zero with one line of usage, so a script or CI run never waits on a question.
 - `-d, --def <spec>` — your OpenAPI spec file.
 - `-o, --folder <dir>` — output directory.
 - `-t, --target <langs>` — comma-separated targets to add during scaffold (e.g. `-t ts,py,go`). Optional; can also add later.

@@ -79,6 +79,15 @@ describe('npm-create-forwarding', () => {
     deepEqual(Fs.readdirSync(run.cwd), [])
   })
 
+  test('with no name and no terminal, the CLI stops in one line with the usage', () => {
+    const run = runBin(['--no-install', '--dryrun'])
+    equal(run.status, 1, run.out)
+    deepEqual(run.out.trim().split('\n').length, 1, run.out)
+    match(run.out, /must be the project name\. Usage: create-sdkgen <name> -d <spec>/)
+    match(run.out, /npm create @voxgig\/sdkgen@latest my-api -- -d \.\/openapi\.yaml/)
+    deepEqual(Fs.readdirSync(run.cwd), [])
+  })
+
   test('help names the -- separator', () => {
     const run = runBin(['--help'])
     equal(run.status, 0, run.out)

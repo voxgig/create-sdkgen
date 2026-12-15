@@ -8,7 +8,9 @@ const { Shape, Fault } = require('shape')
 
 const Pkg = require('../package.json')
 
-const { CreateSdkGen, forwardingError } = require('../dist/create-sdkgen.js')
+const {
+  CreateSdkGen, forwardingError, NAME_USAGE, askName, interactive, terminalAsk,
+} = require('../dist/create-sdkgen.js')
 
 // const rootpath = require.resolve('../dist/standard/CreateRoot')
 
@@ -58,6 +60,8 @@ async function run() {
     if(options.version || options.help) {
       exit()
     }
+
+    options = await completeName(options)
 
     options = validateOptions(options)
 
@@ -231,10 +235,31 @@ function resolveOptions() {
 
   // console.log('ARGS', args, options)
 
+  return options
+}
+
+
+// A missing name is asked for on a terminal, and refused in one line anywhere
+// else, so a script or CI run never waits on a question.
+async function completeName(options) {
+  if('' === options.name) {
+    if(!interactive()) {
+      handleError(NAME_USAGE)
+    }
+
+    const ask = terminalAsk()
+    try {
+      options.name = await askName(ask)
+    }
+    finally {
+      ask.close()
+    }
+  }
+
   if(null == options.folder || '' == options.folder) {
     options.folder = options.name + '-sdk'
   }
-  
+
   return options
 }
 
@@ -300,6 +325,8 @@ Usage: npm create @voxgig/sdkgen@latest <name> -- <args>
     create a project folder. Run against an existing project, it
     merges the newer scaffold into any scaffold file the project
     changed, unless the project sets main: kit: copies: 'overwrite'.
+    Left out on a terminal, it is asked for; left out anywhere else,
+    the command stops with the usage.
 
   <args> are the command arguments. npm create keeps the options
     it reads itself (-d, -o, -t, -f, --dryrun, --no-install) unless

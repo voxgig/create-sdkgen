@@ -16,6 +16,10 @@ import { TARGETS, forwardingError } from './args'
 import { gitVersions, withCopyMerge } from './copymerge'
 
 import {
+  NAME_REQUIRED, NAME_USAGE, askName, interactive, nameProblem, terminalAsk,
+} from './prompt'
+
+import {
   SCAFFOLD_BASE, SCAFFOLD_CONFLICT,
   fingerprint, scaffoldMode, readScaffold, recordScaffold,
 } from './scaffold-record'
@@ -444,8 +448,14 @@ export type {
 
 export {
   CreateSdkGen,
+  NAME_REQUIRED,
+  NAME_USAGE,
   TARGETS,
+  askName,
   forwardingError,
+  interactive,
+  nameProblem,
   npmEnv,
   npmLaunch,
+  terminalAsk,
 }
