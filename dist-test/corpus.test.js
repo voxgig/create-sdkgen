@@ -682,7 +682,14 @@ function ciJob(job) {
         node_assert_1.default.ok(create_sdkgen_1.TARGETS.every((t) => jobs.includes(t)));
         const untimed = jobs.filter((job) => !ciJob(job).some((line) => /^ {4}timeout-minutes: 60$/.test(line)));
         node_assert_1.default.deepEqual(untimed, []);
-        node_assert_1.default.match(ci, /^concurrency:\n {2}group: ci-\$\{\{ github\.ref \}\}\n {2}cancel-in-progress: \$\{\{ github\.event_name == 'pull_request' \}\}$/m);
+        // A group shared by the pushes to main would cancel a run still waiting
+        // when the next push arrives, so only `pull_request` runs share one.
+        node_assert_1.default.ok(ci.includes([
+            'concurrency:',
+            "  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}",
+            "  cancel-in-progress: ${{ github.event_name == 'pull_request' }}",
+            '',
+        ].join('\n')), 'ci.yml: a concurrency group per pull request, and per run otherwise');
     });
     // setup-go keys its default cache on a go.sum at the repository root, which
     // an SDK repository does not have.

@@ -108,14 +108,22 @@ This produces `<output-dir>/` containing a **`.sdk/`** build folder wired to
 `@voxgig/sdkgen`, plus the generated target directories once you generate.
 
 Before it writes anything, the scaffold checks the output folder is writable,
-that `-d` is a readable OpenAPI or Swagger definition, and, when it will install
-or add, that Node meets the toolchain's floor and npm runs; a failed check
-writes nothing. The install and each `-t`/`-f` add then run one at a time. A
-failed add is rolled back (`.sdk/` is restored to its state before that add)
-and the run exits non-zero with what was done, what was not, the `cd .sdk &&
-npm run add-target ...` commands that finish it, and how to undo: `rm -rf` the
-folder when this run created it, else restore from version control. Re-running
-the same command also finishes it. The code is `src/finish.ts`.
+that `-d` is a readable definition naming an `openapi` or `swagger` version,
+and, when it will install or add, that npm runs; a failed check writes nothing.
+The definition check (`defProblem`) refuses only what apidef refuses: apidef
+reads leniently (a byte-order mark, a trailing comma, flow YAML), so text that
+is not strict JSON passes when it names a version key anywhere, and a new rule
+there is first run against apidef's own parser. A Node older than the toolchain
+declares is a warning (`advice`), not a refusal: the toolchain ran on Node 22
+while declaring 24, and a refusal would stop a scaffold that works.
+
+The install and each `-t`/`-f` add then run one at a time. A failed add is
+rolled back (`.sdk/` is restored to its state before that add; a symbolic link
+in it is left alone) and the run exits non-zero with what was done, what was
+not, the `cd .sdk && npm run add-target ...` commands that finish it, and how
+to undo: `rm -rf` the folder when this run created it, else restore from
+version control. Re-running the same command also finishes it. The code is
+`src/finish.ts`.
 
 ### 2. Add targets and the test feature (if not passed to scaffold)
 

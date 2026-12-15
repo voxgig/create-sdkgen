@@ -24,7 +24,7 @@ import {
 } from './identity'
 import type { Identity, Publisher } from './identity'
 
-import { defProblem, finish, floorOf, prerequisites, steps } from './finish'
+import { advice, defProblem, finish, floorOf, prerequisites, steps } from './finish'
 import type { NpmRun } from './finish'
 
 import {
@@ -133,7 +133,7 @@ function CreateSdkGen(opts: FullCreateSdkGenOptions) {
     spec.overlay = overlay(given, have)
     spec.origin = given.origin ?? have.origin ?? DEFAULT_ORIGIN
 
-    const unmet = prerequisites({
+    const need = {
       folder,
       def: defGiven ? spec.def : undefined,
       dryrun,
@@ -141,9 +141,13 @@ function CreateSdkGen(opts: FullCreateSdkGenOptions) {
       target: spec.target,
       feature: spec.feature,
       npm: null == opts.npm ? npmRuns : undefined,
-    }, fs)
+    }
+    const unmet = prerequisites(need, fs)
     if (0 < unmet.length) {
       throw new Error(unmet.join('\n') + '\nNothing was written.')
+    }
+    for (const note of advice(need)) {
+      log.warn({ point: 'generate-prerequisite', note })
     }
 
     const fresh = !fs.existsSync(folder) || 0 === fs.readdirSync(folder).length
@@ -435,6 +439,7 @@ export type {
 export {
   CreateSdkGen,
   DEFAULT_ORIGIN,
+  advice,
   askIdentity,
   declared,
   defProblem,

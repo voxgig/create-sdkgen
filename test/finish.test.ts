@@ -7,7 +7,7 @@ import Path from 'node:path'
 import { after, describe, test } from 'node:test'
 import { deepEqual, equal, match, ok, rejects } from 'node:assert'
 
-import { CreateSdkGen, defProblem, floorOf, prerequisites } from '../dist/create-sdkgen'
+import { CreateSdkGen, advice, defProblem, floorOf, prerequisites } from '../dist/create-sdkgen'
 
 
 const TMP_ROOT = Fs.mkdtempSync(Path.join(Os.tmpdir(), 'csdk-finish-'))
@@ -70,11 +70,18 @@ describe('scaffold-prerequisites', () => {
 
   const base = { folder: Path.join(TMP_ROOT, 'none'), install: true, node: '24.1.0', floor: 24 }
 
-  test('a Node older than the toolchain declares is refused when npm will run', () => {
-    deepEqual(prerequisites({ ...base, node: '22.11.0' }),
-      ['The project toolchain needs Node 24 or later; this is Node 22.11.0.'])
-    deepEqual(prerequisites({ ...base, node: '22.11.0', install: false }), [])
-    deepEqual(prerequisites({ ...base, node: '22.11.0', dryrun: true }), [])
+  // The toolchain runs on releases older than the floor it declares, so the
+  // scaffold says so and goes on.
+  test('a Node older than the toolchain declares is warned about, not refused', () => {
+    deepEqual(prerequisites({ ...base, node: '22.11.0' }), [])
+    deepEqual(advice({ ...base, node: '22.11.0' }),
+      ['The project toolchain declares Node 24 or later, and this is Node 22.11.0: ' +
+        'the install or an add may fail.'])
+    deepEqual(advice({ ...base, node: '22.11.0', install: false, target: ['ts'] }).length, 1)
+    deepEqual(advice({ ...base, node: '22.11.0', install: false }), [])
+    deepEqual(advice({ ...base, node: '22.11.0', dryrun: true }), [])
+    deepEqual(advice({ ...base, node: '24.0.0' }), [])
+    deepEqual(advice({ ...base, node: '25.1.0' }), [])
     equal(floorOf('>=24'), 24)
     equal(floorOf(undefined), undefined)
   })
@@ -98,11 +105,46 @@ describe('scaffold-prerequisites', () => {
     }
     equal(defProblem(w.def), undefined)
     equal(defProblem(file('ok.json', '{"swagger":"2.0"}')), undefined)
-    match(defProblem(file('bad.json', '{"openapi":')) as string, /is not valid JSON/)
     match(defProblem(file('none.json', '{"info":{}}')) as string, /names no openapi or swagger/)
-    match(defProblem(file('none.yml', 'info:\n  openapi: 3\n')) as string, /names no openapi/)
+    match(defProblem(file('blank.json', '{"openapi":""}')) as string, /names no openapi/)
+    match(defProblem(file('list.json', '[{"openapi":"3.0.0"}]')) as string, /names no openapi/)
+    match(defProblem(file('nested.json', '{"info":{"openapi":"3.0.0"}}')) as string, /names no openapi/)
+    match(defProblem(file('marked.json', '\uFEFF{"info":{"openapi":"3.0.0"}}')) as string,
+      /names no openapi/)
+    match(defProblem(file('none.yml', 'info:\n  title: Pet Store\n')) as string, /names no openapi/)
+    match(defProblem(file('page.yml', '<!DOCTYPE html>\n<html><body>Not found</body></html>\n')) as string,
+      /names no openapi/)
     match(defProblem(file('empty.yml', '\n')) as string, /is empty/)
+    match(defProblem(file('comment.yml', '# to do\n')) as string, /is empty/)
     match(defProblem(w.dir) as string, /is not a file/)
+    match(defProblem(Path.join(w.dir, 'missing.yml')) as string, /cannot be read/)
+  })
+
+  // Each of these is a definition apidef reads, so none may be turned away.
+  test('a definition apidef reads leniently is not refused', () => {
+    const w = work()
+    const file = (name: string, text: string) => {
+      const path = Path.join(w.dir, name)
+      Fs.writeFileSync(path, text)
+      return path
+    }
+    const rest = '"info":{"title":"Pet Store","version":"1.0.0"},"paths":{}'
+    const lenient: Record<string, string> = {
+      'bom.yml': '\uFEFF' + DEF,
+      'bom.json': '\uFEFF{"openapi":"3.0.0",' + rest + '}',
+      'comma.json': '{"openapi":"3.0.0",' + rest + ',}',
+      'flow.yml': '{openapi: 3.0.0, info: {title: Pet Store, version: 1.0.0}, paths: {}}',
+      'flow.json': '{openapi: 3.0.0, info: {title: Pet Store, version: 1.0.0}, paths: {}}',
+      'quoted.yml': '"openapi": 3.0.0\ninfo:\n  title: Pet Store\n  version: 1.0.0\npaths: {}\n',
+      'start.yml': '---\n# a comment\n' + DEF,
+      'late.yml': 'info:\n  title: Pet Store\n  version: 1.0.0\nopenapi: 3.0.0\npaths: {}\n',
+      'explicit.yml': '? openapi\n: 3.0.0\ninfo:\n  title: Pet Store\n  version: 1.0.0\npaths: {}\n',
+      'crlf.yml': DEF.replace(/\n/g, '\r\n'),
+      'swagger.yml': 'swagger: "2.0"\ninfo:\n  title: Pet Store\n  version: 1.0.0\npaths: {}\n',
+    }
+    for (const [name, text] of Object.entries(lenient)) {
+      equal(defProblem(file(name, text)), undefined, name)
+    }
   })
 
   test('an output folder under a file is refused', () => {
@@ -175,6 +217,24 @@ describe('scaffold-recovery', () => {
       ok(Fs.existsSync(Path.join(w.sdk, 'model/target', name + '.aontu')), name)
       match(index, new RegExp(name + '\\.aontu'))
     }
+  })
+
+  // A link is neither copied nor put back: copying one that names a folder
+  // would stop the add before it ran.
+  test('a rollback leaves a symbolic link in .sdk alone', async () => {
+    const w = work()
+    await scaffold(w, fakeNpm().npm, { target: [], feature: [] })
+    const shared = Path.join(w.dir, 'shared')
+    Fs.mkdirSync(shared)
+    Fs.writeFileSync(Path.join(shared, 'note.txt'), 'kept')
+    Fs.symlinkSync(shared, Path.join(w.sdk, 'shared'), 'junction')
+
+    const err: any = await scaffold(w, fakeNpm(['php']).npm).catch((err) => err)
+    match(err.message, /stopped at target php\.$/m)
+    match(err.message, /target php was rolled back/)
+    equal(Fs.existsSync(Path.join(w.sdk, 'model/target/php.aontu')), false)
+    ok(Fs.lstatSync(Path.join(w.sdk, 'shared')).isSymbolicLink())
+    equal(Fs.readFileSync(Path.join(w.sdk, 'shared', 'note.txt'), 'utf8'), 'kept')
   })
 
   test('a failure in a project that existed points at version control, not removal', async () => {

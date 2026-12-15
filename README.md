@@ -89,10 +89,15 @@ value in `project.aontu` itself.
 ## When a scaffold stops part way
 
 Before it writes anything, the scaffold checks what the later steps need: that
-the output folder can be written, that `-d` names a readable OpenAPI or Swagger
-definition, and, when it installs or adds targets, that Node meets the
-toolchain's floor and npm runs. A failed check names the problem and writes
-nothing.
+the output folder can be written, that `-d` names a readable definition with an
+`openapi` or `swagger` version, and, when it installs or adds targets, that npm
+runs. A failed check names the problem and writes nothing. The definition check
+refuses only a file that the toolchain would refuse too, so a definition with a
+byte-order mark, a trailing comma or flow-style YAML passes.
+
+A Node release older than the one the toolchain declares gets a warning, and
+the scaffold goes on. Nothing in the toolchain enforces that floor, so the
+install and the adds may still work.
 
 After the scaffold files, the install and each `-t` and `-f` add run one at a
 time. When an add fails, the scaffold puts `.sdk/` back as it was before that

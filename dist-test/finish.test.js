@@ -57,10 +57,17 @@ async function scaffold(w, npm, over = {}) {
 }
 (0, node_test_1.describe)('scaffold-prerequisites', () => {
     const base = { folder: node_path_1.default.join(TMP_ROOT, 'none'), install: true, node: '24.1.0', floor: 24 };
-    (0, node_test_1.test)('a Node older than the toolchain declares is refused when npm will run', () => {
-        (0, node_assert_1.deepEqual)((0, create_sdkgen_1.prerequisites)({ ...base, node: '22.11.0' }), ['The project toolchain needs Node 24 or later; this is Node 22.11.0.']);
-        (0, node_assert_1.deepEqual)((0, create_sdkgen_1.prerequisites)({ ...base, node: '22.11.0', install: false }), []);
-        (0, node_assert_1.deepEqual)((0, create_sdkgen_1.prerequisites)({ ...base, node: '22.11.0', dryrun: true }), []);
+    // The toolchain runs on releases older than the floor it declares, so the
+    // scaffold says so and goes on.
+    (0, node_test_1.test)('a Node older than the toolchain declares is warned about, not refused', () => {
+        (0, node_assert_1.deepEqual)((0, create_sdkgen_1.prerequisites)({ ...base, node: '22.11.0' }), []);
+        (0, node_assert_1.deepEqual)((0, create_sdkgen_1.advice)({ ...base, node: '22.11.0' }), ['The project toolchain declares Node 24 or later, and this is Node 22.11.0: ' +
+                'the install or an add may fail.']);
+        (0, node_assert_1.deepEqual)((0, create_sdkgen_1.advice)({ ...base, node: '22.11.0', install: false, target: ['ts'] }).length, 1);
+        (0, node_assert_1.deepEqual)((0, create_sdkgen_1.advice)({ ...base, node: '22.11.0', install: false }), []);
+        (0, node_assert_1.deepEqual)((0, create_sdkgen_1.advice)({ ...base, node: '22.11.0', dryrun: true }), []);
+        (0, node_assert_1.deepEqual)((0, create_sdkgen_1.advice)({ ...base, node: '24.0.0' }), []);
+        (0, node_assert_1.deepEqual)((0, create_sdkgen_1.advice)({ ...base, node: '25.1.0' }), []);
         (0, node_assert_1.equal)((0, create_sdkgen_1.floorOf)('>=24'), 24);
         (0, node_assert_1.equal)((0, create_sdkgen_1.floorOf)(undefined), undefined);
     });
@@ -80,11 +87,43 @@ async function scaffold(w, npm, over = {}) {
         };
         (0, node_assert_1.equal)((0, create_sdkgen_1.defProblem)(w.def), undefined);
         (0, node_assert_1.equal)((0, create_sdkgen_1.defProblem)(file('ok.json', '{"swagger":"2.0"}')), undefined);
-        (0, node_assert_1.match)((0, create_sdkgen_1.defProblem)(file('bad.json', '{"openapi":')), /is not valid JSON/);
         (0, node_assert_1.match)((0, create_sdkgen_1.defProblem)(file('none.json', '{"info":{}}')), /names no openapi or swagger/);
-        (0, node_assert_1.match)((0, create_sdkgen_1.defProblem)(file('none.yml', 'info:\n  openapi: 3\n')), /names no openapi/);
+        (0, node_assert_1.match)((0, create_sdkgen_1.defProblem)(file('blank.json', '{"openapi":""}')), /names no openapi/);
+        (0, node_assert_1.match)((0, create_sdkgen_1.defProblem)(file('list.json', '[{"openapi":"3.0.0"}]')), /names no openapi/);
+        (0, node_assert_1.match)((0, create_sdkgen_1.defProblem)(file('nested.json', '{"info":{"openapi":"3.0.0"}}')), /names no openapi/);
+        (0, node_assert_1.match)((0, create_sdkgen_1.defProblem)(file('marked.json', '\uFEFF{"info":{"openapi":"3.0.0"}}')), /names no openapi/);
+        (0, node_assert_1.match)((0, create_sdkgen_1.defProblem)(file('none.yml', 'info:\n  title: Pet Store\n')), /names no openapi/);
+        (0, node_assert_1.match)((0, create_sdkgen_1.defProblem)(file('page.yml', '<!DOCTYPE html>\n<html><body>Not found</body></html>\n')), /names no openapi/);
         (0, node_assert_1.match)((0, create_sdkgen_1.defProblem)(file('empty.yml', '\n')), /is empty/);
+        (0, node_assert_1.match)((0, create_sdkgen_1.defProblem)(file('comment.yml', '# to do\n')), /is empty/);
         (0, node_assert_1.match)((0, create_sdkgen_1.defProblem)(w.dir), /is not a file/);
+        (0, node_assert_1.match)((0, create_sdkgen_1.defProblem)(node_path_1.default.join(w.dir, 'missing.yml')), /cannot be read/);
+    });
+    // Each of these is a definition apidef reads, so none may be turned away.
+    (0, node_test_1.test)('a definition apidef reads leniently is not refused', () => {
+        const w = work();
+        const file = (name, text) => {
+            const path = node_path_1.default.join(w.dir, name);
+            node_fs_1.default.writeFileSync(path, text);
+            return path;
+        };
+        const rest = '"info":{"title":"Pet Store","version":"1.0.0"},"paths":{}';
+        const lenient = {
+            'bom.yml': '\uFEFF' + DEF,
+            'bom.json': '\uFEFF{"openapi":"3.0.0",' + rest + '}',
+            'comma.json': '{"openapi":"3.0.0",' + rest + ',}',
+            'flow.yml': '{openapi: 3.0.0, info: {title: Pet Store, version: 1.0.0}, paths: {}}',
+            'flow.json': '{openapi: 3.0.0, info: {title: Pet Store, version: 1.0.0}, paths: {}}',
+            'quoted.yml': '"openapi": 3.0.0\ninfo:\n  title: Pet Store\n  version: 1.0.0\npaths: {}\n',
+            'start.yml': '---\n# a comment\n' + DEF,
+            'late.yml': 'info:\n  title: Pet Store\n  version: 1.0.0\nopenapi: 3.0.0\npaths: {}\n',
+            'explicit.yml': '? openapi\n: 3.0.0\ninfo:\n  title: Pet Store\n  version: 1.0.0\npaths: {}\n',
+            'crlf.yml': DEF.replace(/\n/g, '\r\n'),
+            'swagger.yml': 'swagger: "2.0"\ninfo:\n  title: Pet Store\n  version: 1.0.0\npaths: {}\n',
+        };
+        for (const [name, text] of Object.entries(lenient)) {
+            (0, node_assert_1.equal)((0, create_sdkgen_1.defProblem)(file(name, text)), undefined, name);
+        }
     });
     (0, node_test_1.test)('an output folder under a file is refused', () => {
         const w = work();
@@ -146,6 +185,22 @@ async function scaffold(w, npm, over = {}) {
             (0, node_assert_1.ok)(node_fs_1.default.existsSync(node_path_1.default.join(w.sdk, 'model/target', name + '.aontu')), name);
             (0, node_assert_1.match)(index, new RegExp(name + '\\.aontu'));
         }
+    });
+    // A link is neither copied nor put back: copying one that names a folder
+    // would stop the add before it ran.
+    (0, node_test_1.test)('a rollback leaves a symbolic link in .sdk alone', async () => {
+        const w = work();
+        await scaffold(w, fakeNpm().npm, { target: [], feature: [] });
+        const shared = node_path_1.default.join(w.dir, 'shared');
+        node_fs_1.default.mkdirSync(shared);
+        node_fs_1.default.writeFileSync(node_path_1.default.join(shared, 'note.txt'), 'kept');
+        node_fs_1.default.symlinkSync(shared, node_path_1.default.join(w.sdk, 'shared'), 'junction');
+        const err = await scaffold(w, fakeNpm(['php']).npm).catch((err) => err);
+        (0, node_assert_1.match)(err.message, /stopped at target php\.$/m);
+        (0, node_assert_1.match)(err.message, /target php was rolled back/);
+        (0, node_assert_1.equal)(node_fs_1.default.existsSync(node_path_1.default.join(w.sdk, 'model/target/php.aontu')), false);
+        (0, node_assert_1.ok)(node_fs_1.default.lstatSync(node_path_1.default.join(w.sdk, 'shared')).isSymbolicLink());
+        (0, node_assert_1.equal)(node_fs_1.default.readFileSync(node_path_1.default.join(w.sdk, 'shared', 'note.txt'), 'utf8'), 'kept');
     });
     (0, node_test_1.test)('a failure in a project that existed points at version control, not removal', async () => {
         const w = work();

@@ -45,10 +45,12 @@ on:
 permissions:
   contents: read
 
-# A newer push to a pull request cancels the run it supersedes. A push to main
-# is never cancelled, so every commit there keeps its full result.
+# A newer push to a pull request cancels the run it supersedes. Every other
+# run is in a group of its own: a group shared by the pushes to main would
+# cancel one that is still waiting when the next arrives, and every commit
+# there keeps its full result.
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:

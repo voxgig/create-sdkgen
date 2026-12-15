@@ -822,7 +822,14 @@ describe('generated-SDK CI covers every target', () => {
     const untimed = jobs.filter((job) =>
       !ciJob(job).some((line) => /^ {4}timeout-minutes: 60$/.test(line)))
     assert.deepEqual(untimed, [])
-    assert.match(ci, /^concurrency:\n {2}group: ci-\$\{\{ github\.ref \}\}\n {2}cancel-in-progress: \$\{\{ github\.event_name == 'pull_request' \}\}$/m)
+    // A group shared by the pushes to main would cancel a run still waiting
+    // when the next push arrives, so only `pull_request` runs share one.
+    assert.ok(ci.includes([
+      'concurrency:',
+      "  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}",
+      "  cancel-in-progress: ${{ github.event_name == 'pull_request' }}",
+      '',
+    ].join('\n')), 'ci.yml: a concurrency group per pull request, and per run otherwise')
   })
 
   // setup-go keys its default cache on a go.sum at the repository root, which

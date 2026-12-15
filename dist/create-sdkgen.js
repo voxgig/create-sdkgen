@@ -37,7 +37,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.terminalAsk = exports.prerequisites = exports.nameProblem = exports.interactive = exports.forwardingError = exports.askName = exports.TARGETS = exports.NAME_USAGE = exports.NAME_REQUIRED = exports.floorOf = exports.defaultRepo = exports.defProblem = exports.declared = exports.askIdentity = exports.DEFAULT_ORIGIN = void 0;
+exports.terminalAsk = exports.prerequisites = exports.nameProblem = exports.interactive = exports.forwardingError = exports.askName = exports.TARGETS = exports.NAME_USAGE = exports.NAME_REQUIRED = exports.floorOf = exports.defaultRepo = exports.defProblem = exports.declared = exports.askIdentity = exports.advice = exports.DEFAULT_ORIGIN = void 0;
 exports.CreateSdkGen = CreateSdkGen;
 exports.npmEnv = npmEnv;
 exports.npmLaunch = npmLaunch;
@@ -65,6 +65,7 @@ Object.defineProperty(exports, "askIdentity", { enumerable: true, get: function 
 Object.defineProperty(exports, "declared", { enumerable: true, get: function () { return identity_1.declared; } });
 Object.defineProperty(exports, "defaultRepo", { enumerable: true, get: function () { return identity_1.defaultRepo; } });
 const finish_1 = require("./finish");
+Object.defineProperty(exports, "advice", { enumerable: true, get: function () { return finish_1.advice; } });
 Object.defineProperty(exports, "defProblem", { enumerable: true, get: function () { return finish_1.defProblem; } });
 Object.defineProperty(exports, "floorOf", { enumerable: true, get: function () { return finish_1.floorOf; } });
 Object.defineProperty(exports, "prerequisites", { enumerable: true, get: function () { return finish_1.prerequisites; } });
@@ -116,7 +117,7 @@ function CreateSdkGen(opts) {
         const have = (0, identity_1.declared)(fs, folder);
         spec.overlay = (0, identity_1.overlay)(given, have);
         spec.origin = given.origin ?? have.origin ?? identity_1.DEFAULT_ORIGIN;
-        const unmet = (0, finish_1.prerequisites)({
+        const need = {
             folder,
             def: defGiven ? spec.def : undefined,
             dryrun,
@@ -124,9 +125,13 @@ function CreateSdkGen(opts) {
             target: spec.target,
             feature: spec.feature,
             npm: null == opts.npm ? npmRuns : undefined,
-        }, fs);
+        };
+        const unmet = (0, finish_1.prerequisites)(need, fs);
         if (0 < unmet.length) {
             throw new Error(unmet.join('\n') + '\nNothing was written.');
+        }
+        for (const note of (0, finish_1.advice)(need)) {
+            log.warn({ point: 'generate-prerequisite', note });
         }
         const fresh = !fs.existsSync(folder) || 0 === fs.readdirSync(folder).length;
         // A dry run must not touch the filesystem — logCreate() mkdir's

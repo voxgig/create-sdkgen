@@ -37,6 +37,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
+exports.advice = advice;
 exports.defProblem = defProblem;
 exports.finish = finish;
 exports.floorOf = floorOf;
@@ -46,7 +47,8 @@ const Fs = __importStar(require("node:fs"));
 const Os = __importStar(require("node:os"));
 const node_path_1 = __importDefault(require("node:path"));
 const SDK = '.sdk';
-// Build output and dependencies: a step that rolls back leaves them alone.
+// Build output and dependencies: a step that rolls back leaves them alone,
+// as it does a symbolic link, wherever it is.
 const UNSTAGED = ['node_modules', 'dist', 'dist-test'];
 function floorOf(range) {
     const found = /^\s*>=\s*(\d+)/.exec(range ?? '');
@@ -62,34 +64,38 @@ function toolchainFloor() {
         return undefined;
     }
 }
-// As far as it can be told without apidef: JSON that parses, or text that
-// names its version at the top level, as apidef requires.
+// A line that is more than a YAML comment, which is what apidef counts as
+// content.
+const HAS_CONTENT = /^\s*[^#\s]/m;
+// `openapi` or `swagger` written as a key, at any depth.
+const NAMES_VERSION = /(?:openapi|swagger)["'`]?\s*:/;
+// Refuses only what apidef refuses too. apidef reads a definition leniently
+// (a byte-order mark, a trailing comma, flow YAML), so text that is not
+// strict JSON passes when it names a version key anywhere.
 function defProblem(def, fs = Fs) {
-    let text;
+    let source;
     try {
         if (!fs.statSync(def).isFile()) {
             return `The OpenAPI definition ${def} is not a file.`;
         }
-        text = String(fs.readFileSync(def, 'utf8'));
+        source = String(fs.readFileSync(def, 'utf8'));
     }
     catch (err) {
         return `The OpenAPI definition ${def} cannot be read: ${err.message}`;
     }
-    if ('' === text.trim()) {
+    const text = 0xFEFF === source.charCodeAt(0) ? source.slice(1) : source;
+    if (!HAS_CONTENT.test(text)) {
         return `The OpenAPI definition ${def} is empty.`;
     }
     const unnamed = `The OpenAPI definition ${def} names no openapi or swagger version.`;
-    if (/\.json$/i.test(def) || text.trimStart().startsWith('{')) {
-        let parsed;
-        try {
-            parsed = JSON.parse(text);
-        }
-        catch (err) {
-            return `The OpenAPI definition ${def} is not valid JSON: ${err.message}`;
-        }
-        return null == parsed?.openapi && null == parsed?.swagger ? unnamed : undefined;
+    let parsed;
+    try {
+        parsed = JSON.parse(text);
     }
-    return /^["']?(openapi|swagger)["']?\s*:/m.test(text) ? undefined : unnamed;
+    catch (err) {
+        return NAMES_VERSION.test(text) ? undefined : unnamed;
+    }
+    return parsed?.openapi || parsed?.swagger ? undefined : unnamed;
 }
 function writable(path, fs = Fs) {
     let at = node_path_1.default.resolve(path);
@@ -107,6 +113,10 @@ function writable(path, fs = Fs) {
         return `The output folder ${path} cannot be written: ${err.message}`;
     }
 }
+function runsNpm(need) {
+    return !need.dryrun && (!!need.install ||
+        0 < (need.target ?? []).length + (need.feature ?? []).length);
+}
 // Every check runs before the scaffold writes a file, so a run that cannot
 // finish leaves nothing behind.
 function prerequisites(need, fs = Fs) {
@@ -116,21 +126,16 @@ function prerequisites(need, fs = Fs) {
     if (null != need.def && '' !== need.def) {
         add(defProblem(need.def, fs));
     }
-    const adds = [
-        (need.target ?? []).length ? '--target' : '',
-        (need.feature ?? []).length ? '--feature' : '',
-    ].filter(Boolean);
-    if (need.dryrun || (!need.install && 0 === adds.length)) {
+    if (!runsNpm(need)) {
         return found;
-    }
-    const node = need.node ?? process.versions.node;
-    const floor = need.floor ?? toolchainFloor();
-    if (null != floor && Number(node.split('.')[0]) < floor) {
-        found.push(`The project toolchain needs Node ${floor} or later; this is Node ${node}.`);
     }
     if (null != need.npm && !need.npm()) {
         found.push('npm cannot be run, and the project toolchain is installed with it.');
     }
+    const adds = [
+        (need.target ?? []).length ? '--target' : '',
+        (need.feature ?? []).length ? '--feature' : '',
+    ].filter(Boolean);
     const modules = node_path_1.default.join(need.folder, SDK, 'node_modules');
     if (!need.install && 0 < adds.length && !fs.existsSync(modules)) {
         found.push(`${adds.join(' / ')} needs the project toolchain, but ${modules} does not exist ` +
@@ -138,6 +143,15 @@ function prerequisites(need, fs = Fs) {
             '`npm install` in ' + node_path_1.default.join(need.folder, SDK) + ' first.');
     }
     return found;
+}
+// What may stop a later step and is not refused: the toolchain declares a
+// Node floor that nothing enforces, and it has run on older releases.
+function advice(need) {
+    const node = need.node ?? process.versions.node;
+    const floor = need.floor ?? toolchainFloor();
+    return runsNpm(need) && null != floor && Number(node.split('.')[0]) < floor ?
+        [`The project toolchain declares Node ${floor} or later, and this is Node ${node}: ` +
+                'the install or an add may fail.'] : [];
 }
 function steps(install, target, feature) {
     return [
@@ -153,7 +167,7 @@ function files(root, rel = '') {
     }
     return Fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
         const sub = '' === rel ? entry.name : rel + '/' + entry.name;
-        if ('' === rel && UNSTAGED.includes(entry.name)) {
+        if (('' === rel && UNSTAGED.includes(entry.name)) || entry.isSymbolicLink()) {
             return [];
         }
         return entry.isDirectory() ? files(root, sub) : [sub];

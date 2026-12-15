@@ -18,7 +18,8 @@ type Need = {
 declare function floorOf(range: string | undefined): number | undefined;
 declare function defProblem(def: string, fs?: any): string | undefined;
 declare function prerequisites(need: Need, fs?: any): string[];
+declare function advice(need: Need): string[];
 declare function steps(install: boolean, target: string[], feature: string[]): Step[];
 declare function finish(folder: string, fresh: boolean, todo: Step[], npm: NpmRun): Promise<void>;
 export type { Need, NpmRun, Step, };
-export { defProblem, finish, floorOf, prerequisites, steps, };
+export { advice, defProblem, finish, floorOf, prerequisites, steps, };
