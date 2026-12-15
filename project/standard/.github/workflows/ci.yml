@@ -30,6 +30,10 @@ name: ci
 #
 # Every target exposes `make -C <lang> test`, so the jobs differ only in
 # toolchain setup.
+#
+# Every job stops after 60 minutes rather than GitHub's six hours, so a hung
+# test frees its runner. The slowest suites grow with the model, and a healthy
+# job that needs longer is a finding of its own.
 # ---------------------------------------------------------------------------
 
 on:
@@ -41,59 +45,74 @@ on:
 permissions:
   contents: read
 
+# A newer push to a pull request cancels the run it supersedes. Every other
+# run is in a group of its own: a group shared by the pushes to main would
+# cancel one that is still waiting when the next arrives, and every commit
+# there keeps its full result.
+concurrency:
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   go:
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - if: hashFiles('go/go.mod') != ''
         uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7
         with:
           go-version: '1.24'
+          # setup-go keys its cache on a go.sum at the repository root, and the
+          # SDK module has no dependencies to cache.
+          cache: false
       - if: hashFiles('go/go.mod') != ''
         run: make -C go test
 
+  # go-cli and go-mcp require the Go SDK at its release version. `make go.work`
+  # writes the workspace that builds them against this commit's go/ instead,
+  # as a local build does. `go mod tidy` reads no workspace and would fetch the
+  # released SDK, which does not exist before the first go/ tag; the generated
+  # go.sum is complete without it.
   go-cli:
     runs-on: ubuntu-latest
-    # aql/eng/go is served via proxy.golang.org but its source repo
-    # (aql-lang/aql) is currently private, so sum.golang.org can't
-    # checksum-verify it. GOSUMDB=off lets `go mod tidy` use the
-    # committed go.sum without re-checking the public sum DB. Once
-    # aql-lang/aql goes public this env can be removed.
-    env:
-      GOSUMDB: 'off'
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - if: hashFiles('go-cli/go.mod') != ''
         uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7
         with:
           go-version: '1.24'
+          cache-dependency-path: go-cli/go.sum
       - if: hashFiles('go-cli/go.mod') != ''
         run: |
           cd go-cli
-          go mod tidy
+          make go.work
           go vet ./...
           go build ./...
           go test ./...
 
   go-mcp:
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - if: hashFiles('go-mcp/go.mod') != ''
         uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7
         with:
           go-version: '1.25'
+          cache-dependency-path: go-mcp/go.sum
       - if: hashFiles('go-mcp/go.mod') != ''
         run: |
           cd go-mcp
-          go mod tidy
+          make go.work
           go vet ./...
           go build ./...
           go test ./...
 
   ts:
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - if: hashFiles('ts/package.json') != ''
@@ -112,6 +131,7 @@ jobs:
 
   py:
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - if: hashFiles('py/Makefile') != ''
@@ -125,6 +145,7 @@ jobs:
 
   rb:
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - if: hashFiles('rb/Makefile') != ''
@@ -136,6 +157,7 @@ jobs:
 
   php:
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - if: hashFiles('php/composer.json') != ''
@@ -149,6 +171,7 @@ jobs:
 
   lua:
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - if: hashFiles('lua/Makefile') != ''
@@ -171,6 +194,7 @@ jobs:
 
   js:
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     continue-on-error: true
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -185,6 +209,7 @@ jobs:
 
   py-data:
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     continue-on-error: true
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -201,6 +226,7 @@ jobs:
 
   csharp:
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     continue-on-error: true
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -213,6 +239,7 @@ jobs:
 
   java:
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     continue-on-error: true
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -221,11 +248,15 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+          # Keeps Maven's local repository between runs, so a run reaches
+          # Maven Central only for what changed, and its rate limit less often.
+          cache: maven
       - if: hashFiles('java/Makefile') != ''
         run: make -C java test
 
   kotlin:
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     continue-on-error: true
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -239,6 +270,7 @@ jobs:
 
   scala:
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     continue-on-error: true
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -262,6 +294,7 @@ jobs:
   swift:
     # setup-swift v2 refuses Ubuntu 26.04, which ubuntu-latest now is.
     runs-on: ubuntu-24.04
+    timeout-minutes: 60
     continue-on-error: true
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -278,6 +311,7 @@ jobs:
 
   dart:
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     continue-on-error: true
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -292,6 +326,7 @@ jobs:
 
   rust:
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     continue-on-error: true
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -307,6 +342,7 @@ jobs:
 
   c:
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     continue-on-error: true
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -323,6 +359,7 @@ jobs:
 
   cpp:
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     continue-on-error: true
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -331,6 +368,7 @@ jobs:
 
   zig:
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     continue-on-error: true
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -365,6 +403,7 @@ jobs:
 
   perl:
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     continue-on-error: true
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -374,6 +413,7 @@ jobs:
 
   clojure:
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     continue-on-error: true
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -391,6 +431,7 @@ jobs:
 
   elixir:
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     continue-on-error: true
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -404,6 +445,7 @@ jobs:
 
   ocaml:
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     continue-on-error: true
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -419,6 +461,7 @@ jobs:
 
   haskell:
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     continue-on-error: true
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -431,20 +474,39 @@ jobs:
 
   lean:
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     continue-on-error: true
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      # elan from its release tarball. lake then installs the toolchain the
-      # generated lean/lean-toolchain names. The secrets feature's C stubs
-      # need the curl and ssl headers, as in the c job.
+      # elan and the toolchain lean/lean-toolchain names, kept between runs.
+      - if: hashFiles('lean/Makefile') != ''
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.elan
+          key: elan-${{ runner.os }}-${{ hashFiles('lean/lean-toolchain') }}
+      # The build. Lake checks each module's trace by content hash, so a
+      # restored .lake rebuilds only what changed; the restore key falls back
+      # to the last build under the same toolchain.
+      - if: hashFiles('lean/Makefile') != ''
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: lean/.lake
+          key: lake-${{ runner.os }}-${{ hashFiles('lean/lean-toolchain') }}-${{ hashFiles('lean/lakefile.toml', 'lean/lake-manifest.json', 'lean/**/*.lean') }}
+          restore-keys: |
+            lake-${{ runner.os }}-${{ hashFiles('lean/lean-toolchain') }}-
+      # elan from its release tarball, unless the cache restored it. lake then
+      # installs the toolchain lean/lean-toolchain names. The secrets feature's
+      # C stubs need the curl and ssl headers, as in the c job.
       - if: hashFiles('lean/Makefile') != ''
         run: |
           set -euo pipefail
-          version=v4.2.4
-          curl -fsSL --retry 5 --retry-all-errors -o /tmp/elan.tar.gz \
-            "https://github.com/leanprover/elan/releases/download/${version}/elan-x86_64-unknown-linux-gnu.tar.gz"
-          tar -xzf /tmp/elan.tar.gz -C /tmp
-          /tmp/elan-init -y --default-toolchain none
+          if [ ! -x "$HOME/.elan/bin/elan" ]; then
+            version=v4.2.4
+            curl -fsSL --retry 5 --retry-all-errors -o /tmp/elan.tar.gz \
+              "https://github.com/leanprover/elan/releases/download/${version}/elan-x86_64-unknown-linux-gnu.tar.gz"
+            tar -xzf /tmp/elan.tar.gz -C /tmp
+            /tmp/elan-init -y --default-toolchain none
+          fi
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
       - if: hashFiles('lean/Makefile') != ''
         run: sudo apt-get update && sudo apt-get install -y libcurl4-openssl-dev libssl-dev

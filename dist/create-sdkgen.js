@@ -37,7 +37,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.forwardingError = exports.TARGETS = void 0;
+exports.terminalAsk = exports.prerequisites = exports.nameProblem = exports.interactive = exports.forwardingError = exports.askName = exports.TARGETS = exports.NAME_USAGE = exports.NAME_REQUIRED = exports.floorOf = exports.defaultRepo = exports.defProblem = exports.declared = exports.askIdentity = exports.advice = exports.DEFAULT_ORIGIN = void 0;
 exports.CreateSdkGen = CreateSdkGen;
 exports.npmEnv = npmEnv;
 exports.npmLaunch = npmLaunch;
@@ -52,6 +52,23 @@ const args_1 = require("./args");
 Object.defineProperty(exports, "TARGETS", { enumerable: true, get: function () { return args_1.TARGETS; } });
 Object.defineProperty(exports, "forwardingError", { enumerable: true, get: function () { return args_1.forwardingError; } });
 const copymerge_1 = require("./copymerge");
+const prompt_1 = require("./prompt");
+Object.defineProperty(exports, "NAME_REQUIRED", { enumerable: true, get: function () { return prompt_1.NAME_REQUIRED; } });
+Object.defineProperty(exports, "NAME_USAGE", { enumerable: true, get: function () { return prompt_1.NAME_USAGE; } });
+Object.defineProperty(exports, "askName", { enumerable: true, get: function () { return prompt_1.askName; } });
+Object.defineProperty(exports, "interactive", { enumerable: true, get: function () { return prompt_1.interactive; } });
+Object.defineProperty(exports, "nameProblem", { enumerable: true, get: function () { return prompt_1.nameProblem; } });
+Object.defineProperty(exports, "terminalAsk", { enumerable: true, get: function () { return prompt_1.terminalAsk; } });
+const identity_1 = require("./identity");
+Object.defineProperty(exports, "DEFAULT_ORIGIN", { enumerable: true, get: function () { return identity_1.DEFAULT_ORIGIN; } });
+Object.defineProperty(exports, "askIdentity", { enumerable: true, get: function () { return identity_1.askIdentity; } });
+Object.defineProperty(exports, "declared", { enumerable: true, get: function () { return identity_1.declared; } });
+Object.defineProperty(exports, "defaultRepo", { enumerable: true, get: function () { return identity_1.defaultRepo; } });
+const finish_1 = require("./finish");
+Object.defineProperty(exports, "advice", { enumerable: true, get: function () { return finish_1.advice; } });
+Object.defineProperty(exports, "defProblem", { enumerable: true, get: function () { return finish_1.defProblem; } });
+Object.defineProperty(exports, "floorOf", { enumerable: true, get: function () { return finish_1.floorOf; } });
+Object.defineProperty(exports, "prerequisites", { enumerable: true, get: function () { return finish_1.prerequisites; } });
 const scaffold_record_1 = require("./scaffold-record");
 const { names, Jostraca } = JostracaModule;
 const SDK_FOLDER = '.sdk';
@@ -88,6 +105,35 @@ function CreateSdkGen(opts) {
             node_path_1.default.join(cwd, name + (name.endsWith('-sdk') ? '' : '-sdk')) :
             node_path_1.default.isAbsolute(spec.folder) ? spec.folder :
                 node_path_1.default.join(cwd, spec.folder);
+        const given = {
+            origin: (0, identity_1.normalOrigin)(spec.origin),
+            publisher: spec.publisher,
+            repo: spec.repo,
+        };
+        const problem = (0, identity_1.identityProblem)(given);
+        if (null != problem) {
+            throw new Error(problem);
+        }
+        const have = (0, identity_1.declared)(fs, folder);
+        spec.overlay = (0, identity_1.overlay)(given, have);
+        spec.origin = given.origin ?? have.origin ?? identity_1.DEFAULT_ORIGIN;
+        const need = {
+            folder,
+            def: defGiven ? spec.def : undefined,
+            dryrun,
+            install: spec.install,
+            target: spec.target,
+            feature: spec.feature,
+            npm: null == opts.npm ? npmRuns : undefined,
+        };
+        const unmet = (0, finish_1.prerequisites)(need, fs);
+        if (0 < unmet.length) {
+            throw new Error(unmet.join('\n') + '\nNothing was written.');
+        }
+        for (const note of (0, finish_1.advice)(need)) {
+            log.warn({ point: 'generate-prerequisite', note });
+        }
+        const fresh = !fs.existsSync(folder) || 0 === fs.readdirSync(folder).length;
         // A dry run must not touch the filesystem — logCreate() mkdir's
         // <folder>/.sdk/log and appends to create.log, which created a real
         // directory tree for a run that is supposed to write nothing.
@@ -157,7 +203,10 @@ function CreateSdkGen(opts) {
             log.info({ point: 'generate-install', note: 'skipping npm install' });
         }
         if (!spec.dryrun) {
-            await installNpm(spec, jopts, model);
+            await (0, finish_1.finish)(folder, fresh, (0, finish_1.steps)(!!spec.install, spec.target ?? [], spec.feature ?? []), opts.npm ?? ((args, cwd) => {
+                log.info({ point: 'generate-npm', note: 'npm ' + args.join(' ') + ' in ' + cwd });
+                return runNpm(args, { cwd, env: npmEnv(), stdio: 'inherit' });
+            }));
         }
         log.info({ point: 'generate-end' });
     }
@@ -272,57 +321,14 @@ function runNpm(args, spawn_opts) {
         });
     });
 }
-async function installNpm(spec, opts, model) {
-    const folder = opts.folder;
-    const log = opts.log;
-    const cwd = node_path_1.default.resolve(folder, SDK_FOLDER);
-    const env = npmEnv();
-    const spawn_opts = {
-        cwd,
-        env,
-        stdio: 'inherit', // Direct passthrough for real-time output
-    };
-    if (spec.install) {
-        log.info({ point: 'generate-install', note: 'running npm install in ' + cwd });
-        await runNpm(['install'], spawn_opts);
+function npmRuns() {
+    try {
+        const launch = npmLaunch(['--version']);
+        const run = (0, child_process_1.spawnSync)(launch.command, launch.args, { env: npmEnv(), stdio: 'ignore', shell: !!launch.shell });
+        return 0 === run.status;
     }
-    const wanted = [
-        (spec.target ?? []).length ? '--target' : '',
-        (spec.feature ?? []).length ? '--feature' : '',
-    ].filter(Boolean);
-    if (0 < wanted.length && !Fs.existsSync(node_path_1.default.join(cwd, 'node_modules'))) {
-        throw new Error(`${wanted.join(' / ')} needs the project toolchain, but ` +
-            `${node_path_1.default.join(cwd, 'node_modules')} does not exist ` +
-            `(--no-install was given). Re-run without --no-install, or run ` +
-            `\`npm install\` then \`npm run add-target\` / \`add-feature\` in ${cwd}.`);
+    catch (err) {
+        return false;
     }
-    await installTargets(spec, opts, model, spawn_opts);
-    await installFeatures(spec, opts, model, spawn_opts);
-}
-async function installTargets(spec, opts, model, spawn_opts) {
-    const target = spec.target;
-    if (null == target || 0 === target.length) {
-        return;
-    }
-    const log = opts.log;
-    const targetlist = target.join(',');
-    log.info({
-        point: 'generate-target', target: targetlist,
-        note: 'adding targets: ' + targetlist
-    });
-    await runNpm(['run', 'add-target', targetlist], spawn_opts);
-}
-async function installFeatures(spec, opts, model, spawn_opts) {
-    const feature = spec.feature;
-    if (null == feature || 0 === feature.length) {
-        return;
-    }
-    const log = opts.log;
-    const featurelist = feature.join(',');
-    log.info({
-        point: 'generate-feature', feature: featurelist,
-        note: 'adding features: ' + featurelist
-    });
-    await runNpm(['run', 'add-feature', featurelist], spawn_opts);
 }
 //# sourceMappingURL=create-sdkgen.js.map

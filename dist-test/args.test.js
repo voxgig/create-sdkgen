@@ -62,6 +62,14 @@ function runBin(args, env = {}) {
         (0, node_assert_1.match)(run.out, /npm kept --dryrun for itself/);
         (0, node_assert_1.deepEqual)(node_fs_1.default.readdirSync(run.cwd), []);
     });
+    (0, node_test_1.test)('with no name and no terminal, the CLI stops in one line with the usage', () => {
+        const run = runBin(['--no-install', '--dryrun']);
+        (0, node_assert_1.equal)(run.status, 1, run.out);
+        (0, node_assert_1.deepEqual)(run.out.trim().split('\n').length, 1, run.out);
+        (0, node_assert_1.match)(run.out, /must be the project name\. Usage: create-sdkgen <name> -d <spec>/);
+        (0, node_assert_1.match)(run.out, /npm create @voxgig\/sdkgen@latest my-api -- -d \.\/openapi\.yaml/);
+        (0, node_assert_1.deepEqual)(node_fs_1.default.readdirSync(run.cwd), []);
+    });
     (0, node_test_1.test)('help names the -- separator', () => {
         const run = runBin(['--help']);
         (0, node_assert_1.equal)(run.status, 0, run.out);

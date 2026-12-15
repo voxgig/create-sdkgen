@@ -16,6 +16,7 @@ const ModelSdk = (0, jostraca_1.cmp)(function ModelSdk(props) {
                 ProjectName: spec.name,
                 NAME: spec.name,
                 DEF: spec.def,
+                ORIGIN: spec.origin,
             }
         });
     });

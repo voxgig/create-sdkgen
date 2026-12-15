@@ -217,7 +217,7 @@ const CreateRoot = (0, jostraca_1.cmp)(function CreateRoot(props) {
                 const projectPath = node_path_1.default.join(folder, spec.sdk_folder, 'model', PROJECT_FILE);
                 const existingProject = fs.existsSync(projectPath) ? fs.readFileSync(projectPath, 'utf8') : null;
                 (0, jostraca_1.File)({ name: PROJECT_FILE }, () => {
-                    (0, jostraca_1.Content)(null == existingProject ? PROJECT_STUB : existingProject);
+                    (0, jostraca_1.Content)((null == existingProject ? PROJECT_STUB : existingProject) + (spec.overlay ?? ''));
                 });
                 const textPath = node_path_1.default.join(folder, spec.sdk_folder, 'model', TEXT_FILE);
                 const existingText = fs.existsSync(textPath) ? fs.readFileSync(textPath, 'utf8') : null;

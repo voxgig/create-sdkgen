@@ -32,20 +32,28 @@ generated output and is overwritten on each regenerate.
 
 | Flag | Meaning |
 | --- | --- |
-| `<name>` | SDK name (kebab-case), the package base name |
+| `<name>` | SDK name (kebab-case), the package base name. Left out on a terminal, create-sdkgen asks for it; left out in a script or CI, it stops with the usage |
 | `-d, --def <spec>` | OpenAPI 3 spec file (`.yaml`/`.json`). Its `servers` entry names the base URL of the API. A spec without one still builds: the SDK then takes the URL as its `base` server variable, or `.sdk/build/apidef.js` fixes one with the `server` option |
 | `-o, --folder <dir>` | output directory (default `<name>-sdk`) |
 | `-t, --target <langs>` | targets to add during scaffold (e.g. `ts,py,go`) |
 | `-f, --feature <feats>` | features to add (e.g. `test`) |
 | `-p, --project <name>` | project template, by name or folder (default `standard`) |
+| `--origin <scope>` | package scope: the npm scope and the prefix of the other registries' package names (default `voxgig-sdk`) |
+| `--publisher <name>` | who publishes the SDK: the copyright holder in each LICENSE and the default package author (default Voxgig) |
+| `--publisher-url <url>` | the publisher's URL, the default author URL |
+| `--security <contact>` | where `SECURITY.md` sends a vulnerability report: an email address or URL |
+| `--repo <org/repo>` | the repository (default `<origin>/<name>-sdk`) |
+| `-y, --yes` | take the default for everything not given, without asking |
 | `--no-install` | skip `npm install` |
 | `--dryrun` | report what the scaffold would write, and write nothing |
 | `--debug <level>` | log level: `trace`, `debug`, `info`, `warn`, `error` or `fatal` (default `info`) |
 | `-h`, `-v` | help, version |
 
 Through `npm create`, the options follow `--`. Without it, npm reads `-d`,
-`-o`, `-t`, `-f`, `--dryrun` and `--no-install` as its own settings and passes
-on only their values, which create-sdkgen then refuses:
+`-o`, `-t`, `-f`, `--dryrun`, `--no-install` and the publisher options as its
+own settings and passes on only their values, which create-sdkgen then refuses.
+npm takes `-y` as well, without a trace create-sdkgen can see, so the
+questions are asked anyway:
 
 ```sh
 npm create @voxgig/sdkgen@latest my-api -- -d ./openapi.yaml -t ts,py
@@ -53,6 +61,51 @@ npm create @voxgig/sdkgen@latest my-api -- -d ./openapi.yaml -t ts,py
 
 `npx @voxgig/create-sdkgen` and an installed `create-sdkgen` take the options
 as written.
+
+## Publisher, scope and repository
+
+A generated SDK names Voxgig as its publisher, publishes under the
+`voxgig-sdk` scope, and lives at `voxgig-sdk/<name>-sdk`, unless the project
+says otherwise. On a terminal, a new project's scaffold asks for each of
+these that no option gave, showing the default, which Enter takes. In a
+script or CI, and with `--yes`, it asks nothing and takes the defaults, so a
+scaffold with none of the options is the same as one from before they
+existed.
+
+```sh
+create-sdkgen acme-pay -d ./openapi.yaml --origin acme \
+  --publisher 'Acme Ltd' --publisher-url https://acme.example \
+  --security security@acme.example --repo acme/acme-pay-sdk
+```
+
+The scope goes into `.sdk/model/sdk.aontu` as `origin`. The publisher and the
+repository go into `.sdk/model/project.aontu` as `main.kit.publisher` and
+`main.kit.repo.path`, where a re-scaffold keeps them. A re-scaffold never asks:
+it keeps the scope and the publisher the project already declares, adds what
+an option gives that the project does not declare yet, and refuses an option
+that disagrees with `project.aontu`, before writing anything. Change a declared
+value in `project.aontu` itself.
+
+## When a scaffold stops part way
+
+Before it writes anything, the scaffold checks what the later steps need: that
+the output folder can be written, that `-d` names a readable definition with an
+`openapi` or `swagger` version, and, when it installs or adds targets, that npm
+runs. A failed check names the problem and writes nothing. The definition check
+refuses only a file that the toolchain would refuse too, so a definition with a
+byte-order mark, a trailing comma or flow-style YAML passes.
+
+A Node release older than the one the toolchain declares gets a warning, and
+the scaffold goes on. Nothing in the toolchain enforces that floor, so the
+install and the adds may still work.
+
+After the scaffold files, the install and each `-t` and `-f` add run one at a
+time. When an add fails, the scaffold puts `.sdk/` back as it was before that
+add, so nothing of it is left half registered, and then prints what was done,
+what was not, the commands that finish the job, and how to undo the run: remove
+the folder when the run created it, or restore it from version control when it
+already held a project. Running the same command again finishes the job, since
+a re-scaffold keeps what the first run wrote.
 
 ## After the scaffold
 
@@ -83,7 +136,8 @@ create-sdkgen my-api -d ./openapi.yaml -o ./my-api-sdk
 ```
 
 A re-scaffold refreshes the scaffold's own files and keeps the project's: the
-guide in `.sdk/model/guide/`, the project overlay `.sdk/model/project.aontu`,
+package scope in `.sdk/model/sdk.aontu`,
+the guide in `.sdk/model/guide/`, the project overlay `.sdk/model/project.aontu`,
 the README wording in `.sdk/model/text.aontu`, and the target, feature, and
 edition indexes with the files they name.
 

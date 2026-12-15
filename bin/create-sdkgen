@@ -1,14 +1,17 @@
 #!/usr/bin/env node
 
 const Path = require('node:path')
-const { statSync } = require('node:fs')
+const Fs = require('node:fs')
 const { parseArgs } = require('node:util')
 
-const { Shape, Fault } = require('shape')
+const { Shape, Fault, Skip } = require('shape')
 
 const Pkg = require('../package.json')
 
-const { CreateSdkGen, forwardingError } = require('../dist/create-sdkgen.js')
+const {
+  CreateSdkGen, forwardingError, NAME_USAGE, askName, interactive, terminalAsk,
+  askIdentity, declared,
+} = require('../dist/create-sdkgen.js')
 
 // const rootpath = require.resolve('../dist/standard/CreateRoot')
 
@@ -59,7 +62,11 @@ async function run() {
       exit()
     }
 
+    options = await completeName(options)
+
     options = validateOptions(options)
+
+    options = await completeIdentity(options)
 
     // AWAIT: generate() is async. Dropping the promise meant every async
     // failure (a failing `npm install` / `add-target`, a write error) escaped
@@ -101,6 +108,9 @@ async function generate(options) {
     keep: options.keep,
     target: options.target,
     feature: options.feature,
+    origin: options.origin,
+    publisher: options.publisher,
+    repo: options.repo,
   }
 
   // console.log('OPTIONS', options)
@@ -173,6 +183,32 @@ function resolveOptions() {
           type: 'string',
           default: 'info'
         },
+
+        origin: {
+          type: 'string',
+        },
+
+        publisher: {
+          type: 'string',
+        },
+
+        'publisher-url': {
+          type: 'string',
+        },
+
+        security: {
+          type: 'string',
+        },
+
+        repo: {
+          type: 'string',
+        },
+
+        yes: {
+          type: 'boolean',
+          short: 'y',
+          default: false,
+        },
         
         help: {
           type: 'boolean',
@@ -225,17 +261,77 @@ function resolveOptions() {
     target: targets,
     feature: features,
     debug: args.values.debug,
+    origin: args.values.origin,
+    publisher: publisherOf(args.values),
+    repo: args.values.repo,
+    yes: !!args.values.yes,
     help: !!args.values.help,
     version: !!args.values.version,
   }
 
   // console.log('ARGS', args, options)
 
+  return options
+}
+
+
+// A missing name is asked for on a terminal, and refused in one line anywhere
+// else, so a script or CI run never waits on a question.
+async function completeName(options) {
+  if('' === options.name) {
+    if(options.yes || !interactive()) {
+      handleError(NAME_USAGE)
+    }
+
+    const ask = terminalAsk()
+    try {
+      options.name = await askName(ask)
+    }
+    finally {
+      ask.close()
+    }
+  }
+
   if(null == options.folder || '' == options.folder) {
     options.folder = options.name + '-sdk'
   }
-  
+
   return options
+}
+
+
+function publisherOf(values) {
+  const publisher = {}
+  for (const [key, flag] of [['name', 'publisher'], ['url', 'publisher-url'], ['security', 'security']]) {
+    if (undefined !== values[flag]) {
+      publisher[key] = values[flag]
+    }
+  }
+  return publisher
+}
+
+
+// On a terminal, a new project is asked for what no option gave: the package
+// scope, the publisher and the repository. An existing project keeps what it
+// declares, and --yes takes every default.
+async function completeIdentity(options) {
+  if(options.yes || !interactive() ||
+    declared(Fs, Path.resolve(options.folder)).project) {
+    return options
+  }
+
+  const ask = terminalAsk()
+  try {
+    const found = await askIdentity(ask, options.name, {
+      origin: options.origin,
+      publisher: options.publisher,
+      repo: options.repo,
+    })
+    return { ...options, ...found }
+  }
+  finally {
+    ask.close()
+  }
 }
 
 
@@ -252,6 +348,10 @@ function validateOptions(rawOptions) {
     target: [String],
     feature: [String],
     debug: String,
+    origin: Skip(String),
+    publisher: { name: Skip(String), url: Skip(String), security: Skip(String) },
+    repo: Skip(String),
+    yes: Boolean,
     help: Boolean,
     version: Boolean,
   })
@@ -300,10 +400,12 @@ Usage: npm create @voxgig/sdkgen@latest <name> -- <args>
     create a project folder. Run against an existing project, it
     merges the newer scaffold into any scaffold file the project
     changed, unless the project sets main: kit: copies: 'overwrite'.
+    Left out on a terminal, it is asked for; left out anywhere else,
+    the command stops with the usage.
 
   <args> are the command arguments. npm create keeps the options
-    it reads itself (-d, -o, -t, -f, --dryrun, --no-install) unless
-    they follow --, so put -- before them.
+    it reads itself (-d, -o, -t, -f, -y, --dryrun, --no-install and
+    the publisher options) unless they follow --, so put -- before them.
 
     --def        Path to the OpenAPI definition file (optional).
     -d
@@ -330,6 +432,26 @@ Usage: npm create @voxgig/sdkgen@latest <name> -- <args>
     --keep       On an existing project, keep each locally changed file
                  whose merge stops, recording the incoming file as its base.
 
+    --origin     Package scope: the npm scope, and the prefix of the other
+                 registries' package names. Default: voxgig-sdk.
+
+    --publisher  Who publishes the SDK: the copyright holder in each
+                 LICENSE and the default package author. Default: Voxgig.
+
+    --publisher-url
+                 The publisher's URL, the default author URL.
+
+    --security   Where SECURITY.md sends a vulnerability report: an
+                 email address or URL.
+
+    --repo       The repository, as <org>/<repo>.
+                 Default: <origin>/<name>-sdk.
+
+    --yes        Take the default for everything not given, without
+    -y           asking. A new project is otherwise asked on a terminal
+                 for the scope, publisher and repository. An existing
+                 project keeps what it declares and is never asked.
+
     --dryrun     Perform a dry run, where no files are modified. Default: no-dryrun.
 
     --debug      Set log level (default: info): trace, error, debug, info, warn, fatal.
@@ -349,6 +471,10 @@ Examples:
 
 # From a spec, with targets: the options follow --
 > npm create @voxgig/sdkgen@latest foo -- -d ./openapi.yaml -t ts,py
+
+# Published by someone other than Voxgig, asking nothing
+> npm create @voxgig/sdkgen@latest foo -- -d ./openapi.yaml -y \
+    --origin acme --publisher 'Acme Ltd' --security security@acme.example
 
 # npx passes the options on as written
 > npx @voxgig/create-sdkgen foo -d ./openapi.yaml -t ts,py

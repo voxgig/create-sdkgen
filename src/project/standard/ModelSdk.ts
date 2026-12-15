@@ -24,6 +24,7 @@ const ModelSdk = cmp(function ModelSdk(props: any) {
         ProjectName: spec.name,
         NAME: spec.name,
         DEF: spec.def,
+        ORIGIN: spec.origin,
       }
     })
   })

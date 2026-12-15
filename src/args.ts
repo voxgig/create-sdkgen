@@ -13,6 +13,11 @@ const TARGETS = [
 const NPM_KEPT_FLAGS: Record<string, string> = {
   dryrun: '--dryrun',
   install: '--no-install',
+  origin: '--origin',
+  publisher: '--publisher',
+  publisher_url: '--publisher-url',
+  security: '--security',
+  repo: '--repo',
 }
 
 

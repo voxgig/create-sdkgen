@@ -3,7 +3,7 @@
 import * as Fs from 'node:fs'
 import * as Os from 'node:os'
 import Path from 'node:path'
-import { spawn } from 'child_process'
+import { spawn, spawnSync } from 'child_process'
 
 import * as JostracaModule from 'jostraca'
 
@@ -16,6 +16,18 @@ import { TARGETS, forwardingError } from './args'
 import { gitVersions, withCopyMerge } from './copymerge'
 
 import {
+  NAME_REQUIRED, NAME_USAGE, askName, interactive, nameProblem, terminalAsk,
+} from './prompt'
+
+import {
+  DEFAULT_ORIGIN, askIdentity, declared, defaultRepo, identityProblem, normalOrigin, overlay,
+} from './identity'
+import type { Identity, Publisher } from './identity'
+
+import { advice, defProblem, finish, floorOf, prerequisites, steps } from './finish'
+import type { NpmRun } from './finish'
+
+import {
   SCAFFOLD_BASE, SCAFFOLD_CONFLICT,
   fingerprint, scaffoldMode, readScaffold, recordScaffold,
 } from './scaffold-record'
@@ -24,6 +36,7 @@ import {
 type FullCreateSdkGenOptions = {
   fs?: any
   debug?: boolean | string
+  npm?: NpmRun
   pino?: ReturnType<typeof Pino>
 
 }
@@ -46,6 +59,10 @@ type GenerateSpec = {
   force?: boolean // take the incoming scaffold over local changes
   keep?: boolean // keep local changes whose merge stops
   folder?: string // Target folder for project
+  origin?: string // package scope, `origin` in sdk.aontu
+  publisher?: Publisher // main.kit.publisher, written to project.aontu
+  repo?: string // main.kit.repo.path, written to project.aontu
+  overlay?: string // what the scaffold appends to project.aontu
 
 }
 
@@ -102,6 +119,38 @@ function CreateSdkGen(opts: FullCreateSdkGenOptions) {
       Path.join(cwd, name + (name.endsWith('-sdk') ? '' : '-sdk')) :
       Path.isAbsolute(spec.folder) ? spec.folder :
         Path.join(cwd, spec.folder)
+
+    const given: Identity = {
+      origin: normalOrigin(spec.origin),
+      publisher: spec.publisher,
+      repo: spec.repo,
+    }
+    const problem = identityProblem(given)
+    if (null != problem) {
+      throw new Error(problem)
+    }
+    const have = declared(fs, folder)
+    spec.overlay = overlay(given, have)
+    spec.origin = given.origin ?? have.origin ?? DEFAULT_ORIGIN
+
+    const need = {
+      folder,
+      def: defGiven ? spec.def : undefined,
+      dryrun,
+      install: spec.install,
+      target: spec.target,
+      feature: spec.feature,
+      npm: null == opts.npm ? npmRuns : undefined,
+    }
+    const unmet = prerequisites(need, fs)
+    if (0 < unmet.length) {
+      throw new Error(unmet.join('\n') + '\nNothing was written.')
+    }
+    for (const note of advice(need)) {
+      log.warn({ point: 'generate-prerequisite', note })
+    }
+
+    const fresh = !fs.existsSync(folder) || 0 === fs.readdirSync(folder).length
 
     // A dry run must not touch the filesystem — logCreate() mkdir's
     // <folder>/.sdk/log and appends to create.log, which created a real
@@ -186,7 +235,11 @@ function CreateSdkGen(opts: FullCreateSdkGenOptions) {
     }
 
     if (!spec.dryrun) {
-      await installNpm(spec, jopts, model)
+      await finish(folder, fresh, steps(!!spec.install, spec.target ?? [], spec.feature ?? []),
+        opts.npm ?? ((args: string[], cwd: string) => {
+          log.info({ point: 'generate-npm', note: 'npm ' + args.join(' ') + ' in ' + cwd })
+          return runNpm(args, { cwd, env: npmEnv(), stdio: 'inherit' })
+        }))
     }
 
     log.info({ point: 'generate-end' })
@@ -358,84 +411,25 @@ function runNpm(args: string[], spawn_opts: any): Promise<null> {
 }
 
 
-async function installNpm(spec: GenerateSpec, opts: any, model: any) {
-  const folder = opts.folder
-  const log = opts.log
-
-  const cwd = Path.resolve(folder, SDK_FOLDER)
-
-  const env = npmEnv()
-
-  const spawn_opts: any = {
-    cwd,
-    env,
-    stdio: 'inherit', // Direct passthrough for real-time output
+function npmRuns(): boolean {
+  try {
+    const launch = npmLaunch(['--version'])
+    const run = spawnSync(launch.command, launch.args,
+      { env: npmEnv(), stdio: 'ignore', shell: !!launch.shell })
+    return 0 === run.status
   }
-
-  if (spec.install) {
-    log.info({ point: 'generate-install', note: 'running npm install in ' + cwd })
-    await runNpm(['install'], spawn_opts)
+  catch (err: any) {
+    return false
   }
-
-  const wanted = [
-    (spec.target ?? []).length ? '--target' : '',
-    (spec.feature ?? []).length ? '--feature' : '',
-  ].filter(Boolean)
-
-  if (0 < wanted.length && !Fs.existsSync(Path.join(cwd, 'node_modules'))) {
-    throw new Error(
-      `${wanted.join(' / ')} needs the project toolchain, but ` +
-      `${Path.join(cwd, 'node_modules')} does not exist ` +
-      `(--no-install was given). Re-run without --no-install, or run ` +
-      `\`npm install\` then \`npm run add-target\` / \`add-feature\` in ${cwd}.`)
-  }
-
-  await installTargets(spec, opts, model, spawn_opts)
-  await installFeatures(spec, opts, model, spawn_opts)
-}
-
-
-async function installTargets(spec: GenerateSpec, opts: any, model: any, spawn_opts: any) {
-  const target = (spec.target as string[])
-
-  if (null == target || 0 === target.length) {
-    return
-  }
-
-  const log = opts.log
-  const targetlist = target.join(',')
-
-  log.info({
-    point: 'generate-target', target: targetlist,
-    note: 'adding targets: ' + targetlist
-  })
-
-  await runNpm(['run', 'add-target', targetlist], spawn_opts)
-}
-
-
-async function installFeatures(spec: GenerateSpec, opts: any, model: any, spawn_opts: any) {
-  const feature = (spec.feature as string[])
-
-  if (null == feature || 0 === feature.length) {
-    return
-  }
-
-  const log = opts.log
-  const featurelist = feature.join(',')
-
-  log.info({
-    point: 'generate-feature', feature: featurelist,
-    note: 'adding features: ' + featurelist
-  })
-
-  await runNpm(['run', 'add-feature', featurelist], spawn_opts)
 }
 
 
 
 export type {
   CreateSdkGenOptions,
+  NpmRun,
+  Identity,
+  Publisher,
   Host,
   NpmLaunch,
 }
@@ -444,8 +438,22 @@ export type {
 
 export {
   CreateSdkGen,
+  DEFAULT_ORIGIN,
+  advice,
+  askIdentity,
+  declared,
+  defProblem,
+  defaultRepo,
+  floorOf,
+  NAME_REQUIRED,
+  NAME_USAGE,
   TARGETS,
+  askName,
   forwardingError,
+  interactive,
+  nameProblem,
   npmEnv,
   npmLaunch,
+  prerequisites,
+  terminalAsk,
 }

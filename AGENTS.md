@@ -82,12 +82,14 @@ it actually has, drawn from `list`, `load`, `create`, `update`, `remove`.
 create-sdkgen <name> -d <path/to/openapi.yaml> -o <output-dir>
 ```
 
-- `<name>` — the SDK name (kebab-case, e.g. `acme-billing`). Becomes the package base name.
+- `<name>` — the SDK name (kebab-case, e.g. `acme-billing`). Becomes the package base name. Left out, the CLI asks for it when stdin and stdout are both a terminal, and otherwise exits non-zero with one line of usage, so a script or CI run never waits on a question.
 - `-d, --def <spec>` — your OpenAPI spec file.
 - `-o, --folder <dir>` — output directory.
 - `-t, --target <langs>` — comma-separated targets to add during scaffold (e.g. `-t ts,py,go`). Optional; can also add later.
 - `-f, --feature <features>` — features to add (e.g. `-f test`). Optional.
 - `-p, --project <name>` — project template, by name or folder (default `standard`).
+- `--origin <scope>`, `--publisher <name>`, `--publisher-url <url>`, `--security <contact>`, `--repo <org/repo>` — the package scope (`origin` in `sdk.aontu`, default `voxgig-sdk`), the publisher (`main.kit.publisher`, default Voxgig) and the repository (`main.kit.repo.path`, default `<origin>/<name>-sdk`). The last four go into `project.aontu`. On a terminal, a NEW project is asked for each one no option gave, with the default shown and taken on Enter; nothing else is ever asked. With no options and no terminal the scaffold is exactly the Voxgig one. A re-scaffold never asks: it keeps the scope and the publisher the project declares, appends what an option adds, and refuses an option that contradicts `project.aontu`.
+- `-y, --yes` — take every default without asking.
 - `--no-install` — skip `npm install` (default is to install).
 - `--dryrun` — report what the scaffold would write, and write nothing.
 - `--debug <level>` — log level: `trace`, `debug`, `info`, `warn`, `error` or `fatal` (default `info`).
@@ -95,11 +97,33 @@ create-sdkgen <name> -d <path/to/openapi.yaml> -o <output-dir>
 
 Through `npm create`, put `--` before the options:
 `npm create @voxgig/sdkgen@latest <name> -- -d <spec> -t ts`. Without it npm
-keeps `-d`, `-o`, `-t`, `-f`, `--dryrun` and `--no-install` for itself and
-passes on only their values, which the CLI refuses.
+keeps `-d`, `-o`, `-t`, `-f`, `--dryrun`, `--no-install` and the publisher
+options for itself and passes on only their values, which the CLI refuses. npm
+keeps `-y` too, and the CLI cannot tell, so the questions are then asked. The
+option is `--origin`, not `--scope`, because npm has a `scope` setting of its
+own, often set in `.npmrc`, which the CLI could not tell from one given on the
+command line.
 
 This produces `<output-dir>/` containing a **`.sdk/`** build folder wired to
 `@voxgig/sdkgen`, plus the generated target directories once you generate.
+
+Before it writes anything, the scaffold checks the output folder is writable,
+that `-d` is a readable definition naming an `openapi` or `swagger` version,
+and, when it will install or add, that npm runs; a failed check writes nothing.
+The definition check (`defProblem`) refuses only what apidef refuses: apidef
+reads leniently (a byte-order mark, a trailing comma, flow YAML), so text that
+is not strict JSON passes when it names a version key anywhere, and a new rule
+there is first run against apidef's own parser. A Node older than the toolchain
+declares is a warning (`advice`), not a refusal: the toolchain ran on Node 22
+while declaring 24, and a refusal would stop a scaffold that works.
+
+The install and each `-t`/`-f` add then run one at a time. A failed add is
+rolled back (`.sdk/` is restored to its state before that add; a symbolic link
+in it is left alone) and the run exits non-zero with what was done, what was
+not, the `cd .sdk && npm run add-target ...` commands that finish it, and how
+to undo: `rm -rf` the folder when this run created it, else restore from
+version control. Re-running the same command also finishes it. The code is
+`src/finish.ts`.
 
 ### 2. Add targets and the test feature (if not passed to scaffold)
 

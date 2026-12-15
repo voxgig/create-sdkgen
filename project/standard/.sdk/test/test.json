@@ -4405,6 +4405,143 @@
                 ]
               }
             }
+          },
+          {
+            "ctx": {
+              "config": {
+                "entity": {
+                  "payment": {
+                    "op": {
+                      "list": {
+                        "points": [
+                          {
+                            "args": {
+                              "params": [
+                                {
+                                  "name": "course_id",
+                                  "orig": "courseId"
+                                }
+                              ]
+                            },
+                            "method": "GET",
+                            "parts": [
+                              "course",
+                              "{course_id}",
+                              "pay"
+                            ],
+                            "select": {
+                              "exist": [
+                                "course_id"
+                              ]
+                            }
+                          },
+                          {
+                            "args": {
+                              "params": [
+                                {
+                                  "name": "user_id",
+                                  "orig": "userId"
+                                }
+                              ]
+                            },
+                            "method": "GET",
+                            "parts": [
+                              "user",
+                              "{user_id}",
+                              "pay"
+                            ],
+                            "select": {
+                              "exist": [
+                                "user_id"
+                              ]
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  }
+                }
+              },
+              "entity": {
+                "name": "payment"
+              },
+              "match": {},
+              "opname": "list",
+              "options": {
+                "allow": {
+                  "op": "list"
+                }
+              }
+            },
+            "match": {
+              "out": {
+                "code": "point_no_match"
+              }
+            },
+            "name": "a call that can fill no route is refused"
+          },
+          {
+            "ctx": {
+              "config": {
+                "entity": {
+                  "planet": {
+                    "op": {
+                      "list": {
+                        "points": [
+                          {
+                            "args": {
+                              "params": [
+                                {
+                                  "name": "id"
+                                }
+                              ]
+                            },
+                            "method": "POST",
+                            "parts": [
+                              "planet",
+                              "{id}",
+                              "start"
+                            ],
+                            "select": {
+                              "$action": "start",
+                              "exist": [
+                                "id"
+                              ]
+                            }
+                          },
+                          {
+                            "method": "GET",
+                            "parts": [
+                              "planet"
+                            ],
+                            "select": {}
+                          }
+                        ]
+                      }
+                    }
+                  }
+                }
+              },
+              "entity": {
+                "name": "planet"
+              },
+              "match": {},
+              "opname": "list",
+              "options": {
+                "allow": {
+                  "op": "list"
+                }
+              },
+              "reqmatch": {
+                "$action": "start"
+              }
+            },
+            "match": {
+              "out": {
+                "code": "point_no_match"
+              }
+            },
+            "name": "an action whose endpoint needs a field the call does not give is refused"
           }
         ]
       }

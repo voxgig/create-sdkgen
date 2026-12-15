@@ -140,8 +140,12 @@ function compileFeature(name) {
             .map((e) => e.match?.out?.code)
             .filter((c) => null != c);
         for (const code of ['point_op_allow', 'point_no_points', 'point_action_invalid',
-            'point_action_required']) {
+            'point_action_required', 'point_no_match']) {
             node_assert_1.default.ok(codes.includes(code), `makePoint: the ${code} branch is not asserted`);
+        }
+        const nomatch = set.filter((e) => 'point_no_match' === e.match?.out?.code);
+        for (const acting of [false, true]) {
+            node_assert_1.default.ok(nomatch.some((e) => acting === (null != e.ctx.reqmatch?.$action)), `makePoint: point_no_match ${acting ? 'with' : 'without'} an action is not asserted`);
         }
     });
     (0, node_test_1.test)('every fixture is registered in the index', () => {
@@ -600,6 +604,15 @@ function stringsIn(node) {
         node_assert_1.default.deepEqual(pins.filter(([, holds]) => !holds()).map(([what]) => what), []);
     });
 });
+// The lines of one job of the scaffold's ci.yml, comments left out.
+function ciJob(job) {
+    const lines = Fs.readFileSync(CI, 'utf8').split(/\r?\n/)
+        .filter((line) => !line.trim().startsWith('#'));
+    const start = lines.indexOf(`  ${job}:`);
+    node_assert_1.default.notEqual(start, -1, 'ci.yml has no job ' + job);
+    const end = lines.findIndex((line, i) => start < i && /^ {2}[\w-]+:$/.test(line));
+    return lines.slice(start, -1 === end ? lines.length : end);
+}
 (0, node_test_1.describe)('generated-SDK CI covers every target', () => {
     // TARGETS is the list the CLI takes a positional target from. A target with
     // no CI job is generated into consumer repos and never compiled there.
@@ -641,6 +654,63 @@ function stringsIn(node) {
                 .map((install) => `${job}: ${install}`);
         });
         node_assert_1.default.deepEqual(missing, []);
+    });
+    // Their go.mod requires the SDK at its release version, which a go.work
+    // replaces with the checkout's go/; `go mod tidy` reads no workspace.
+    (0, node_test_1.test)('go-cli and go-mcp build against the go/ of the same commit', () => {
+        for (const job of ['go-cli', 'go-mcp']) {
+            const steps = ciJob(job);
+            const work = steps.findIndex((line) => /^\s*make go\.work$/.test(line));
+            const build = steps.findIndex((line) => /^\s*go build \.\/\.\.\.$/.test(line));
+            node_assert_1.default.ok(-1 < work && work < build, job + ': make go.work before go build');
+            node_assert_1.default.ok(!steps.some((line) => /go mod tidy/.test(line)), job + ': no go mod tidy');
+            node_assert_1.default.ok(!steps.some((line) => /GOSUMDB/.test(line)), job + ': no GOSUMDB');
+        }
+    });
+    (0, node_test_1.test)('the java job keeps the Maven repository between runs', () => {
+        const steps = ciJob('java');
+        const setup = steps.findIndex((line) => /uses: actions\/setup-java@/.test(line));
+        const cache = steps.findIndex((line) => /^\s*cache: maven$/.test(line));
+        const suite = steps.findIndex((line) => line.includes('make -C java test'));
+        node_assert_1.default.ok(-1 < setup && setup < cache && cache < suite, 'java: setup-java with cache: maven');
+    });
+    // A hung job would otherwise hold its runner for GitHub's six-hour default,
+    // and every superseded push would run to the end.
+    (0, node_test_1.test)('every job has a timeout, and a pull request cancels its superseded run', () => {
+        const ci = Fs.readFileSync(CI, 'utf8');
+        const jobs = [...ci.split(/^jobs:$/m)[1].matchAll(/^ {2}([\w-]+):$/gm)].map((m) => m[1]);
+        node_assert_1.default.ok(create_sdkgen_1.TARGETS.every((t) => jobs.includes(t)));
+        const untimed = jobs.filter((job) => !ciJob(job).some((line) => /^ {4}timeout-minutes: 60$/.test(line)));
+        node_assert_1.default.deepEqual(untimed, []);
+        // A group shared by the pushes to main would cancel a run still waiting
+        // when the next push arrives, so only `pull_request` runs share one.
+        node_assert_1.default.ok(ci.includes([
+            'concurrency:',
+            "  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}",
+            "  cancel-in-progress: ${{ github.event_name == 'pull_request' }}",
+            '',
+        ].join('\n')), 'ci.yml: a concurrency group per pull request, and per run otherwise');
+    });
+    // setup-go keys its default cache on a go.sum at the repository root, which
+    // an SDK repository does not have.
+    (0, node_test_1.test)('the lean job caches elan and .lake, and every setup-go names its cache', () => {
+        const lean = ciJob('lean').join('\n');
+        for (const path of ['~/.elan', 'lean/.lake']) {
+            node_assert_1.default.match(lean, new RegExp('uses: actions/cache@[0-9a-f]{40} .*\\n.*\\n\\s+path: ' +
+                path.replace(/[.~/]/g, '\\$&') + '\\n\\s+key: \\S+'), 'lean: cache ' + path);
+        }
+        node_assert_1.default.match(lean, /restore-keys:/, 'lean: .lake falls back to the last build');
+        const goJobs = {
+            go: /^\s+cache: false$/,
+            'go-cli': /^\s+cache-dependency-path: go-cli\/go\.sum$/,
+            'go-mcp': /^\s+cache-dependency-path: go-mcp\/go\.sum$/,
+        };
+        for (const [job, setting] of Object.entries(goJobs)) {
+            const steps = ciJob(job);
+            const setup = steps.findIndex((line) => /uses: actions\/setup-go@/.test(line));
+            const run = steps.findIndex((line, i) => setup < i && /^\s+- /.test(line));
+            node_assert_1.default.ok(steps.slice(setup, run).some((line) => setting.test(line)), job + ': ' + setting);
+        }
     });
 });
 //# sourceMappingURL=corpus.test.js.map
