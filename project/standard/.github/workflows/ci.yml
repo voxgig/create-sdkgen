@@ -282,8 +282,11 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      # scala-cli, NOT sbt: the generated Makefile runs
-      # `scala-cli run . --main-class ...` and there is no build.sbt.
+      # scala-cli, NOT sbt: there is no build.sbt. The generated Makefile
+      # compiles the SDK's Java sources with javac, the rest once with
+      # `scala-cli compile . --server=false`, and runs each test main with
+      # java. So make test needs javac and java on the PATH as well as
+      # scala-cli, and the setup-java step above provides both: keep it.
       #
       # Pinned to a release tag, not @main: every generated SDK runs this
       # workflow, so a mutable default branch would let an upstream push change
