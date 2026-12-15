@@ -616,5 +616,31 @@ function stringsIn(node) {
         node_assert_1.default.match(ci, /COVERAGE TIERS/, 'continue-on-error jobs must be explained, or a permanently-red ' +
             'advisory job becomes an invisible blind spot');
     });
+    // A library a generated suite loads that its job leaves out either fails
+    // the suite or leaves its tests pending, which still reads as green.
+    (0, node_test_1.test)('each job installs the libraries its suite loads, before the suite', () => {
+        const libraries = {
+            lua: ['luarocks install busted', 'luarocks install luasocket',
+                'luarocks install luasec'],
+            py: ['pip install pytest'],
+            'py-data': ['pip install pytest pandas'],
+            c: ['libssl-dev'],
+        };
+        const lines = Fs.readFileSync(CI, 'utf8').split(/\r?\n/)
+            .filter((line) => !line.trim().startsWith('#'));
+        const missing = Object.entries(libraries).flatMap(([job, installs]) => {
+            const start = lines.indexOf(`  ${job}:`);
+            const end = lines.findIndex((line, i) => start < i && /^ {2}[\w-]+:$/.test(line));
+            const steps = lines.slice(start, -1 === end ? lines.length : end);
+            const suite = steps.findIndex((line) => line.includes(`make -C ${job} test`));
+            return installs
+                .filter((install) => {
+                const at = steps.findIndex((line) => line.includes(install));
+                return -1 === start || -1 === suite || -1 === at || suite < at;
+            })
+                .map((install) => `${job}: ${install}`);
+        });
+        node_assert_1.default.deepEqual(missing, []);
+    });
 });
 //# sourceMappingURL=corpus.test.js.map
