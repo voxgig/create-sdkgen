@@ -156,7 +156,7 @@ compile and execute every code block in the generated README/REFERENCE in
 offline test mode (see "The guarantee" below):
 
 ```
-cd ../ts  && npm install && npm run build && npm test
+cd ../ts  && npm install && npm test
 cd ../py  && python3 -m pytest test/
 cd ../go  && go test ./...
 cd ../php && composer install && vendor/bin/phpunit test/

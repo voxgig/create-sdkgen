@@ -124,11 +124,9 @@ jobs:
           node-version: '24'
       - if: hashFiles('ts/package.json') != ''
         run: cd ts && npm install --no-audit --no-fund
-      # npm test runs the compiled dist-test/ suite, which is gitignored —
-      # without a build first, node --test matches zero files and exits 0,
-      # leaving CI green while testing nothing.
-      - if: hashFiles('ts/package.json') != ''
-        run: cd ts && npm run build
+      # npm test builds first: its pre script empties dist/ and dist-test/
+      # and compiles both, and a failed build fails the step before any test
+      # runs. A build step here as well would compile the SDK twice.
       - if: hashFiles('ts/package.json') != ''
         run: cd ts && npm test
 

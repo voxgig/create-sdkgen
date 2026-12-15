@@ -900,4 +900,13 @@ describe('generated-SDK CI covers every target', () => {
       /\bgo test\b/.test(line) && !/\bgo test -count=1\b/.test(line)))
     assert.deepEqual({ cached, stale }, { cached: ['go-cli', 'go-mcp'], stale: [] })
   })
+
+  // The generated ts package builds in its pretest script, from an empty
+  // dist-test/, so a build step before npm test compiles the SDK twice.
+  test('the ts job leaves the build to npm test', () => {
+    const runs = ciSteps(ciJob('ts')).flatMap((step) => step
+      .filter((line) => /^ {8}run: /.test(line))
+      .map((line) => line.replace(/^ {8}run: /, '')))
+    assert.deepEqual(runs, ['cd ts && npm install --no-audit --no-fund', 'cd ts && npm test'])
+  })
 })
