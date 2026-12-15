@@ -670,5 +670,15 @@ function ciJob(job) {
         const suite = steps.findIndex((line) => line.includes('make -C java test'));
         node_assert_1.default.ok(-1 < setup && setup < cache && cache < suite, 'java: setup-java with cache: maven');
     });
+    // A hung job would otherwise hold its runner for GitHub's six-hour default,
+    // and every superseded push would run to the end.
+    (0, node_test_1.test)('every job has a timeout, and a pull request cancels its superseded run', () => {
+        const ci = Fs.readFileSync(CI, 'utf8');
+        const jobs = [...ci.split(/^jobs:$/m)[1].matchAll(/^ {2}([\w-]+):$/gm)].map((m) => m[1]);
+        node_assert_1.default.ok(create_sdkgen_1.TARGETS.every((t) => jobs.includes(t)));
+        const untimed = jobs.filter((job) => !ciJob(job).some((line) => /^ {4}timeout-minutes: 60$/.test(line)));
+        node_assert_1.default.deepEqual(untimed, []);
+        node_assert_1.default.match(ci, /^concurrency:\n {2}group: ci-\$\{\{ github\.ref \}\}\n {2}cancel-in-progress: \$\{\{ github\.event_name == 'pull_request' \}\}$/m);
+    });
 });
 //# sourceMappingURL=corpus.test.js.map
