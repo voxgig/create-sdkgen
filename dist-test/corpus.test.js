@@ -140,8 +140,12 @@ function compileFeature(name) {
             .map((e) => e.match?.out?.code)
             .filter((c) => null != c);
         for (const code of ['point_op_allow', 'point_no_points', 'point_action_invalid',
-            'point_action_required']) {
+            'point_action_required', 'point_no_match']) {
             node_assert_1.default.ok(codes.includes(code), `makePoint: the ${code} branch is not asserted`);
+        }
+        const nomatch = set.filter((e) => 'point_no_match' === e.match?.out?.code);
+        for (const acting of [false, true]) {
+            node_assert_1.default.ok(nomatch.some((e) => acting === (null != e.ctx.reqmatch?.$action)), `makePoint: point_no_match ${acting ? 'with' : 'without'} an action is not asserted`);
         }
     });
     (0, node_test_1.test)('every fixture is registered in the index', () => {

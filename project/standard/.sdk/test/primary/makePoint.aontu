@@ -348,4 +348,45 @@ basic: set: [
       select: { exist: ['course_id'] } }
   }
 
+  # A call that can fill no route is refused rather than sent to one: with
+  # no action, when no route without an action has its path parameters
+  # given; with an action, when no route of that action has its required
+  # fields given.
+  {
+    name: 'a call that can fill no route is refused'
+    ctx: {
+      opname: 'list'
+      entity: { name: 'payment' }
+      options: { allow: { op: 'list' } }
+      match: {}
+      config: { entity: { payment: { op: { list: { points: [
+        { method: 'GET', parts: ['course', '{course_id}', 'pay'],
+          args: { params: [ { name: 'course_id', orig: 'courseId' } ] },
+          select: { exist: ['course_id'] } }
+        { method: 'GET', parts: ['user', '{user_id}', 'pay'],
+          args: { params: [ { name: 'user_id', orig: 'userId' } ] },
+          select: { exist: ['user_id'] } }
+      ] } } } } }
+    }
+    match: { out: { code: 'point_no_match' } }
+  }
+
+  {
+    name: 'an action whose endpoint needs a field the call does not give is refused'
+    ctx: {
+      opname: 'list'
+      entity: { name: 'planet' }
+      options: { allow: { op: 'list' } }
+      match: {}
+      reqmatch: { '$action': 'start' }
+      config: { entity: { planet: { op: { list: { points: [
+        { method: 'POST', parts: ['planet', '{id}', 'start'],
+          args: { params: [ { name: 'id' } ] },
+          select: { '$action': 'start', exist: ['id'] } }
+        { method: 'GET', parts: ['planet'], select: {} }
+      ] } } } } }
+    }
+    match: { out: { code: 'point_no_match' } }
+  }
+
 ]

@@ -154,9 +154,14 @@ describe('shared test corpus', () => {
       .map((e: any) => e.match?.out?.code)
       .filter((c: any) => null != c)
     for (const code of ['point_op_allow', 'point_no_points', 'point_action_invalid',
-      'point_action_required']) {
+      'point_action_required', 'point_no_match']) {
       assert.ok(codes.includes(code),
         `makePoint: the ${code} branch is not asserted`)
+    }
+    const nomatch = set.filter((e: any) => 'point_no_match' === e.match?.out?.code)
+    for (const acting of [false, true]) {
+      assert.ok(nomatch.some((e: any) => acting === (null != e.ctx.reqmatch?.$action)),
+        `makePoint: point_no_match ${acting ? 'with' : 'without'} an action is not asserted`)
     }
   })
 
