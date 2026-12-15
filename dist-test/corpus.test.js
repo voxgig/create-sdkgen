@@ -600,6 +600,15 @@ function stringsIn(node) {
         node_assert_1.default.deepEqual(pins.filter(([, holds]) => !holds()).map(([what]) => what), []);
     });
 });
+// The lines of one job of the scaffold's ci.yml, comments left out.
+function ciJob(job) {
+    const lines = Fs.readFileSync(CI, 'utf8').split(/\r?\n/)
+        .filter((line) => !line.trim().startsWith('#'));
+    const start = lines.indexOf(`  ${job}:`);
+    node_assert_1.default.notEqual(start, -1, 'ci.yml has no job ' + job);
+    const end = lines.findIndex((line, i) => start < i && /^ {2}[\w-]+:$/.test(line));
+    return lines.slice(start, -1 === end ? lines.length : end);
+}
 (0, node_test_1.describe)('generated-SDK CI covers every target', () => {
     // TARGETS is the list the CLI takes a positional target from. A target with
     // no CI job is generated into consumer repos and never compiled there.
@@ -641,6 +650,18 @@ function stringsIn(node) {
                 .map((install) => `${job}: ${install}`);
         });
         node_assert_1.default.deepEqual(missing, []);
+    });
+    // Their go.mod requires the SDK at its release version, which a go.work
+    // replaces with the checkout's go/; `go mod tidy` reads no workspace.
+    (0, node_test_1.test)('go-cli and go-mcp build against the go/ of the same commit', () => {
+        for (const job of ['go-cli', 'go-mcp']) {
+            const steps = ciJob(job);
+            const work = steps.findIndex((line) => /^\s*make go\.work$/.test(line));
+            const build = steps.findIndex((line) => /^\s*go build \.\/\.\.\.$/.test(line));
+            node_assert_1.default.ok(-1 < work && work < build, job + ': make go.work before go build');
+            node_assert_1.default.ok(!steps.some((line) => /go mod tidy/.test(line)), job + ': no go mod tidy');
+            node_assert_1.default.ok(!steps.some((line) => /GOSUMDB/.test(line)), job + ': no GOSUMDB');
+        }
     });
 });
 //# sourceMappingURL=corpus.test.js.map

@@ -53,15 +53,13 @@ jobs:
       - if: hashFiles('go/go.mod') != ''
         run: make -C go test
 
+  # go-cli and go-mcp require the Go SDK at its release version. `make go.work`
+  # writes the workspace that builds them against this commit's go/ instead,
+  # as a local build does. `go mod tidy` reads no workspace and would fetch the
+  # released SDK, which does not exist before the first go/ tag; the generated
+  # go.sum is complete without it.
   go-cli:
     runs-on: ubuntu-latest
-    # aql/eng/go is served via proxy.golang.org but its source repo
-    # (aql-lang/aql) is currently private, so sum.golang.org can't
-    # checksum-verify it. GOSUMDB=off lets `go mod tidy` use the
-    # committed go.sum without re-checking the public sum DB. Once
-    # aql-lang/aql goes public this env can be removed.
-    env:
-      GOSUMDB: 'off'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - if: hashFiles('go-cli/go.mod') != ''
@@ -71,7 +69,7 @@ jobs:
       - if: hashFiles('go-cli/go.mod') != ''
         run: |
           cd go-cli
-          go mod tidy
+          make go.work
           go vet ./...
           go build ./...
           go test ./...
@@ -87,7 +85,7 @@ jobs:
       - if: hashFiles('go-mcp/go.mod') != ''
         run: |
           cd go-mcp
-          go mod tidy
+          make go.work
           go vet ./...
           go build ./...
           go test ./...

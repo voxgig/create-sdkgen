@@ -726,6 +726,17 @@ describe('the body codec sections', () => {
 })
 
 
+// The lines of one job of the scaffold's ci.yml, comments left out.
+function ciJob(job: string): string[] {
+  const lines = Fs.readFileSync(CI, 'utf8').split(/\r?\n/)
+    .filter((line) => !line.trim().startsWith('#'))
+  const start = lines.indexOf(`  ${job}:`)
+  assert.notEqual(start, -1, 'ci.yml has no job ' + job)
+  const end = lines.findIndex((line, i) => start < i && /^ {2}[\w-]+:$/.test(line))
+  return lines.slice(start, -1 === end ? lines.length : end)
+}
+
+
 describe('generated-SDK CI covers every target', () => {
 
   // TARGETS is the list the CLI takes a positional target from. A target with
@@ -774,5 +785,18 @@ describe('generated-SDK CI covers every target', () => {
         .map((install) => `${job}: ${install}`)
     })
     assert.deepEqual(missing, [])
+  })
+
+  // Their go.mod requires the SDK at its release version, which a go.work
+  // replaces with the checkout's go/; `go mod tidy` reads no workspace.
+  test('go-cli and go-mcp build against the go/ of the same commit', () => {
+    for (const job of ['go-cli', 'go-mcp']) {
+      const steps = ciJob(job)
+      const work = steps.findIndex((line) => /^\s*make go\.work$/.test(line))
+      const build = steps.findIndex((line) => /^\s*go build \.\/\.\.\.$/.test(line))
+      assert.ok(-1 < work && work < build, job + ': make go.work before go build')
+      assert.ok(!steps.some((line) => /go mod tidy/.test(line)), job + ': no go mod tidy')
+      assert.ok(!steps.some((line) => /GOSUMDB/.test(line)), job + ': no GOSUMDB')
+    }
   })
 })
