@@ -742,6 +742,35 @@ function ciJob(job: string): string[] {
 }
 
 
+function ciSteps(job: string[]): string[][] {
+  const steps: string[][] = []
+  for (const line of job) {
+    if (/^ {6}- /.test(line)) {
+      steps.push([line])
+    }
+    else if (0 < steps.length && /^ {8}/.test(line)) {
+      steps[steps.length - 1].push(line)
+    }
+  }
+  return steps
+}
+
+
+// A `with:` input of a step: an inline value, or the lines of a `|` block.
+function ciInput(step: string[], input: string): string[] {
+  const at = step.findIndex((line) => line.startsWith(' '.repeat(10) + input + ':'))
+  if (-1 === at) {
+    return []
+  }
+  const inline = step[at].slice(step[at].indexOf(':') + 1).trim()
+  if ('|' !== inline) {
+    return [inline]
+  }
+  const end = step.findIndex((line, i) => at < i && !line.startsWith(' '.repeat(12)))
+  return step.slice(at + 1, -1 === end ? step.length : end).map((line) => line.trim())
+}
+
+
 describe('generated-SDK CI covers every target', () => {
 
   // TARGETS is the list the CLI takes a positional target from. A target with
@@ -832,14 +861,12 @@ describe('generated-SDK CI covers every target', () => {
     ].join('\n')), 'ci.yml: a concurrency group per pull request, and per run otherwise')
   })
 
-  // setup-go keys its default cache on a go.sum at the repository root, which
+  // setup-go keys its default cache on a go.mod at the repository root, which
   // an SDK repository does not have.
   test('the lean job caches elan and .lake, and every setup-go names its cache', () => {
     const lean = ciJob('lean').join('\n')
-    for (const path of ['~/.elan', 'lean/.lake']) {
-      assert.match(lean, new RegExp('uses: actions/cache@[0-9a-f]{40} .*\\n.*\\n\\s+path: ' +
-        path.replace(/[.~/]/g, '\\$&') + '\\n\\s+key: \\S+'), 'lean: cache ' + path)
-    }
+    assert.match(lean, /uses: actions\/cache@[0-9a-f]{40} .*\n.*\n\s+path: ~\/\.elan\n\s+key: \S+/,
+      'lean: cache ~/.elan')
     assert.match(lean, /restore-keys:/, 'lean: .lake falls back to the last build')
     const goJobs: Record<string, RegExp> = {
       go: /^\s+cache: false$/,
@@ -852,5 +879,25 @@ describe('generated-SDK CI covers every target', () => {
       const run = steps.findIndex((line, i) => setup < i && /^\s+- /.test(line))
       assert.ok(steps.slice(setup, run).some((line) => setting.test(line)), job + ': ' + setting)
     }
+  })
+
+  // Lake does not relink an executable when an object its response file names
+  // changes, and the secrets stubs reach the link that way.
+  test('the lean job caches compiled modules and no linked executable', () => {
+    const paths = ciSteps(ciJob('lean'))
+      .filter((step) => step.some((line) => /uses: actions\/cache@/.test(line)))
+      .flatMap((step) => ciInput(step, 'path'))
+      .filter((path) => path.startsWith('lean/'))
+    assert.deepEqual(paths, ['lean/.lake/build/lib', 'lean/.lake/build/ir'])
+  })
+
+  // setup-go's cache restores GOCACHE, where go test keeps its results.
+  test('no go test in a job with a setup-go cache reports a cached result', () => {
+    const cached = ['go', 'go-cli', 'go-mcp'].filter((job) => ciSteps(ciJob(job)).some((step) =>
+      step.some((line) => /uses: actions\/setup-go@/.test(line)) &&
+      'false' !== ciInput(step, 'cache')[0]))
+    const stale = cached.filter((job) => ciJob(job).some((line) =>
+      /\bgo test\b/.test(line) && !/\bgo test -count=1\b/.test(line)))
+    assert.deepEqual({ cached, stale }, { cached: ['go-cli', 'go-mcp'], stale: [] })
   })
 })

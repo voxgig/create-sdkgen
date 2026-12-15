@@ -63,7 +63,7 @@ jobs:
         uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7
         with:
           go-version: '1.24'
-          # setup-go keys its cache on a go.sum at the repository root, and the
+          # setup-go keys its cache on a go.mod at the repository root, and the
           # SDK module has no dependencies to cache.
           cache: false
       - if: hashFiles('go/go.mod') != ''
@@ -84,13 +84,15 @@ jobs:
         with:
           go-version: '1.24'
           cache-dependency-path: go-cli/go.sum
+      # setup-go's cache restores GOCACHE, where go test keeps its results:
+      # -count=1 runs every test rather than report a cached pass.
       - if: hashFiles('go-cli/go.mod') != ''
         run: |
           cd go-cli
           make go.work
           go vet ./...
           go build ./...
-          go test ./...
+          go test -count=1 ./...
 
   go-mcp:
     runs-on: ubuntu-latest
@@ -102,13 +104,14 @@ jobs:
         with:
           go-version: '1.25'
           cache-dependency-path: go-mcp/go.sum
+      # -count=1, as in go-cli: GOCACHE comes from setup-go's cache.
       - if: hashFiles('go-mcp/go.mod') != ''
         run: |
           cd go-mcp
           make go.work
           go vet ./...
           go build ./...
-          go test ./...
+          go test -count=1 ./...
 
   ts:
     runs-on: ubuntu-latest
@@ -484,13 +487,17 @@ jobs:
         with:
           path: ~/.elan
           key: elan-${{ runner.os }}-${{ hashFiles('lean/lean-toolchain') }}
-      # The build. Lake checks each module's trace by content hash, so a
-      # restored .lake rebuilds only what changed; the restore key falls back
-      # to the last build under the same toolchain.
+      # The compiled modules. Lake checks each module's trace by content hash,
+      # so a restored build rebuilds only what changed; the restore key falls
+      # back to the last build under the same toolchain. build/bin is left out:
+      # Lake does not relink an executable when an object that link.rsp names
+      # changes, so a cached one would keep the old secrets stubs.
       - if: hashFiles('lean/Makefile') != ''
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: lean/.lake
+          path: |
+            lean/.lake/build/lib
+            lean/.lake/build/ir
           key: lake-${{ runner.os }}-${{ hashFiles('lean/lean-toolchain') }}-${{ hashFiles('lean/lakefile.toml', 'lean/lake-manifest.json', 'lean/**/*.lean') }}
           restore-keys: |
             lake-${{ runner.os }}-${{ hashFiles('lean/lean-toolchain') }}-
