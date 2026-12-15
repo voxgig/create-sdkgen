@@ -1,0 +1,242 @@
+"use strict";
+/* Copyright (c) 2026 Richard Rodger, MIT License */
+var __createBinding = (this && this.__createBinding) || (Object.create ? (function(o, m, k, k2) {
+    if (k2 === undefined) k2 = k;
+    var desc = Object.getOwnPropertyDescriptor(m, k);
+    if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) {
+      desc = { enumerable: true, get: function() { return m[k]; } };
+    }
+    Object.defineProperty(o, k2, desc);
+}) : (function(o, m, k, k2) {
+    if (k2 === undefined) k2 = k;
+    o[k2] = m[k];
+}));
+var __setModuleDefault = (this && this.__setModuleDefault) || (Object.create ? (function(o, v) {
+    Object.defineProperty(o, "default", { enumerable: true, value: v });
+}) : function(o, v) {
+    o["default"] = v;
+});
+var __importStar = (this && this.__importStar) || (function () {
+    var ownKeys = function(o) {
+        ownKeys = Object.getOwnPropertyNames || function (o) {
+            var ar = [];
+            for (var k in o) if (Object.prototype.hasOwnProperty.call(o, k)) ar[ar.length] = k;
+            return ar;
+        };
+        return ownKeys(o);
+    };
+    return function (mod) {
+        if (mod && mod.__esModule) return mod;
+        var result = {};
+        if (mod != null) for (var k = ownKeys(mod), i = 0; i < k.length; i++) if (k[i] !== "default") __createBinding(result, mod, k[i]);
+        __setModuleDefault(result, mod);
+        return result;
+    };
+})();
+var __importDefault = (this && this.__importDefault) || function (mod) {
+    return (mod && mod.__esModule) ? mod : { "default": mod };
+};
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.defProblem = defProblem;
+exports.finish = finish;
+exports.floorOf = floorOf;
+exports.prerequisites = prerequisites;
+exports.steps = steps;
+const Fs = __importStar(require("node:fs"));
+const Os = __importStar(require("node:os"));
+const node_path_1 = __importDefault(require("node:path"));
+const SDK = '.sdk';
+// Build output and dependencies: a step that rolls back leaves them alone.
+const UNSTAGED = ['node_modules', 'dist', 'dist-test'];
+function floorOf(range) {
+    const found = /^\s*>=\s*(\d+)/.exec(range ?? '');
+    return null == found ? undefined : Number(found[1]);
+}
+// The Node major the toolchain declares, read from this package's own
+// copy of aontu, which the scaffold's .sdk installs too.
+function toolchainFloor() {
+    try {
+        return floorOf(require('aontu/package.json').engines?.node);
+    }
+    catch (err) {
+        return undefined;
+    }
+}
+// As far as it can be told without apidef: JSON that parses, or text that
+// names its version at the top level, as apidef requires.
+function defProblem(def, fs = Fs) {
+    let text;
+    try {
+        if (!fs.statSync(def).isFile()) {
+            return `The OpenAPI definition ${def} is not a file.`;
+        }
+        text = String(fs.readFileSync(def, 'utf8'));
+    }
+    catch (err) {
+        return `The OpenAPI definition ${def} cannot be read: ${err.message}`;
+    }
+    if ('' === text.trim()) {
+        return `The OpenAPI definition ${def} is empty.`;
+    }
+    const unnamed = `The OpenAPI definition ${def} names no openapi or swagger version.`;
+    if (/\.json$/i.test(def) || text.trimStart().startsWith('{')) {
+        let parsed;
+        try {
+            parsed = JSON.parse(text);
+        }
+        catch (err) {
+            return `The OpenAPI definition ${def} is not valid JSON: ${err.message}`;
+        }
+        return null == parsed?.openapi && null == parsed?.swagger ? unnamed : undefined;
+    }
+    return /^["']?(openapi|swagger)["']?\s*:/m.test(text) ? undefined : unnamed;
+}
+function writable(path, fs = Fs) {
+    let at = node_path_1.default.resolve(path);
+    while (!fs.existsSync(at) && node_path_1.default.dirname(at) !== at) {
+        at = node_path_1.default.dirname(at);
+    }
+    try {
+        if (!fs.statSync(at).isDirectory()) {
+            return `The output folder ${path} cannot be made: ${at} is not a folder.`;
+        }
+        fs.accessSync(at, Fs.constants.W_OK);
+        return undefined;
+    }
+    catch (err) {
+        return `The output folder ${path} cannot be written: ${err.message}`;
+    }
+}
+// Every check runs before the scaffold writes a file, so a run that cannot
+// finish leaves nothing behind.
+function prerequisites(need, fs = Fs) {
+    const found = [];
+    const add = (problem) => null == problem || found.push(problem);
+    add(writable(need.folder, fs));
+    if (null != need.def && '' !== need.def) {
+        add(defProblem(need.def, fs));
+    }
+    const adds = [
+        (need.target ?? []).length ? '--target' : '',
+        (need.feature ?? []).length ? '--feature' : '',
+    ].filter(Boolean);
+    if (need.dryrun || (!need.install && 0 === adds.length)) {
+        return found;
+    }
+    const node = need.node ?? process.versions.node;
+    const floor = need.floor ?? toolchainFloor();
+    if (null != floor && Number(node.split('.')[0]) < floor) {
+        found.push(`The project toolchain needs Node ${floor} or later; this is Node ${node}.`);
+    }
+    if (null != need.npm && !need.npm()) {
+        found.push('npm cannot be run, and the project toolchain is installed with it.');
+    }
+    const modules = node_path_1.default.join(need.folder, SDK, 'node_modules');
+    if (!need.install && 0 < adds.length && !fs.existsSync(modules)) {
+        found.push(`${adds.join(' / ')} needs the project toolchain, but ${modules} does not exist ` +
+            '(--no-install was given). Re-run without --no-install, or run ' +
+            '`npm install` in ' + node_path_1.default.join(need.folder, SDK) + ' first.');
+    }
+    return found;
+}
+function steps(install, target, feature) {
+    return [
+        ...(install ? [{ label: 'npm install', args: ['install'], staged: false }] : []),
+        ...target.map((name) => ({ label: 'target ' + name, args: ['run', 'add-target', name], staged: true })),
+        ...feature.map((name) => ({ label: 'feature ' + name, args: ['run', 'add-feature', name], staged: true })),
+    ];
+}
+function files(root, rel = '') {
+    const dir = node_path_1.default.join(root, rel);
+    if (!Fs.existsSync(dir)) {
+        return [];
+    }
+    return Fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+        const sub = '' === rel ? entry.name : rel + '/' + entry.name;
+        if ('' === rel && UNSTAGED.includes(entry.name)) {
+            return [];
+        }
+        return entry.isDirectory() ? files(root, sub) : [sub];
+    });
+}
+// A copy of .sdk, less its dependencies and build output, put back exactly
+// when the step after it fails.
+function stage(sdk) {
+    const copy = Fs.mkdtempSync(node_path_1.default.join(Os.tmpdir(), 'create-sdkgen-stage-'));
+    const before = files(sdk);
+    for (const rel of before) {
+        Fs.mkdirSync(node_path_1.default.dirname(node_path_1.default.join(copy, rel)), { recursive: true });
+        Fs.copyFileSync(node_path_1.default.join(sdk, rel), node_path_1.default.join(copy, rel));
+    }
+    return {
+        restore() {
+            const kept = new Set(before);
+            for (const rel of files(sdk).filter((rel) => !kept.has(rel))) {
+                Fs.rmSync(node_path_1.default.join(sdk, rel), { force: true });
+                let dir = node_path_1.default.dirname(rel);
+                while ('.' !== dir && 0 === Fs.readdirSync(node_path_1.default.join(sdk, dir)).length) {
+                    Fs.rmdirSync(node_path_1.default.join(sdk, dir));
+                    dir = node_path_1.default.dirname(dir);
+                }
+            }
+            for (const rel of before) {
+                Fs.mkdirSync(node_path_1.default.dirname(node_path_1.default.join(sdk, rel)), { recursive: true });
+                Fs.copyFileSync(node_path_1.default.join(copy, rel), node_path_1.default.join(sdk, rel));
+            }
+        },
+        drop() {
+            Fs.rmSync(copy, { recursive: true, force: true });
+        },
+    };
+}
+function finishCommand(sdk, left) {
+    const target = left.filter((step) => 'add-target' === step.args[1]).map((step) => step.args[2]);
+    const feature = left.filter((step) => 'add-feature' === step.args[1]).map((step) => step.args[2]);
+    return ['cd ' + JSON.stringify(sdk),
+        ...(left.some((step) => 'install' === step.args[0]) ? ['npm install'] : []),
+        ...(0 < target.length ? ['npm run add-target ' + target.join(',')] : []),
+        ...(0 < feature.length ? ['npm run add-feature ' + feature.join(',')] : []),
+    ].join(' && ');
+}
+function report(err, folder, fresh, done, failed, left) {
+    const sdk = node_path_1.default.join(folder, SDK);
+    const lines = [
+        String(err?.message ?? err),
+        'The scaffold of ' + folder + ' stopped at ' + failed.label + '.',
+        '  Done: ' + ['the scaffold files', ...done].join(', ') + '.',
+        '  Not done: ' + left.map((step) => step.label).join(', ') + '.',
+        ...(failed.staged ?
+            ['  ' + failed.label + ' was rolled back, so nothing of it is registered.'] : []),
+        'To finish, run the same command again, or:',
+        '  ' + finishCommand(sdk, left),
+        fresh ?
+            'To undo, remove the folder this run created: rm -rf ' + JSON.stringify(folder) :
+            'To undo, restore the project from version control, as in: git -C ' +
+                JSON.stringify(folder) + ' restore . && git -C ' + JSON.stringify(folder) + ' status',
+    ];
+    const out = new Error(lines.join('\n'));
+    out.cause = err;
+    return out;
+}
+// Runs the steps after the scaffold files are written, one at a time. A step
+// that fails stops the rest and is reported with what remains.
+async function finish(folder, fresh, todo, npm) {
+    const sdk = node_path_1.default.join(folder, SDK);
+    const done = [];
+    for (let i = 0; i < todo.length; i++) {
+        const step = todo[i];
+        const staged = step.staged ? stage(sdk) : null;
+        try {
+            await npm(step.args, sdk);
+        }
+        catch (err) {
+            staged?.restore();
+            throw report(err, folder, fresh, done, step, todo.slice(i));
+        }
+        finally {
+            staged?.drop();
+        }
+        done.push(step.label);
+    }
+}
+//# sourceMappingURL=finish.js.map

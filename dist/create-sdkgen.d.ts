@@ -3,9 +3,12 @@ import { TARGETS, forwardingError } from './args';
 import { NAME_REQUIRED, NAME_USAGE, askName, interactive, nameProblem, terminalAsk } from './prompt';
 import { DEFAULT_ORIGIN, askIdentity, declared, defaultRepo } from './identity';
 import type { Identity, Publisher } from './identity';
+import { defProblem, floorOf, prerequisites } from './finish';
+import type { NpmRun } from './finish';
 type FullCreateSdkGenOptions = {
     fs?: any;
     debug?: boolean | string;
+    npm?: NpmRun;
     pino?: ReturnType<typeof Pino>;
 };
 type CreateSdkGenOptions = Partial<FullCreateSdkGenOptions>;
@@ -44,5 +47,5 @@ type NpmLaunch = {
 };
 declare function npmLaunch(args: string[], host?: Host): NpmLaunch;
 declare function npmEnv(host?: Host): Record<string, string | undefined>;
-export type { CreateSdkGenOptions, Identity, Publisher, Host, NpmLaunch, };
-export { CreateSdkGen, DEFAULT_ORIGIN, askIdentity, declared, defaultRepo, NAME_REQUIRED, NAME_USAGE, TARGETS, askName, forwardingError, interactive, nameProblem, npmEnv, npmLaunch, terminalAsk, };
+export type { CreateSdkGenOptions, NpmRun, Identity, Publisher, Host, NpmLaunch, };
+export { CreateSdkGen, DEFAULT_ORIGIN, askIdentity, declared, defProblem, defaultRepo, floorOf, NAME_REQUIRED, NAME_USAGE, TARGETS, askName, forwardingError, interactive, nameProblem, npmEnv, npmLaunch, prerequisites, terminalAsk, };

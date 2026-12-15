@@ -86,6 +86,22 @@ an option gives that the project does not declare yet, and refuses an option
 that disagrees with `project.aontu`, before writing anything. Change a declared
 value in `project.aontu` itself.
 
+## When a scaffold stops part way
+
+Before it writes anything, the scaffold checks what the later steps need: that
+the output folder can be written, that `-d` names a readable OpenAPI or Swagger
+definition, and, when it installs or adds targets, that Node meets the
+toolchain's floor and npm runs. A failed check names the problem and writes
+nothing.
+
+After the scaffold files, the install and each `-t` and `-f` add run one at a
+time. When an add fails, the scaffold puts `.sdk/` back as it was before that
+add, so nothing of it is left half registered, and then prints what was done,
+what was not, the commands that finish the job, and how to undo the run: remove
+the folder when the run created it, or restore it from version control when it
+already held a project. Running the same command again finishes the job, since
+a re-scaffold keeps what the first run wrote.
+
 ## After the scaffold
 
 The loop from here is:
