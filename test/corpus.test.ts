@@ -819,4 +819,26 @@ describe('generated-SDK CI covers every target', () => {
     assert.deepEqual(untimed, [])
     assert.match(ci, /^concurrency:\n {2}group: ci-\$\{\{ github\.ref \}\}\n {2}cancel-in-progress: \$\{\{ github\.event_name == 'pull_request' \}\}$/m)
   })
+
+  // setup-go keys its default cache on a go.sum at the repository root, which
+  // an SDK repository does not have.
+  test('the lean job caches elan and .lake, and every setup-go names its cache', () => {
+    const lean = ciJob('lean').join('\n')
+    for (const path of ['~/.elan', 'lean/.lake']) {
+      assert.match(lean, new RegExp('uses: actions/cache@[0-9a-f]{40} .*\\n.*\\n\\s+path: ' +
+        path.replace(/[.~/]/g, '\\$&') + '\\n\\s+key: \\S+'), 'lean: cache ' + path)
+    }
+    assert.match(lean, /restore-keys:/, 'lean: .lake falls back to the last build')
+    const goJobs: Record<string, RegExp> = {
+      go: /^\s+cache: false$/,
+      'go-cli': /^\s+cache-dependency-path: go-cli\/go\.sum$/,
+      'go-mcp': /^\s+cache-dependency-path: go-mcp\/go\.sum$/,
+    }
+    for (const [job, setting] of Object.entries(goJobs)) {
+      const steps = ciJob(job)
+      const setup = steps.findIndex((line) => /uses: actions\/setup-go@/.test(line))
+      const run = steps.findIndex((line, i) => setup < i && /^\s+- /.test(line))
+      assert.ok(steps.slice(setup, run).some((line) => setting.test(line)), job + ': ' + setting)
+    }
+  })
 })

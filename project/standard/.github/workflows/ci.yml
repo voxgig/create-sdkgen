@@ -61,6 +61,9 @@ jobs:
         uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7
         with:
           go-version: '1.24'
+          # setup-go keys its cache on a go.sum at the repository root, and the
+          # SDK module has no dependencies to cache.
+          cache: false
       - if: hashFiles('go/go.mod') != ''
         run: make -C go test
 
@@ -78,6 +81,7 @@ jobs:
         uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7
         with:
           go-version: '1.24'
+          cache-dependency-path: go-cli/go.sum
       - if: hashFiles('go-cli/go.mod') != ''
         run: |
           cd go-cli
@@ -95,6 +99,7 @@ jobs:
         uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7
         with:
           go-version: '1.25'
+          cache-dependency-path: go-mcp/go.sum
       - if: hashFiles('go-mcp/go.mod') != ''
         run: |
           cd go-mcp
@@ -471,17 +476,35 @@ jobs:
     continue-on-error: true
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      # elan from its release tarball. lake then installs the toolchain the
-      # generated lean/lean-toolchain names. The secrets feature's C stubs
-      # need the curl and ssl headers, as in the c job.
+      # elan and the toolchain lean/lean-toolchain names, kept between runs.
+      - if: hashFiles('lean/Makefile') != ''
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.elan
+          key: elan-${{ runner.os }}-${{ hashFiles('lean/lean-toolchain') }}
+      # The build. Lake checks each module's trace by content hash, so a
+      # restored .lake rebuilds only what changed; the restore key falls back
+      # to the last build under the same toolchain.
+      - if: hashFiles('lean/Makefile') != ''
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: lean/.lake
+          key: lake-${{ runner.os }}-${{ hashFiles('lean/lean-toolchain') }}-${{ hashFiles('lean/lakefile.toml', 'lean/lake-manifest.json', 'lean/**/*.lean') }}
+          restore-keys: |
+            lake-${{ runner.os }}-${{ hashFiles('lean/lean-toolchain') }}-
+      # elan from its release tarball, unless the cache restored it. lake then
+      # installs the toolchain lean/lean-toolchain names. The secrets feature's
+      # C stubs need the curl and ssl headers, as in the c job.
       - if: hashFiles('lean/Makefile') != ''
         run: |
           set -euo pipefail
-          version=v4.2.4
-          curl -fsSL --retry 5 --retry-all-errors -o /tmp/elan.tar.gz \
-            "https://github.com/leanprover/elan/releases/download/${version}/elan-x86_64-unknown-linux-gnu.tar.gz"
-          tar -xzf /tmp/elan.tar.gz -C /tmp
-          /tmp/elan-init -y --default-toolchain none
+          if [ ! -x "$HOME/.elan/bin/elan" ]; then
+            version=v4.2.4
+            curl -fsSL --retry 5 --retry-all-errors -o /tmp/elan.tar.gz \
+              "https://github.com/leanprover/elan/releases/download/${version}/elan-x86_64-unknown-linux-gnu.tar.gz"
+            tar -xzf /tmp/elan.tar.gz -C /tmp
+            /tmp/elan-init -y --default-toolchain none
+          fi
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
       - if: hashFiles('lean/Makefile') != ''
         run: sudo apt-get update && sudo apt-get install -y libcurl4-openssl-dev libssl-dev
