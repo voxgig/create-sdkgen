@@ -7,7 +7,10 @@ import Path from 'node:path'
 import { after, describe, test } from 'node:test'
 import { deepEqual, equal, match, ok, rejects } from 'node:assert'
 
-import { CreateSdkGen, advice, defProblem, floorOf, prerequisites } from '../dist/create-sdkgen'
+import {
+  CreateSdkGen, advice, defProblem, floorOf, installedItems, pinsOf, prerequisites, refreshNote,
+} from '../dist/create-sdkgen'
+import { fingerprint } from '../dist/scaffold-record'
 
 
 const TMP_ROOT = Fs.mkdtempSync(Path.join(Os.tmpdir(), 'csdk-finish-'))
@@ -58,8 +61,8 @@ function fakeNpm(fail: string[] = []) {
 }
 
 
-async function scaffold(w: any, npm: any, over: any = {}) {
-  await CreateSdkGen({ debug: 'warn', npm } as any).generate({
+async function scaffold(w: any, npm: any, over: any = {}, opts: any = {}) {
+  await CreateSdkGen({ debug: 'warn', npm, ...opts } as any).generate({
     root: 'CreateRoot', name: 'petstore', def: w.def, project: 'standard',
     folder: w.out, install: true, target: ['ts', 'php', 'go'], feature: ['test'], ...over,
   } as any)
@@ -245,5 +248,110 @@ describe('scaffold-recovery', () => {
     match(err.message, /stopped at target go\.$/m)
     match(err.message, /To undo, restore the project from version control/)
     ok(!err.message.includes('rm -rf'), err.message)
+  })
+})
+
+
+describe('scaffold-refresh', () => {
+
+  const SDKGEN = '@voxgig/sdkgen'
+  const DOCGEN = '@voxgig/docgen'
+  const PINNED = JSON.parse(Fs.readFileSync(Path.resolve(__dirname, '..', 'project', 'standard',
+    '.sdk', 'package.json'), 'utf8')).devDependencies[SDKGEN]
+
+  function recorder() {
+    const warnings: any[] = []
+    const log: any = {
+      level: 'warn',
+      child: () => log,
+      trace: () => null, debug: () => null, info: () => null,
+      error: () => null, fatal: () => null,
+      warn: (entry: any) => warnings.push(entry),
+    }
+    return { log, refresh: () => warnings.filter((w: any) => 'generate-refresh' === w.point) }
+  }
+
+  // The pin recorded as what the scaffold wrote, so the next scaffold replaces it.
+  function pinAsScaffolded(w: any, pin: string) {
+    const rel = '.sdk/package.json'
+    const path = Path.join(w.out, rel)
+    const older = Fs.readFileSync(path, 'utf8')
+      .replace(/"@voxgig\/sdkgen": "[^"]+"/, '"@voxgig/sdkgen": "' + pin + '"')
+    Fs.writeFileSync(path, older)
+    Fs.appendFileSync(Path.join(w.sdk, 'log', 'scaffold.jsonl'), JSON.stringify({
+      at: new Date().toISOString(), op: 'scaffold', version: '0.0.0',
+      files: { [rel]: fingerprint(older) },
+    }) + '\n')
+  }
+
+  test('a re-scaffold says how to refresh the items the project installed', async () => {
+    const w = work()
+    const first = recorder()
+    await scaffold(w, fakeNpm().npm, {}, { pino: first.log })
+    deepEqual(first.refresh(), [], 'a fresh scaffold has nothing to refresh')
+
+    pinAsScaffolded(w, '~4.0.0')
+    const again = recorder()
+    await scaffold(w, fakeNpm().npm, { target: [], feature: [] }, { pino: again.log })
+
+    equal(pinsOf(w.out)[SDKGEN], PINNED)
+    const notes = again.refresh().map((w: any) => w.note)
+    equal(notes.length, 1, JSON.stringify(notes))
+    match(notes[0], new RegExp('^The scaffold moved @voxgig/sdkgen from ~4\\.0\\.0 to ' +
+      PINNED.replace(/[.~]/g, '\\$&') + '\\. The targets and features this project installed '))
+    ok(notes[0].includes('\n  cd ' + JSON.stringify(w.sdk) +
+      ' && npx voxgig-sdkgen package update @voxgig/sdkgen --no-fetch && npm run generate\n'),
+      notes[0])
+  })
+
+  test('a project with nothing installed is told nothing', async () => {
+    const w = work()
+    await scaffold(w, fakeNpm().npm, { target: [], feature: [] })
+    const again = recorder()
+    await scaffold(w, fakeNpm().npm, { target: [], feature: [] }, { pino: again.log })
+    deepEqual(again.refresh(), [])
+  })
+
+  test('the note names what was installed, and the install when it was skipped', () => {
+    const folder = Path.join(TMP_ROOT, 'project')
+    const sdk = JSON.stringify(Path.join(folder, '.sdk'))
+    const pins = { [SDKGEN]: '~4.80.0', [DOCGEN]: '~0.31.0' }
+
+    equal(refreshNote(folder, { kinds: [], pins }, pins, true), undefined)
+
+    const editions = refreshNote(folder, { kinds: ['edition'], pins }, pins, false) as string
+    match(editions, /^The editions this project installed are still the copies/)
+    ok(editions.includes('cd ' + sdk + ' && npm install && ' +
+      'npx voxgig-sdkgen package update @voxgig/docgen --no-fetch && npm run generate'), editions)
+
+    const all = refreshNote(folder, { kinds: ['target', 'feature', 'edition'],
+      pins: { [SDKGEN]: '~4.78.0', [DOCGEN]: '~0.30.0' } }, pins, true) as string
+    match(all, /^The scaffold moved @voxgig\/sdkgen from ~4\.78\.0 to ~4\.80\.0 and @voxgig\/docgen from ~0\.30\.0 to ~0\.31\.0\. The targets, features and editions /)
+    ok(all.includes('package update @voxgig/sdkgen,@voxgig/docgen --no-fetch'), all)
+
+    const unmoved = refreshNote(folder, { kinds: ['target'], pins }, pins, true) as string
+    match(unmoved, /^The targets this project installed/)
+    match(unmoved, /`npx voxgig-sdkgen package list` names each one\.$/)
+  })
+
+  test('the items are read from each index, either extension', () => {
+    const w = work()
+    const index = (kind: string, ext: string, text: string) => {
+      Fs.mkdirSync(Path.join(w.sdk, 'model', kind), { recursive: true })
+      Fs.writeFileSync(Path.join(w.sdk, 'model', kind, kind + '-index' + ext), text)
+    }
+    deepEqual(installedItems(w.out), { kinds: [], pins: { [SDKGEN]: undefined, [DOCGEN]: undefined } })
+
+    index('target', '.aontu', '# SDK Targets.\n\n# @"./ts.aontu" in a comment is not one\n')
+    index('feature', '.aon', '# Features\n\n@"./test.aon"\n')
+    index('edition', '.aontu', '\n  @ "./summary.aontu"\n')
+    Fs.writeFileSync(Path.join(w.sdk, 'package.json'), JSON.stringify({
+      dependencies: { [DOCGEN]: '~0.31.0' }, devDependencies: { [SDKGEN]: '~4.80.0' },
+    }))
+    deepEqual(installedItems(w.out),
+      { kinds: ['feature', 'edition'], pins: { [SDKGEN]: '~4.80.0', [DOCGEN]: '~0.31.0' } })
+
+    Fs.writeFileSync(Path.join(w.sdk, 'package.json'), '{ not json')
+    deepEqual(pinsOf(w.out), { [SDKGEN]: undefined, [DOCGEN]: undefined })
   })
 })

@@ -218,6 +218,15 @@ left. Anything that cannot be migrated, such as an include pointing outside
 `.sdk/`, is logged as a `migrate-aontu` warning naming the file; fix those by
 hand. Commit first, and read the diff.
 
+A re-scaffold leaves the copies that the adds and docgen made under `.sdk/`
+as they are, even when it moves the pins they came from. So when an index
+named an item before the run, it ends with a `generate-refresh` warning
+giving the command that refreshes them:
+`npx voxgig-sdkgen package update @voxgig/sdkgen --no-fetch` (with
+`@voxgig/docgen` when there are editions, and `npm install` first after
+`--no-install`), then `npm run generate`. The rule is `refreshNote` in
+`src/finish.ts`.
+
 ### What the standard Root generates
 
 `.sdk/src/Root.ts` is one of the scaffold's own files, rewritten on

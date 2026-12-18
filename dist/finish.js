@@ -41,7 +41,10 @@ exports.advice = advice;
 exports.defProblem = defProblem;
 exports.finish = finish;
 exports.floorOf = floorOf;
+exports.installedItems = installedItems;
+exports.pinsOf = pinsOf;
 exports.prerequisites = prerequisites;
+exports.refreshNote = refreshNote;
 exports.steps = steps;
 const Fs = __importStar(require("node:fs"));
 const Os = __importStar(require("node:os"));
@@ -152,6 +155,65 @@ function advice(need) {
     return runsNpm(need) && null != floor && Number(node.split('.')[0]) < floor ?
         [`The project toolchain declares Node ${floor} or later, and this is Node ${node}: ` +
                 'the install or an add may fail.'] : [];
+}
+// Where a standard project's indexed items come from. The scaffold pins both
+// packages, and moving a pin leaves the copies their adds made unchanged.
+const SUPPLIER = {
+    target: '@voxgig/sdkgen',
+    feature: '@voxgig/sdkgen',
+    edition: '@voxgig/docgen',
+};
+const INCLUDE = /^\s*@\s*["'`]/m;
+function readText(path, fs) {
+    try {
+        return String(fs.readFileSync(path, 'utf8'));
+    }
+    catch (err) {
+        return undefined;
+    }
+}
+function pinsOf(folder, fs = Fs) {
+    let manifest;
+    try {
+        manifest = JSON.parse(readText(node_path_1.default.join(folder, SDK, 'package.json'), fs) ?? '{}');
+    }
+    catch (err) {
+        manifest = {};
+    }
+    return Object.fromEntries([...new Set(Object.values(SUPPLIER))].map((name) => [name, manifest?.devDependencies?.[name] ?? manifest?.dependencies?.[name]]));
+}
+function installedItems(folder, fs = Fs) {
+    const model = node_path_1.default.join(folder, SDK, 'model');
+    const kinds = Object.keys(SUPPLIER).filter((kind) => ['.aontu', '.aon'].some((ext) => INCLUDE.test(readText(node_path_1.default.join(model, kind, kind + '-index' + ext), fs) ?? '')));
+    return { kinds, pins: pinsOf(folder, fs) };
+}
+function listed(words) {
+    return 1 === words.length ? words[0] :
+        words.slice(0, -1).join(', ') + ' and ' + words[words.length - 1];
+}
+function refreshNote(folder, before, pins, install) {
+    if (0 === before.kinds.length) {
+        return undefined;
+    }
+    const packages = [...new Set(before.kinds.map((kind) => SUPPLIER[kind]))];
+    const moved = packages
+        .filter((name) => null != before.pins[name] && null != pins[name] && before.pins[name] !== pins[name])
+        .map((name) => name + ' from ' + before.pins[name] + ' to ' + pins[name]);
+    return [
+        (0 < moved.length ? 'The scaffold moved ' + listed(moved) + '. ' : '') +
+            'The ' + listed(before.kinds.map((kind) => kind + 's')) +
+            ' this project installed are still the copies made when each was added. ' +
+            'Refresh them before you generate:',
+        '  ' + [
+            'cd ' + JSON.stringify(node_path_1.default.join(folder, SDK)),
+            ...(install ? [] : ['npm install']),
+            'npx voxgig-sdkgen package update ' + packages.join(',') + ' --no-fetch',
+            'npm run generate',
+        ].join(' && '),
+        '`npx voxgig-sdkgen doctor` lists any copy that still differs. A package the ' +
+            'project added itself, such as a language pack, keeps its version: ' +
+            '`npx voxgig-sdkgen package list` names each one.',
+    ].join('\n');
 }
 function steps(install, target, feature) {
     return [
