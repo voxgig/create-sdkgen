@@ -24,7 +24,9 @@ import {
 } from './identity'
 import type { Identity, Publisher } from './identity'
 
-import { advice, defProblem, finish, floorOf, prerequisites, steps } from './finish'
+import {
+  advice, defProblem, finish, floorOf, installedItems, pinsOf, prerequisites, refreshNote, steps,
+} from './finish'
 import type { NpmRun } from './finish'
 
 import {
@@ -151,6 +153,7 @@ function CreateSdkGen(opts: FullCreateSdkGenOptions) {
     }
 
     const fresh = !fs.existsSync(folder) || 0 === fs.readdirSync(folder).length
+    const before = installedItems(folder, fs)
 
     // A dry run must not touch the filesystem — logCreate() mkdir's
     // <folder>/.sdk/log and appends to create.log, which created a real
@@ -240,6 +243,12 @@ function CreateSdkGen(opts: FullCreateSdkGenOptions) {
           log.info({ point: 'generate-npm', note: 'npm ' + args.join(' ') + ' in ' + cwd })
           return runNpm(args, { cwd, env: npmEnv(), stdio: 'inherit' })
         }))
+
+      const refresh = fresh ? undefined :
+        refreshNote(folder, before, pinsOf(folder, fs), !!spec.install)
+      if (null != refresh) {
+        log.warn({ point: 'generate-refresh', note: refresh })
+      }
     }
 
     log.info({ point: 'generate-end' })
@@ -445,6 +454,7 @@ export {
   defProblem,
   defaultRepo,
   floorOf,
+  installedItems,
   NAME_REQUIRED,
   NAME_USAGE,
   TARGETS,
@@ -454,6 +464,8 @@ export {
   nameProblem,
   npmEnv,
   npmLaunch,
+  pinsOf,
   prerequisites,
+  refreshNote,
   terminalAsk,
 }

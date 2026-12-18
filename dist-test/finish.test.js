@@ -10,6 +10,7 @@ const node_path_1 = __importDefault(require("node:path"));
 const node_test_1 = require("node:test");
 const node_assert_1 = require("node:assert");
 const create_sdkgen_1 = require("../dist/create-sdkgen");
+const scaffold_record_1 = require("../dist/scaffold-record");
 const TMP_ROOT = node_fs_1.default.mkdtempSync(node_path_1.default.join(node_os_1.default.tmpdir(), 'csdk-finish-'));
 (0, node_test_1.after)(() => node_fs_1.default.rmSync(TMP_ROOT, { recursive: true, force: true }));
 const DEF = 'openapi: 3.0.0\ninfo:\n  title: Pet Store\n  version: 1.0.0\npaths: {}\n';
@@ -49,8 +50,8 @@ function fakeNpm(fail = []) {
     };
     return { ran, npm };
 }
-async function scaffold(w, npm, over = {}) {
-    await (0, create_sdkgen_1.CreateSdkGen)({ debug: 'warn', npm }).generate({
+async function scaffold(w, npm, over = {}, opts = {}) {
+    await (0, create_sdkgen_1.CreateSdkGen)({ debug: 'warn', npm, ...opts }).generate({
         root: 'CreateRoot', name: 'petstore', def: w.def, project: 'standard',
         folder: w.out, install: true, target: ['ts', 'php', 'go'], feature: ['test'], ...over,
     });
@@ -209,6 +210,91 @@ async function scaffold(w, npm, over = {}) {
         (0, node_assert_1.match)(err.message, /stopped at target go\.$/m);
         (0, node_assert_1.match)(err.message, /To undo, restore the project from version control/);
         (0, node_assert_1.ok)(!err.message.includes('rm -rf'), err.message);
+    });
+});
+(0, node_test_1.describe)('scaffold-refresh', () => {
+    const SDKGEN = '@voxgig/sdkgen';
+    const DOCGEN = '@voxgig/docgen';
+    const PINNED = JSON.parse(node_fs_1.default.readFileSync(node_path_1.default.resolve(__dirname, '..', 'project', 'standard', '.sdk', 'package.json'), 'utf8')).devDependencies[SDKGEN];
+    function recorder() {
+        const warnings = [];
+        const log = {
+            level: 'warn',
+            child: () => log,
+            trace: () => null, debug: () => null, info: () => null,
+            error: () => null, fatal: () => null,
+            warn: (entry) => warnings.push(entry),
+        };
+        return { log, refresh: () => warnings.filter((w) => 'generate-refresh' === w.point) };
+    }
+    // The pin recorded as what the scaffold wrote, so the next scaffold replaces it.
+    function pinAsScaffolded(w, pin) {
+        const rel = '.sdk/package.json';
+        const path = node_path_1.default.join(w.out, rel);
+        const older = node_fs_1.default.readFileSync(path, 'utf8')
+            .replace(/"@voxgig\/sdkgen": "[^"]+"/, '"@voxgig/sdkgen": "' + pin + '"');
+        node_fs_1.default.writeFileSync(path, older);
+        node_fs_1.default.appendFileSync(node_path_1.default.join(w.sdk, 'log', 'scaffold.jsonl'), JSON.stringify({
+            at: new Date().toISOString(), op: 'scaffold', version: '0.0.0',
+            files: { [rel]: (0, scaffold_record_1.fingerprint)(older) },
+        }) + '\n');
+    }
+    (0, node_test_1.test)('a re-scaffold says how to refresh the items the project installed', async () => {
+        const w = work();
+        const first = recorder();
+        await scaffold(w, fakeNpm().npm, {}, { pino: first.log });
+        (0, node_assert_1.deepEqual)(first.refresh(), [], 'a fresh scaffold has nothing to refresh');
+        pinAsScaffolded(w, '~4.0.0');
+        const again = recorder();
+        await scaffold(w, fakeNpm().npm, { target: [], feature: [] }, { pino: again.log });
+        (0, node_assert_1.equal)((0, create_sdkgen_1.pinsOf)(w.out)[SDKGEN], PINNED);
+        const notes = again.refresh().map((w) => w.note);
+        (0, node_assert_1.equal)(notes.length, 1, JSON.stringify(notes));
+        (0, node_assert_1.match)(notes[0], new RegExp('^The scaffold moved @voxgig/sdkgen from ~4\\.0\\.0 to ' +
+            PINNED.replace(/[.~]/g, '\\$&') + '\\. The targets and features this project installed '));
+        (0, node_assert_1.ok)(notes[0].includes('\n  cd ' + JSON.stringify(w.sdk) +
+            ' && npx voxgig-sdkgen package update @voxgig/sdkgen --no-fetch && npm run generate\n'), notes[0]);
+    });
+    (0, node_test_1.test)('a project with nothing installed is told nothing', async () => {
+        const w = work();
+        await scaffold(w, fakeNpm().npm, { target: [], feature: [] });
+        const again = recorder();
+        await scaffold(w, fakeNpm().npm, { target: [], feature: [] }, { pino: again.log });
+        (0, node_assert_1.deepEqual)(again.refresh(), []);
+    });
+    (0, node_test_1.test)('the note names what was installed, and the install when it was skipped', () => {
+        const folder = node_path_1.default.join(TMP_ROOT, 'project');
+        const sdk = JSON.stringify(node_path_1.default.join(folder, '.sdk'));
+        const pins = { [SDKGEN]: '~4.80.0', [DOCGEN]: '~0.31.0' };
+        (0, node_assert_1.equal)((0, create_sdkgen_1.refreshNote)(folder, { kinds: [], pins }, pins, true), undefined);
+        const editions = (0, create_sdkgen_1.refreshNote)(folder, { kinds: ['edition'], pins }, pins, false);
+        (0, node_assert_1.match)(editions, /^The editions this project installed are still the copies/);
+        (0, node_assert_1.ok)(editions.includes('cd ' + sdk + ' && npm install && ' +
+            'npx voxgig-sdkgen package update @voxgig/docgen --no-fetch && npm run generate'), editions);
+        const all = (0, create_sdkgen_1.refreshNote)(folder, { kinds: ['target', 'feature', 'edition'],
+            pins: { [SDKGEN]: '~4.78.0', [DOCGEN]: '~0.30.0' } }, pins, true);
+        (0, node_assert_1.match)(all, /^The scaffold moved @voxgig\/sdkgen from ~4\.78\.0 to ~4\.80\.0 and @voxgig\/docgen from ~0\.30\.0 to ~0\.31\.0\. The targets, features and editions /);
+        (0, node_assert_1.ok)(all.includes('package update @voxgig/sdkgen,@voxgig/docgen --no-fetch'), all);
+        const unmoved = (0, create_sdkgen_1.refreshNote)(folder, { kinds: ['target'], pins }, pins, true);
+        (0, node_assert_1.match)(unmoved, /^The targets this project installed/);
+        (0, node_assert_1.match)(unmoved, /`npx voxgig-sdkgen package list` names each one\.$/);
+    });
+    (0, node_test_1.test)('the items are read from each index, either extension', () => {
+        const w = work();
+        const index = (kind, ext, text) => {
+            node_fs_1.default.mkdirSync(node_path_1.default.join(w.sdk, 'model', kind), { recursive: true });
+            node_fs_1.default.writeFileSync(node_path_1.default.join(w.sdk, 'model', kind, kind + '-index' + ext), text);
+        };
+        (0, node_assert_1.deepEqual)((0, create_sdkgen_1.installedItems)(w.out), { kinds: [], pins: { [SDKGEN]: undefined, [DOCGEN]: undefined } });
+        index('target', '.aontu', '# SDK Targets.\n\n# @"./ts.aontu" in a comment is not one\n');
+        index('feature', '.aon', '# Features\n\n@"./test.aon"\n');
+        index('edition', '.aontu', '\n  @ "./summary.aontu"\n');
+        node_fs_1.default.writeFileSync(node_path_1.default.join(w.sdk, 'package.json'), JSON.stringify({
+            dependencies: { [DOCGEN]: '~0.31.0' }, devDependencies: { [SDKGEN]: '~4.80.0' },
+        }));
+        (0, node_assert_1.deepEqual)((0, create_sdkgen_1.installedItems)(w.out), { kinds: ['feature', 'edition'], pins: { [SDKGEN]: '~4.80.0', [DOCGEN]: '~0.31.0' } });
+        node_fs_1.default.writeFileSync(node_path_1.default.join(w.sdk, 'package.json'), '{ not json');
+        (0, node_assert_1.deepEqual)((0, create_sdkgen_1.pinsOf)(w.out), { [SDKGEN]: undefined, [DOCGEN]: undefined });
     });
 });
 //# sourceMappingURL=finish.test.js.map

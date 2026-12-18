@@ -155,6 +155,21 @@ files that `@voxgig/apidef` or the model build rewrite, such as
 `.sdk/model/entity/entity-index.aontu` and `.sdk/test/test.json`, are always
 overwritten, since a difference there is the build's.
 
+The targets, features and editions the project installed are copies that
+their adds made from the toolchain the project had then, and a re-scaffold
+leaves them as they are. When the project has any, the re-scaffold ends with
+a warning that gives the command to refresh them from the toolchain it
+installs, such as:
+
+```sh
+cd my-api-sdk/.sdk && npx voxgig-sdkgen package update @voxgig/sdkgen --no-fetch && npm run generate
+```
+
+The command names `@voxgig/docgen` as well when the project has editions,
+and starts with `npm install` after `--no-install`. A package the project
+added itself, such as a language pack, keeps its version through a
+re-scaffold.
+
 The same command brings a project from before the `.aontu` rename up to date,
 which it needs, because `aontu` now refuses to include a `.aon` file. The
 re-scaffold renames each `.aon` file under `.sdk/model/` and `.sdk/test/` to

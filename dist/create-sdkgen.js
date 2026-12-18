@@ -37,7 +37,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.terminalAsk = exports.prerequisites = exports.nameProblem = exports.interactive = exports.forwardingError = exports.askName = exports.TARGETS = exports.NAME_USAGE = exports.NAME_REQUIRED = exports.floorOf = exports.defaultRepo = exports.defProblem = exports.declared = exports.askIdentity = exports.advice = exports.DEFAULT_ORIGIN = void 0;
+exports.terminalAsk = exports.refreshNote = exports.prerequisites = exports.pinsOf = exports.nameProblem = exports.interactive = exports.forwardingError = exports.askName = exports.TARGETS = exports.NAME_USAGE = exports.NAME_REQUIRED = exports.installedItems = exports.floorOf = exports.defaultRepo = exports.defProblem = exports.declared = exports.askIdentity = exports.advice = exports.DEFAULT_ORIGIN = void 0;
 exports.CreateSdkGen = CreateSdkGen;
 exports.npmEnv = npmEnv;
 exports.npmLaunch = npmLaunch;
@@ -68,7 +68,10 @@ const finish_1 = require("./finish");
 Object.defineProperty(exports, "advice", { enumerable: true, get: function () { return finish_1.advice; } });
 Object.defineProperty(exports, "defProblem", { enumerable: true, get: function () { return finish_1.defProblem; } });
 Object.defineProperty(exports, "floorOf", { enumerable: true, get: function () { return finish_1.floorOf; } });
+Object.defineProperty(exports, "installedItems", { enumerable: true, get: function () { return finish_1.installedItems; } });
+Object.defineProperty(exports, "pinsOf", { enumerable: true, get: function () { return finish_1.pinsOf; } });
 Object.defineProperty(exports, "prerequisites", { enumerable: true, get: function () { return finish_1.prerequisites; } });
+Object.defineProperty(exports, "refreshNote", { enumerable: true, get: function () { return finish_1.refreshNote; } });
 const scaffold_record_1 = require("./scaffold-record");
 const { names, Jostraca } = JostracaModule;
 const SDK_FOLDER = '.sdk';
@@ -134,6 +137,7 @@ function CreateSdkGen(opts) {
             log.warn({ point: 'generate-prerequisite', note });
         }
         const fresh = !fs.existsSync(folder) || 0 === fs.readdirSync(folder).length;
+        const before = (0, finish_1.installedItems)(folder, fs);
         // A dry run must not touch the filesystem — logCreate() mkdir's
         // <folder>/.sdk/log and appends to create.log, which created a real
         // directory tree for a run that is supposed to write nothing.
@@ -207,6 +211,11 @@ function CreateSdkGen(opts) {
                 log.info({ point: 'generate-npm', note: 'npm ' + args.join(' ') + ' in ' + cwd });
                 return runNpm(args, { cwd, env: npmEnv(), stdio: 'inherit' });
             }));
+            const refresh = fresh ? undefined :
+                (0, finish_1.refreshNote)(folder, before, (0, finish_1.pinsOf)(folder, fs), !!spec.install);
+            if (null != refresh) {
+                log.warn({ point: 'generate-refresh', note: refresh });
+            }
         }
         log.info({ point: 'generate-end' });
     }
