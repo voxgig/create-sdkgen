@@ -32,7 +32,7 @@ function work(def = DEF): { dir: string, def: string, out: string, sdk: string }
 
 // Stands in for npm: install makes node_modules, an add writes what a real
 // one registers, and a step named in `fail` writes part of it, then fails.
-function fakeNpm(fail: string[] = []) {
+function fakeNpm(fail: string[] = [], from: string = '@voxgig/sdkgen') {
   const ran: string[] = []
   const npm = async (args: string[], cwd: string) => {
     const label = args.join(' ')
@@ -47,7 +47,9 @@ function fakeNpm(fail: string[] = []) {
     const kind = 'add-target' === args[1] ? 'target' : 'feature'
     const name = args[2]
     Fs.mkdirSync(Path.join(cwd, 'model', kind), { recursive: true })
-    Fs.writeFileSync(Path.join(cwd, 'model', kind, name + '.aontu'), '# ' + name + '\n')
+    Fs.writeFileSync(Path.join(cwd, 'model', kind, name + '.aontu'),
+      'main: kit: ' + kind + ': ' + name + ': {\n' +
+      "  base: 'node_modules/" + from + "/project/.sdk'\n  package: '" + from + "'\n}\n")
     Fs.appendFileSync(Path.join(cwd, 'model', kind, kind + '-index.aontu'),
       '@"./' + name + '.aontu"\n')
     if (fail.includes(name)) {
@@ -312,6 +314,17 @@ describe('scaffold-refresh', () => {
     deepEqual(again.refresh(), [])
   })
 
+  // package update stops at "Nothing installed from" a package that supplied no item.
+  test('items another package supplied are not refreshed from sdkgen', async () => {
+    const w = work()
+    await scaffold(w, fakeNpm([], '@voxgig/sdkgen-langpack').npm, { target: ['dart'], feature: [] })
+    pinAsScaffolded(w, '~4.0.0')
+    const again = recorder()
+    await scaffold(w, fakeNpm().npm, { target: [], feature: [] }, { pino: again.log })
+    equal(pinsOf(w.out)[SDKGEN], PINNED)
+    deepEqual(again.refresh(), [])
+  })
+
   test('the note names what was installed, and the install when it was skipped', () => {
     const folder = Path.join(TMP_ROOT, 'project')
     const sdk = JSON.stringify(Path.join(folder, '.sdk'))
@@ -334,22 +347,33 @@ describe('scaffold-refresh', () => {
     match(unmoved, /`npx voxgig-sdkgen package list` names each one\.$/)
   })
 
-  test('the items are read from each index, either extension', () => {
+  test('the items are read from each index, with the package each records', () => {
     const w = work()
-    const index = (kind: string, ext: string, text: string) => {
+    const file = (kind: string, name: string, text: string) => {
       Fs.mkdirSync(Path.join(w.sdk, 'model', kind), { recursive: true })
-      Fs.writeFileSync(Path.join(w.sdk, 'model', kind, kind + '-index' + ext), text)
+      Fs.writeFileSync(Path.join(w.sdk, 'model', kind, name), text)
     }
+    const from = (pkg: string) =>
+      "main: kit: item: {\n  base: 'node_modules/" + pkg + "/project/.sdk'\n  package: '" + pkg + "'\n}\n"
     deepEqual(installedItems(w.out), { kinds: [], pins: { [SDKGEN]: undefined, [DOCGEN]: undefined } })
 
-    index('target', '.aontu', '# SDK Targets.\n\n# @"./ts.aontu" in a comment is not one\n')
-    index('feature', '.aon', '# Features\n\n@"./test.aon"\n')
-    index('edition', '.aontu', '\n  @ "./summary.aontu"\n')
+    file('target', 'target-index.aontu', '# SDK Targets.\n\n# @"./ts.aontu" in a comment is not one\n' +
+      '@"./dart.aontu"\n@"./bash.aontu"\n@"./gone.aontu"\n')
+    file('target', 'ts.aontu', from(SDKGEN))
+    file('target', 'dart.aontu', from('@voxgig/sdkgen-langpack'))
+    file('target', 'bash.aontu', "main: kit: target: bash: { module: name: 'bash' }\n")
+    file('feature', 'feature-index.aon', '# Features\n\n@"./test.aon"\n')
+    file('feature', 'test.aon', from(SDKGEN))
+    file('edition', 'edition-index.aontu', '@"@voxgig/docgen/model/docgen.aontu"\n  @ "./summary.aontu"\n')
+    file('edition', 'summary.aontu', from(DOCGEN))
     Fs.writeFileSync(Path.join(w.sdk, 'package.json'), JSON.stringify({
       dependencies: { [DOCGEN]: '~0.31.0' }, devDependencies: { [SDKGEN]: '~4.80.0' },
     }))
     deepEqual(installedItems(w.out),
       { kinds: ['feature', 'edition'], pins: { [SDKGEN]: '~4.80.0', [DOCGEN]: '~0.31.0' } })
+
+    file('target', 'target-index.aontu', '@"ts.aontu"\n')
+    deepEqual(installedItems(w.out).kinds, ['target', 'feature', 'edition'])
 
     Fs.writeFileSync(Path.join(w.sdk, 'package.json'), '{ not json')
     deepEqual(pinsOf(w.out), { [SDKGEN]: undefined, [DOCGEN]: undefined })

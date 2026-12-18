@@ -220,11 +220,14 @@ hand. Commit first, and read the diff.
 
 A re-scaffold leaves the copies that the adds and docgen made under `.sdk/`
 as they are, even when it moves the pins they came from. So when an index
-named an item before the run, it ends with a `generate-refresh` warning
-giving the command that refreshes them:
-`npx voxgig-sdkgen package update @voxgig/sdkgen --no-fetch` (with
-`@voxgig/docgen` when there are editions, and `npm install` first after
-`--no-install`), then `npm run generate`. The rule is `refreshNote` in
+named an item before the run, and the item's model file records one of those
+packages (the `package: '@voxgig/sdkgen'` line an add writes), it ends with a
+`generate-refresh` warning giving the command that refreshes them:
+`npx voxgig-sdkgen package update @voxgig/sdkgen --no-fetch`, then
+`npm run generate`. The command names only the packages that supplied an
+item, because `package update` refuses one that supplied none: it adds
+`@voxgig/docgen` for its editions, and starts with `npm install` after
+`--no-install`. The rule is `installedItems` and `refreshNote` in
 `src/finish.ts`.
 
 ### What the standard Root generates
