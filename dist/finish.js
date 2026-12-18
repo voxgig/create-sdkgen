@@ -163,7 +163,7 @@ const SUPPLIER = {
     feature: '@voxgig/sdkgen',
     edition: '@voxgig/docgen',
 };
-const INCLUDE = /^\s*@\s*["'`]/m;
+const INCLUDE = /^\s*@\s*(["'`])(.+?)\1/gm;
 function readText(path, fs) {
     try {
         return String(fs.readFileSync(path, 'utf8'));
@@ -182,9 +182,15 @@ function pinsOf(folder, fs = Fs) {
     }
     return Object.fromEntries([...new Set(Object.values(SUPPLIER))].map((name) => [name, manifest?.devDependencies?.[name] ?? manifest?.dependencies?.[name]]));
 }
+// An add records the package an item came from as a line of its model file.
+function suppliedBy(text, name) {
+    return text.split('\n').some((line) => line.trim() === "package: '" + name + "'");
+}
 function installedItems(folder, fs = Fs) {
     const model = node_path_1.default.join(folder, SDK, 'model');
-    const kinds = Object.keys(SUPPLIER).filter((kind) => ['.aontu', '.aon'].some((ext) => INCLUDE.test(readText(node_path_1.default.join(model, kind, kind + '-index' + ext), fs) ?? '')));
+    const kinds = Object.keys(SUPPLIER).filter((kind) => ['.aontu', '.aon'].some((ext) => [...(readText(node_path_1.default.join(model, kind, kind + '-index' + ext), fs) ?? '').matchAll(INCLUDE)]
+        .some((include) => !include[2].startsWith('@') &&
+        suppliedBy(readText(node_path_1.default.join(model, kind, include[2]), fs) ?? '', SUPPLIER[kind]))));
     return { kinds, pins: pinsOf(folder, fs) };
 }
 function listed(words) {

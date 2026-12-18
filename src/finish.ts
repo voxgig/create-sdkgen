@@ -176,7 +176,7 @@ const SUPPLIER: Record<string, string> = {
   edition: '@voxgig/docgen',
 }
 
-const INCLUDE = /^\s*@\s*["'`]/m
+const INCLUDE = /^\s*@\s*(["'`])(.+?)\1/gm
 
 type Installed = {
   kinds: string[]
@@ -207,11 +207,19 @@ function pinsOf(folder: string, fs: any = Fs): Record<string, string | undefined
 }
 
 
+// An add records the package an item came from as a line of its model file.
+function suppliedBy(text: string, name: string): boolean {
+  return text.split('\n').some((line: string) => line.trim() === "package: '" + name + "'")
+}
+
+
 function installedItems(folder: string, fs: any = Fs): Installed {
   const model = Path.join(folder, SDK, 'model')
   const kinds = Object.keys(SUPPLIER).filter((kind: string) =>
     ['.aontu', '.aon'].some((ext: string) =>
-      INCLUDE.test(readText(Path.join(model, kind, kind + '-index' + ext), fs) ?? '')))
+      [...(readText(Path.join(model, kind, kind + '-index' + ext), fs) ?? '').matchAll(INCLUDE)]
+        .some((include: RegExpMatchArray) => !include[2].startsWith('@') &&
+          suppliedBy(readText(Path.join(model, kind, include[2]), fs) ?? '', SUPPLIER[kind]))))
   return { kinds, pins: pinsOf(folder, fs) }
 }
 

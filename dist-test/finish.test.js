@@ -24,7 +24,7 @@ function work(def = DEF) {
 }
 // Stands in for npm: install makes node_modules, an add writes what a real
 // one registers, and a step named in `fail` writes part of it, then fails.
-function fakeNpm(fail = []) {
+function fakeNpm(fail = [], from = '@voxgig/sdkgen') {
     const ran = [];
     const npm = async (args, cwd) => {
         const label = args.join(' ');
@@ -39,7 +39,8 @@ function fakeNpm(fail = []) {
         const kind = 'add-target' === args[1] ? 'target' : 'feature';
         const name = args[2];
         node_fs_1.default.mkdirSync(node_path_1.default.join(cwd, 'model', kind), { recursive: true });
-        node_fs_1.default.writeFileSync(node_path_1.default.join(cwd, 'model', kind, name + '.aontu'), '# ' + name + '\n');
+        node_fs_1.default.writeFileSync(node_path_1.default.join(cwd, 'model', kind, name + '.aontu'), 'main: kit: ' + kind + ': ' + name + ': {\n' +
+            "  base: 'node_modules/" + from + "/project/.sdk'\n  package: '" + from + "'\n}\n");
         node_fs_1.default.appendFileSync(node_path_1.default.join(cwd, 'model', kind, kind + '-index.aontu'), '@"./' + name + '.aontu"\n');
         if (fail.includes(name)) {
             node_fs_1.default.mkdirSync(node_path_1.default.join(cwd, 'tm', name), { recursive: true });
@@ -262,6 +263,16 @@ async function scaffold(w, npm, over = {}, opts = {}) {
         await scaffold(w, fakeNpm().npm, { target: [], feature: [] }, { pino: again.log });
         (0, node_assert_1.deepEqual)(again.refresh(), []);
     });
+    // package update stops at "Nothing installed from" a package that supplied no item.
+    (0, node_test_1.test)('items another package supplied are not refreshed from sdkgen', async () => {
+        const w = work();
+        await scaffold(w, fakeNpm([], '@voxgig/sdkgen-langpack').npm, { target: ['dart'], feature: [] });
+        pinAsScaffolded(w, '~4.0.0');
+        const again = recorder();
+        await scaffold(w, fakeNpm().npm, { target: [], feature: [] }, { pino: again.log });
+        (0, node_assert_1.equal)((0, create_sdkgen_1.pinsOf)(w.out)[SDKGEN], PINNED);
+        (0, node_assert_1.deepEqual)(again.refresh(), []);
+    });
     (0, node_test_1.test)('the note names what was installed, and the install when it was skipped', () => {
         const folder = node_path_1.default.join(TMP_ROOT, 'project');
         const sdk = JSON.stringify(node_path_1.default.join(folder, '.sdk'));
@@ -279,20 +290,29 @@ async function scaffold(w, npm, over = {}, opts = {}) {
         (0, node_assert_1.match)(unmoved, /^The targets this project installed/);
         (0, node_assert_1.match)(unmoved, /`npx voxgig-sdkgen package list` names each one\.$/);
     });
-    (0, node_test_1.test)('the items are read from each index, either extension', () => {
+    (0, node_test_1.test)('the items are read from each index, with the package each records', () => {
         const w = work();
-        const index = (kind, ext, text) => {
+        const file = (kind, name, text) => {
             node_fs_1.default.mkdirSync(node_path_1.default.join(w.sdk, 'model', kind), { recursive: true });
-            node_fs_1.default.writeFileSync(node_path_1.default.join(w.sdk, 'model', kind, kind + '-index' + ext), text);
+            node_fs_1.default.writeFileSync(node_path_1.default.join(w.sdk, 'model', kind, name), text);
         };
+        const from = (pkg) => "main: kit: item: {\n  base: 'node_modules/" + pkg + "/project/.sdk'\n  package: '" + pkg + "'\n}\n";
         (0, node_assert_1.deepEqual)((0, create_sdkgen_1.installedItems)(w.out), { kinds: [], pins: { [SDKGEN]: undefined, [DOCGEN]: undefined } });
-        index('target', '.aontu', '# SDK Targets.\n\n# @"./ts.aontu" in a comment is not one\n');
-        index('feature', '.aon', '# Features\n\n@"./test.aon"\n');
-        index('edition', '.aontu', '\n  @ "./summary.aontu"\n');
+        file('target', 'target-index.aontu', '# SDK Targets.\n\n# @"./ts.aontu" in a comment is not one\n' +
+            '@"./dart.aontu"\n@"./bash.aontu"\n@"./gone.aontu"\n');
+        file('target', 'ts.aontu', from(SDKGEN));
+        file('target', 'dart.aontu', from('@voxgig/sdkgen-langpack'));
+        file('target', 'bash.aontu', "main: kit: target: bash: { module: name: 'bash' }\n");
+        file('feature', 'feature-index.aon', '# Features\n\n@"./test.aon"\n');
+        file('feature', 'test.aon', from(SDKGEN));
+        file('edition', 'edition-index.aontu', '@"@voxgig/docgen/model/docgen.aontu"\n  @ "./summary.aontu"\n');
+        file('edition', 'summary.aontu', from(DOCGEN));
         node_fs_1.default.writeFileSync(node_path_1.default.join(w.sdk, 'package.json'), JSON.stringify({
             dependencies: { [DOCGEN]: '~0.31.0' }, devDependencies: { [SDKGEN]: '~4.80.0' },
         }));
         (0, node_assert_1.deepEqual)((0, create_sdkgen_1.installedItems)(w.out), { kinds: ['feature', 'edition'], pins: { [SDKGEN]: '~4.80.0', [DOCGEN]: '~0.31.0' } });
+        file('target', 'target-index.aontu', '@"ts.aontu"\n');
+        (0, node_assert_1.deepEqual)((0, create_sdkgen_1.installedItems)(w.out).kinds, ['target', 'feature', 'edition']);
         node_fs_1.default.writeFileSync(node_path_1.default.join(w.sdk, 'package.json'), '{ not json');
         (0, node_assert_1.deepEqual)((0, create_sdkgen_1.pinsOf)(w.out), { [SDKGEN]: undefined, [DOCGEN]: undefined });
     });
