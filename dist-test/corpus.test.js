@@ -47,6 +47,8 @@ const PRIMARY = node_path_1.default.resolve(__dirname, '..', 'project', 'standar
 const INDEX = node_path_1.default.join(PRIMARY, 'primary-test-index.aontu');
 const FEATURE = node_path_1.default.resolve(__dirname, '..', 'project', 'standard', '.sdk', 'test', 'feature');
 const FEATURE_INDEX = node_path_1.default.join(FEATURE, 'feature-test-index.aontu');
+const OPTION = node_path_1.default.resolve(__dirname, '..', 'project', 'standard', '.sdk', 'test', 'option');
+const TEST_AONTU = node_path_1.default.resolve(__dirname, '..', 'project', 'standard', '.sdk', 'test', 'test.aontu');
 // The COMPILED corpus every generated SDK actually executes. It is a
 // committed artefact produced by `npm run test-model`, so it can silently
 // fall behind the .aontu sources it is built from — which is exactly what
@@ -69,6 +71,9 @@ function fixtureNames() {
 function featureNames() {
     return namesIn(FEATURE, 'feature-test-index.aontu');
 }
+function optionNames() {
+    return namesIn(OPTION, 'option-test-index.aontu');
+}
 function canonical(v) {
     if (Array.isArray(v)) {
         return v.map(canonical);
@@ -90,6 +95,9 @@ function compile(name) {
 }
 function compileFeature(name) {
     return compileIn(FEATURE, name);
+}
+function compileOption(name) {
+    return compileIn(OPTION, name);
 }
 (0, node_test_1.describe)('shared test corpus', () => {
     (0, node_test_1.test)('every fixture compiles and declares basic.set', () => {
@@ -349,24 +357,16 @@ function compileFeature(name) {
     // A runner ignores a field it does not read, so a misspelt one weakens its
     // case without failing it. project/standard/.sdk/test/README.md lists them.
     (0, node_test_1.test)('every case uses only the fields and tokens the runners read', () => {
-        const bad = [];
-        for (const name of featureNames()) {
-            const named = new Set();
-            for (const kase of compileFeature(name).basic.set) {
-                const at = `${name}: "${kase.name}": `;
-                bad.push(...grammarFaults(kase).map((fault) => at + fault));
-                if (named.has(kase.name)) {
-                    bad.push(at + 'the name is not unique');
-                }
-                named.add(kase.name);
-            }
-        }
-        node_assert_1.default.deepEqual(bad, []);
+        node_assert_1.default.deepEqual(featureNames().flatMap((name) => sectionFaults(name, compileFeature(name), GRAMMAR)), []);
     });
     // The converse: a field or token no case uses holds no runner to it.
     (0, node_test_1.test)('every field and token the runners read is exercised', () => {
-        const used = new Set(featureNames().flatMap((name) => compileFeature(name).basic.set.flatMap(grammarUsed)));
-        const unused = Object.entries(GRAMMAR)
+        const sections = [
+            ...featureNames().map((name) => compileFeature(name)),
+            ...optionNames().map((name) => compileOption(name)),
+        ];
+        const used = new Set(sections.flatMap((section) => section.basic.set.flatMap(grammarUsed)));
+        const unused = [GRAMMAR, OPTION_GRAMMAR].flatMap((grammar) => Object.entries(grammar))
             .flatMap(([part, fields]) => fields.map((field) => part + ' ' + field))
             .filter((use) => !used.has(use));
         node_assert_1.default.deepEqual(unused, []);
@@ -406,22 +406,76 @@ function compileFeature(name) {
         node_assert_1.default.deepEqual(pins.filter(([, holds]) => !holds()).map(([what]) => what), []);
     });
 });
-// What the feature corpus runners read, by where it sits in a case.
+// An option section belongs to no feature, so every SDK whose target has a
+// corpus runner runs it.
+(0, node_test_1.describe)('shared option corpus', () => {
+    const registered = () => compileOption('option-test-index').option ?? {};
+    (0, node_test_1.test)('every fixture is registered in an index that test.aontu includes', () => {
+        node_assert_1.default.match(Fs.readFileSync(TEST_AONTU, 'utf8'), /^@"\.\/option\/option-test-index\.aontu"$/m);
+        node_assert_1.default.deepEqual(Object.keys(registered()).sort(), optionNames(), 'option-test-index.aontu and the fixtures beside it differ — a fixture ' +
+            'the index does not name would never reach test.json');
+    });
+    (0, node_test_1.test)('no fixture is silently empty', () => {
+        const empty = optionNames().filter((n) => !(0 < compileOption(n).basic?.set?.length));
+        node_assert_1.default.deepEqual(empty, [], 'these option fixtures compile to zero cases — every language runner fails such a section');
+    });
+    (0, node_test_1.test)('the compiled test.json matches its .aontu sources', () => {
+        const want = registered();
+        const got = JSON.parse(Fs.readFileSync(TEST_JSON, 'utf8')).option ?? {};
+        const drift = [...new Set([...Object.keys(want), ...Object.keys(got)])].filter((name) => JSON.stringify(canonical(want[name])) !== JSON.stringify(canonical(got[name])));
+        node_assert_1.default.deepEqual(drift, [], 'these sections of test.json are out of date — recompile the corpus and ' +
+            'copy the option section back');
+    });
+    (0, node_test_1.test)('every case uses only the fields and tokens the runners read', () => {
+        node_assert_1.default.deepEqual(optionNames().flatMap((name) => sectionFaults(name, compileOption(name), OPTION_GRAMMAR)), []);
+    });
+    (0, node_test_1.test)('each section pins the behaviour it was written for', () => {
+        const cases = (name) => compileOption(name).basic.set;
+        const live = (k) => false === k.options?.test?.active;
+        const says = (text, ...words) => 'string' === typeof text && words.every((word) => text.includes(word));
+        const passes = (k) => 0 < (k.op ?? []).length && k.op.every((s) => null == s.err);
+        const pins = [
+            ['rename: a header set by the id of its option is on the request', () => cases('rename').some((k) => passes(k) && Object.entries(k.options?.headers ?? {}).some(([name, value]) => (k.sent ?? []).some((r) => value === r.headers?.[name])))],
+            // The count alone lets the call outlast the failures: retry's own is lower.
+            ['rename: a retry count and a delay set by id reach the feature', () => cases('rename').some((k) => {
+                    const [netsim, retry] = ['netsim', 'retry'].map((name) => (k.feature ?? []).find((f) => name === f.name));
+                    return passes(k) && RETRY_COUNT < netsim?.failTimes && netsim.failTimes <= retry?.count &&
+                        own(retry, 'delay.min');
+                })],
+            ['required: a live client without the option is refused, by its name', () => cases('required').some((k) => live(k) && !own(k.options, '#REQUIRED') && says(k.refused, '#REQUIRED', 'required'))],
+            // Only its name holds the token that skips it where no option is required.
+            ['required: in test mode the option may be left unset', () => cases('required').some((k) => !live(k) && !own(k.options, '#REQUIRED') && says(k.name, '#REQUIRED') && passes(k))],
+            ['was: an option set at an earlier path is refused, naming both', () => cases('was').some((k) => own(k.options, '#WAS') && says(k.refused, '#WAS', 'moved', '#NOW'))],
+            ['was: a retired option is refused, by its name', () => cases('was').some((k) => own(k.options, '#RETIRED') && says(k.refused, '#RETIRED', 'retired'))],
+        ];
+        node_assert_1.default.deepEqual(pins.filter(([, holds]) => !holds()).map(([what]) => what), []);
+    });
+});
+// What the corpus runners read in a feature case, by where it sits in one.
 const GRAMMAR = {
-    case: ['name', 'feature', 'refused', 'res', 'ctrl', 'op', 'sent', 'sink', 'pace', 'out'],
+    case: ['name', 'feature', 'options', 'refused', 'res', 'ctrl', 'op', 'sent', 'sink', 'pace', 'out'],
     res: ['status', 'headers', 'body', 'throw', 'cut', 'delay'],
     step: ['op', 'err', 'ctrl', 'args', 'headers', 'wait', 'cancel', 'within', 'together',
         'stream', 'items'],
-    sent: ['path', 'query'],
+    sent: ['path', 'query', 'headers'],
     pace: ['ms', 'max'],
     token: ['#OP1', '#OP2', '#READ', '#WRITE', '#ITEM', '#OTHER', '#ACTION', '#ALT',
         '#ACTNAME', '#ACCEPT', '#SINK', '#FAILSINK'],
 };
+// An option case has no feature whose record `out` names, and its runner
+// replaces these tokens alone.
+const OPTION_GRAMMAR = {
+    ...GRAMMAR,
+    case: GRAMMAR.case.filter((field) => 'out' !== field),
+    token: ['#OP1', '#OP2', '#SINK', '#FAILSINK', '#WAS', '#NOW', '#RETIRED', '#REQUIRED'],
+};
+// How often the retry feature tries again when no option says.
+const RETRY_COUNT = 2;
 // The tokens a step's `op` may name; the others stand for values.
 const OPERATIONS = ['#OP1', '#OP2', '#READ', '#WRITE', '#ITEM', '#OTHER', '#ACTION', '#ALT'];
 const CALLBACKS = ['#SINK', '#FAILSINK'];
 // A refused case builds no client, so a runner reads nothing else in it.
-const REFUSED_CASE = ['name', 'feature', 'refused'];
+const REFUSED_CASE = ['name', 'feature', 'options', 'refused'];
 function own(map, key) {
     return null != map && Object.prototype.hasOwnProperty.call(map, key);
 }
@@ -449,14 +503,23 @@ function grammarUsed(kase) {
         ...tokensIn(kase).map((t) => 'token ' + t),
     ];
 }
-function grammarFaults(kase) {
+function sectionFaults(section, compiled, grammar) {
+    const names = compiled.basic.set.map((kase) => kase.name);
+    return compiled.basic.set.flatMap((kase, i) => [
+        ...grammarFaults(kase, grammar),
+        ...(i === names.indexOf(kase.name) ? [] : ['the name is not unique']),
+    ].map((fault) => `${section}: "${kase.name}": ${fault}`));
+}
+function grammarFaults(kase, grammar) {
+    const recorded = grammar.case.includes('out');
     const faults = grammarUsed(kase)
-        .filter((use) => !GRAMMAR[use.split(' ')[0]].includes(use.slice(use.indexOf(' ') + 1)))
+        .filter((use) => !grammar[use.split(' ')[0]].includes(use.slice(use.indexOf(' ') + 1)))
         .map((use) => use + ' is read by no runner');
     if ('string' !== typeof kase.name || '' === kase.name) {
         faults.push('the case has no name');
     }
-    if (!Array.isArray(kase.feature) || !kase.feature.every((f) => 'string' === typeof f?.name)) {
+    if ((recorded || null != kase.feature) &&
+        (!Array.isArray(kase.feature) || !kase.feature.every((f) => 'string' === typeof f?.name))) {
         faults.push('feature is not a list of named features');
     }
     const callbacks = callbackTokens(kase.feature);
@@ -475,7 +538,7 @@ function grammarFaults(kase) {
         !kase.op.every((s) => OPERATIONS.includes(s?.op))) {
         faults.push('op is not a list of steps, each naming an operation token');
     }
-    if (null == kase.out || 'object' !== typeof kase.out || Array.isArray(kase.out)) {
+    if (recorded && (null == kase.out || 'object' !== typeof kase.out || Array.isArray(kase.out))) {
         faults.push('out is not a map');
     }
     if (null != kase.pace && !GRAMMAR.pace.every((f) => 'number' === typeof kase.pace[f])) {
