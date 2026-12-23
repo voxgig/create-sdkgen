@@ -1,0 +1,14 @@
+
+basic: set: [
+
+  {
+    name: 'a live client without the required #REQUIRED option is refused, naming it'
+    options: { test: { active: false } }
+    refused: 'the #REQUIRED option is required'
+  }
+
+  {
+    name: 'in test mode the required #REQUIRED option may be left unset'
+    op: [ { op: '#OP1' } ]
+  }
+]

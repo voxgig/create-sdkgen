@@ -2,7 +2,7 @@
 
 Every generated SDK's own test suite reads `test.json` in this folder and
 runs it against that SDK. `test.json` is compiled from `test.aontu`, which
-includes the three families below. After editing a source here, recompile it
+includes the four families below. After editing a source here, recompile it
 from `.sdk`:
 
 ```sh
@@ -17,10 +17,12 @@ the `.aontu` sources, so an edit that is not recompiled runs nowhere.
 | `struct/` | `struct` | the struct library every SDK carries |
 | `primary/` | `primary` | the utility functions every operation goes through: `makeUrl`, `prepareAuth`, `makePoint` and the rest |
 | `feature/` | `feature` | what a feature does, driven through a real generated client |
+| `option/` | `option` | what a client does with its options: one named by its id, a required one, and one that has moved or is retired |
 
 Each folder's index (`primary/primary-test-index.aontu`,
-`feature/feature-test-index.aontu`) registers its fixtures: a fixture the
-index does not name never reaches `test.json`.
+`feature/feature-test-index.aontu`, `option/option-test-index.aontu`)
+registers its fixtures: a fixture the index does not name never reaches
+`test.json`.
 
 ## Primary cases
 
@@ -99,19 +101,20 @@ basic: set: [
 ```
 
 Everything in a case is data. The runner builds a client with the case's
-features, scripts its transport from `res`, runs the steps in `op`, and
-compares `out` with the client's own record of the section's feature,
-`client._<name>`. A callback option is data too: the case writes `#SINK`
-where the option takes a function, and lists under `sink` what that function
-was called with. A case with `refused` builds no client at all.
+features and options, scripts its transport from `res`, runs the steps in
+`op`, and compares `out` with the client's own record of the section's
+feature, `client._<name>`. A callback option is data too: the case writes
+`#SINK` where the option takes a function, and lists under `sink` what that
+function was called with. A case with `refused` builds no client at all.
 
 ### A case
 
 | Field | Meaning |
 | --- | --- |
 | `name` | Names the case in every skip and failure message. |
-| `feature` | The client's `feature` option, as a list of `{ name, active, ...options }`. Position is the order features are added, which is the order a transport wrapper nests in, so a case that depends on it (cost inside the cache) states it. |
-| `refused` | Building the client from `feature` fails, with an error whose message contains this text, such as the name of a misspelt option. No step runs, so a refused case carries only `name` and `feature` beside it. |
+| `feature` | The client's `feature` option, as a list of `{ name, active, ...options }`. Position is the order features are added, which is the order a transport wrapper nests in, so a case that depends on it (cost inside the cache) states it. An option is named by the key the feature reads, such as `minDelay`, or by its id within the feature, such as `'delay.min'`. |
+| `options` | The client's options beside `feature`, such as `{ headers: { 'x-tenant': 'a' } }`. Each is named by its id, the name of its record under `main: kit: option` in the model, and the runner sets it where this SDK takes it, which a project may have moved. |
+| `refused` | Building the client from `feature` and `options` fails, with an error whose message contains this text, such as the name of a misspelt option. No step runs, so a refused case carries only `name`, `feature` and `options` beside it. |
 | `res` | The scripted transport's answers, used in order. The last one repeats, so a case need not count attempts. |
 | `ctrl` | One control object that every step without a `ctrl` of its own shares, as the pages of a paging walk do. |
 | `op` | The steps, run in order. |
@@ -150,9 +153,10 @@ was called with. A case with `refused` builds no client at all.
 ### An expected request, in `sent`
 
 Each entry is one request, in the order the transport received them: `path`,
-compared without its leading slash, and `query`, the whole query as a map of
-strings. An empty entry asserts only that the request was sent, and
-`sent: []` that none was.
+compared without its leading slash, `query`, the whole query as a map of
+strings, and `headers`, only those it names, each matched in any case and
+`null` where the request must not carry it. An empty entry asserts only that
+the request was sent, and `sent: []` that none was.
 
 ### Tokens
 
@@ -202,6 +206,91 @@ A section that runs but leaves part of its subject to each target's own
 suites says why beside `basic`, as `partial: '<reason>'`. A callback option is
 not such a subject, since a case writes it as `#SINK`. A function whose own
 behaviour is the subject, such as an injected clock, is one.
+
+## Option cases
+
+An option fixture is `option/<name>.aontu`, registered in
+`option-test-index.aontu` as `option: <name>: @"./<name>.aontu"`. The runners
+that run the feature cases run it too, those of the ts, js, go, py, rb, php,
+perl and java targets, and no other target has a runner for it yet. An option
+section belongs to no feature, so they run it in every SDK. A project can add
+a section of its own here as well.
+
+| Section | What it pins |
+| --- | --- |
+| `rename` | An option named by its id is set where this SDK takes it, whether the client reads it or a feature does, and is checked there. |
+| `required` | A live client made without an option the project requires is refused, by the option's name. In test mode it may be left unset. |
+| `was` | An option set where it was before it moved is refused, naming where it is now, and so is a retired one. |
+
+```
+basic: set: [
+  {
+    name: 'an option set where it was is refused, naming where it is'
+    options: { '#WAS': 'corpus' }
+    refused: 'the #WAS option has moved: set #NOW instead'
+  }
+]
+```
+
+A case is written as a feature case is, except that `feature` may be left out
+and `out` is not read, since there is no feature whose record it could name.
+A runner builds every client in test mode, so a case about a live client sets
+`options: { test: { active: false } }`.
+
+### Option tokens
+
+A shared case cannot name the option a project moved, retired or requires. It
+names a path by token instead, and the runner reads which path that is from
+the options the SDK was generated with, taking the first option by id where
+several fit. As a key of `options`, a token sets its value at that dotted path.
+
+| Token | Stands for |
+| --- | --- |
+| `#WAS` | A path an option has moved from, one that its record in the model lists in `was`. |
+| `#NOW` | The path that option is set at now. |
+| `#RETIRED` | The path of a retired option, which no client may set. |
+| `#REQUIRED` | The path of an option whose record sets `required: true`. A credential a declared security scheme takes is never one, since no target reads the flag there. |
+
+A runner replaces these in option cases alone. Of the tokens listed under
+"Feature cases", an option case may use `#OP1`, `#OP2`, `#SINK` and
+`#FAILSINK`, and no other.
+
+### What a runner reports of an option case
+
+A runner skips a case, by name and with the first reason that applies:
+
+| The case needs | The runner prints |
+| --- | --- |
+| `#WAS`, `#NOW`, `#RETIRED` or `#REQUIRED`, in an SDK without such an option | `skip "<case>": needs <token>, which this SDK does not have` |
+| more operations than complete with no arguments | `skip "<case>": needs N operations, this SDK offers M` |
+| a feature the SDK was not generated with | `skip "<case>": needs the <feature> feature, which this SDK does not generate` |
+
+A token counts wherever the case holds it, the name included. The second
+`required` case holds `#REQUIRED` in its name alone, so that it too skips in
+an SDK that requires no option.
+
+A section whose every case skips for the first reason passes, and prints
+`option.<name>: inert (every case needs an option this SDK does not have: <tokens>)`.
+So do `was` and `required` in a project that has moved, retired and required
+no option. Any other section prints `option.<name>: ran N of M case(s)`, where
+a refused case counts as run, and fails when no case ran. A `test.json` with
+no `option` section skips them all.
+
+Two settings of a project make a case fail rather than skip:
+
+- An option the project has switched off, where a case sets it by its id, as
+  `rename` does `headers`: the client refuses it. A feature case fails there
+  the same way.
+- `required: true` on an option that has a value already, from the definition
+  or its own default: a client is built without one from the caller, and the
+  first `required` case expects a refusal.
+
+In some SDKs every operation needs an argument, and a runner skips each case
+that calls one. A section that ran nothing fails, so give a case that needs an
+operation or a feature a companion that needs neither, and no option token the
+first does not use. The third `rename` case is one.
+
+## How these sources are checked
 
 In create-sdkgen, `test/corpus.test.ts` checks these sources: every fixture
 compiles and is registered, `test.json` matches them, and every case uses

@@ -1,0 +1,15 @@
+
+basic: set: [
+
+  {
+    name: 'an option set where it was is refused, naming where it is'
+    options: { '#WAS': 'corpus' }
+    refused: 'the #WAS option has moved: set #NOW instead'
+  }
+
+  {
+    name: 'a retired option is refused'
+    options: { '#RETIRED': 'corpus' }
+    refused: 'the #RETIRED option is retired'
+  }
+]

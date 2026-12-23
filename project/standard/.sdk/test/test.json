@@ -2441,6 +2441,107 @@
       }
     }
   },
+  "option": {
+    "rename": {
+      "basic": {
+        "set": [
+          {
+            "name": "an option named by its id reaches the request",
+            "op": [
+              {
+                "op": "#OP1"
+              }
+            ],
+            "options": {
+              "headers": {
+                "x-corpus-option": "by-id"
+              }
+            },
+            "sent": [
+              {
+                "headers": {
+                  "x-corpus-option": "by-id"
+                }
+              }
+            ]
+          },
+          {
+            "feature": [
+              {
+                "active": true,
+                "failStatus": 503,
+                "failTimes": 3,
+                "name": "netsim"
+              },
+              {
+                "active": true,
+                "count": 3,
+                "delay.min": 1,
+                "jitter": false,
+                "name": "retry"
+              }
+            ],
+            "name": "a feature option named by its id reaches the feature",
+            "op": [
+              {
+                "op": "#OP1"
+              }
+            ]
+          },
+          {
+            "name": "an option named by its id is checked where this SDK sets it",
+            "options": {
+              "headers": "corpus"
+            },
+            "refused": "to be map, but found string: corpus"
+          }
+        ]
+      }
+    },
+    "required": {
+      "basic": {
+        "set": [
+          {
+            "name": "a live client without the required #REQUIRED option is refused, naming it",
+            "options": {
+              "test": {
+                "active": false
+              }
+            },
+            "refused": "the #REQUIRED option is required"
+          },
+          {
+            "name": "in test mode the required #REQUIRED option may be left unset",
+            "op": [
+              {
+                "op": "#OP1"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "was": {
+      "basic": {
+        "set": [
+          {
+            "name": "an option set where it was is refused, naming where it is",
+            "options": {
+              "#WAS": "corpus"
+            },
+            "refused": "the #WAS option has moved: set #NOW instead"
+          },
+          {
+            "name": "a retired option is refused",
+            "options": {
+              "#RETIRED": "corpus"
+            },
+            "refused": "the #RETIRED option is retired"
+          }
+        ]
+      }
+    }
+  },
   "primary": {
     "check": {
       "DEF": {

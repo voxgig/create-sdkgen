@@ -1,0 +1,25 @@
+
+basic: set: [
+
+  {
+    name: 'an option named by its id reaches the request'
+    options: { headers: { 'x-corpus-option': 'by-id' } }
+    op: [ { op: '#OP1' } ]
+    sent: [ { headers: { 'x-corpus-option': 'by-id' } } ]
+  }
+
+  {
+    name: 'a feature option named by its id reaches the feature'
+    feature: [
+      { name: 'netsim', active: true, failTimes: 3, failStatus: 503 }
+      { name: 'retry', active: true, count: 3, 'delay.min': 1, jitter: false }
+    ]
+    op: [ { op: '#OP1' } ]
+  }
+
+  {
+    name: 'an option named by its id is checked where this SDK sets it'
+    options: { headers: 'corpus' }
+    refused: 'to be map, but found string: corpus'
+  }
+]
