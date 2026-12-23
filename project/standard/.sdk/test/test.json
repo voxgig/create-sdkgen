@@ -303,7 +303,7 @@
                 "active": true,
                 "header": "x-request-cost",
                 "name": "cost",
-                "perUnit": 0.5,
+                "price": 0.5,
                 "unit": 99
               }
             ],
@@ -341,7 +341,7 @@
                 "active": true,
                 "header": "x-request-cost",
                 "name": "cost",
-                "perUnit": 0.5,
+                "price": 0.5,
                 "unit": 99
               }
             ],
@@ -378,7 +378,7 @@
                 "active": true,
                 "name": "cost",
                 "path": "usage.total_tokens",
-                "perUnit": 0.00001,
+                "price": 0.00001,
                 "unit": 5
               }
             ],
@@ -413,8 +413,10 @@
             "feature": [
               {
                 "active": true,
-                "failStatus": 503,
-                "failTimes": 2,
+                "fail": {
+                  "status": 503,
+                  "times": 2
+                },
                 "name": "netsim"
               },
               {
@@ -424,9 +426,11 @@
               },
               {
                 "active": true,
-                "minDelay": 1,
-                "name": "retry",
-                "retries": 3
+                "count": 3,
+                "delay": {
+                  "min": 1
+                },
+                "name": "retry"
               }
             ],
             "name": "every retry attempt is charged, but attributed as one operation",
@@ -450,24 +454,28 @@
             "feature": [
               {
                 "active": true,
-                "failStatus": 503,
-                "failTimes": 1,
+                "fail": {
+                  "status": 503,
+                  "times": 1
+                },
                 "name": "netsim"
               },
               {
                 "active": true,
                 "header": "x-cost",
                 "name": "cost",
-                "perUnit": 1,
+                "price": 1,
                 "rates": {
                   "*": 5
                 }
               },
               {
                 "active": true,
-                "minDelay": 1,
-                "name": "retry",
-                "retries": 2
+                "count": 2,
+                "delay": {
+                  "min": 1
+                },
+                "name": "retry"
               }
             ],
             "name": "reported and estimated stay apart across attempts of one call",
@@ -504,9 +512,11 @@
               },
               {
                 "active": true,
-                "minDelay": 1,
-                "name": "retry",
-                "retries": 2
+                "count": 2,
+                "delay": {
+                  "min": 1
+                },
+                "name": "retry"
               }
             ],
             "name": "a rejecting transport is still charged per attempt",
@@ -705,7 +715,7 @@
                 "active": true,
                 "budget": 2,
                 "name": "cost",
-                "onBudget": "deny",
+                "overrun": "deny",
                 "unit": 1
               }
             ],
@@ -739,7 +749,7 @@
                 "active": true,
                 "budget": 0,
                 "name": "cost",
-                "onBudget": "deny",
+                "overrun": "deny",
                 "unit": 1
               }
             ],
@@ -773,7 +783,7 @@
               {
                 "active": true,
                 "name": "cost",
-                "onBudget": "deny",
+                "overrun": "deny",
                 "unit": 1
               }
             ],
@@ -948,10 +958,10 @@
               {
                 "active": true,
                 "name": "debug",
-                "onEntry": "#FAILSINK"
+                "sink": "#FAILSINK"
               }
             ],
-            "name": "an onEntry that fails on every call changes no outcome",
+            "name": "a sink that fails on every call changes no outcome",
             "op": [
               {
                 "op": "#OP1"
@@ -1225,8 +1235,10 @@
             "feature": [
               {
                 "active": true,
-                "failStatus": 503,
-                "failTimes": 1,
+                "fail": {
+                  "status": 503,
+                  "times": 1
+                },
                 "name": "netsim"
               }
             ],
@@ -1245,7 +1257,10 @@
             "feature": [
               {
                 "active": true,
-                "latency": 20000,
+                "latency": {
+                  "max": 20000,
+                  "min": 20000
+                },
                 "name": "netsim"
               }
             ],
@@ -1817,16 +1832,20 @@
             "feature": [
               {
                 "active": true,
-                "failStatus": 503,
-                "failTimes": 2,
+                "fail": {
+                  "status": 503,
+                  "times": 2
+                },
                 "name": "netsim"
               },
               {
                 "active": true,
+                "count": 3,
+                "delay": {
+                  "min": 1
+                },
                 "jitter": false,
-                "minDelay": 1,
-                "name": "retry",
-                "retries": 3
+                "name": "retry"
               }
             ],
             "name": "a transient failure is retried until the transport answers",
@@ -1843,19 +1862,23 @@
             "feature": [
               {
                 "active": true,
-                "failStatus": 503,
-                "failTimes": 5,
+                "fail": {
+                  "status": 503,
+                  "times": 5
+                },
                 "name": "netsim"
               },
               {
                 "active": true,
+                "count": 1,
+                "delay": {
+                  "min": 1
+                },
                 "jitter": false,
-                "minDelay": 1,
-                "name": "retry",
-                "retries": 1
+                "name": "retry"
               }
             ],
-            "name": "retries is a ceiling, and the last failure is the answer",
+            "name": "count is a ceiling, and the last failure is the answer",
             "op": [
               {
                 "err": true,
@@ -1870,10 +1893,12 @@
             "feature": [
               {
                 "active": true,
+                "count": 2,
+                "delay": {
+                  "min": 1
+                },
                 "jitter": false,
-                "minDelay": 1,
                 "name": "retry",
-                "retries": 2,
                 "statuses": []
               }
             ],
@@ -1900,11 +1925,13 @@
             "feature": [
               {
                 "active": true,
+                "count": 1,
+                "delay": {
+                  "max": 30,
+                  "min": 7
+                },
                 "jitter": false,
-                "maxDelay": 30,
-                "minDelay": 7,
-                "name": "retry",
-                "retries": 1
+                "name": "retry"
               }
             ],
             "name": "a Retry-After of \"\" is the backoff",
@@ -1938,11 +1965,13 @@
             "feature": [
               {
                 "active": true,
+                "count": 1,
+                "delay": {
+                  "max": 30,
+                  "min": 7
+                },
                 "jitter": false,
-                "maxDelay": 30,
-                "minDelay": 7,
-                "name": "retry",
-                "retries": 1
+                "name": "retry"
               }
             ],
             "name": "a Retry-After of \"-5\" is the backoff",
@@ -1976,11 +2005,13 @@
             "feature": [
               {
                 "active": true,
+                "count": 1,
+                "delay": {
+                  "max": 30,
+                  "min": 7
+                },
                 "jitter": false,
-                "maxDelay": 30,
-                "minDelay": 7,
-                "name": "retry",
-                "retries": 1
+                "name": "retry"
               }
             ],
             "name": "a Retry-After of \"0x10\" is the backoff",
@@ -2014,11 +2045,13 @@
             "feature": [
               {
                 "active": true,
+                "count": 1,
+                "delay": {
+                  "max": 30,
+                  "min": 7
+                },
                 "jitter": false,
-                "maxDelay": 30,
-                "minDelay": 7,
-                "name": "retry",
-                "retries": 1
+                "name": "retry"
               }
             ],
             "name": "a Retry-After of \"1e3\" is the backoff",
@@ -2052,11 +2085,13 @@
             "feature": [
               {
                 "active": true,
+                "count": 1,
+                "delay": {
+                  "max": 30,
+                  "min": 7
+                },
                 "jitter": false,
-                "maxDelay": 30,
-                "minDelay": 7,
-                "name": "retry",
-                "retries": 1
+                "name": "retry"
               }
             ],
             "name": "a Retry-After of \"nan\" is the backoff",
@@ -2090,11 +2125,13 @@
             "feature": [
               {
                 "active": true,
+                "count": 1,
+                "delay": {
+                  "max": 30,
+                  "min": 7
+                },
                 "jitter": false,
-                "maxDelay": 30,
-                "minDelay": 7,
-                "name": "retry",
-                "retries": 1
+                "name": "retry"
               }
             ],
             "name": "a Retry-After of a past date waits no time",
@@ -2128,14 +2165,16 @@
             "feature": [
               {
                 "active": true,
+                "count": 1,
+                "delay": {
+                  "max": 30,
+                  "min": 7
+                },
                 "jitter": false,
-                "maxDelay": 30,
-                "minDelay": 7,
-                "name": "retry",
-                "retries": 1
+                "name": "retry"
               }
             ],
-            "name": "a Retry-After of a date past maxDelay waits, capped at maxDelay",
+            "name": "a Retry-After of a date past delay.max waits, capped at delay.max",
             "op": [
               {
                 "op": "#OP1"
@@ -2166,14 +2205,16 @@
             "feature": [
               {
                 "active": true,
+                "count": 1,
+                "delay": {
+                  "max": 30,
+                  "min": 7
+                },
                 "jitter": false,
-                "maxDelay": 30,
-                "minDelay": 7,
-                "name": "retry",
-                "retries": 1
+                "name": "retry"
               }
             ],
-            "name": "a Retry-After of \"1\" waits, capped at maxDelay",
+            "name": "a Retry-After of \"1\" waits, capped at delay.max",
             "op": [
               {
                 "op": "#OP1"
@@ -2204,11 +2245,13 @@
             "feature": [
               {
                 "active": true,
+                "count": 3,
+                "delay": {
+                  "max": 20000,
+                  "min": 20000
+                },
                 "jitter": false,
-                "maxDelay": 20000,
-                "minDelay": 20000,
-                "name": "retry",
-                "retries": 3
+                "name": "retry"
               }
             ],
             "name": "a cancel during the backoff ends the call as request_aborted",
@@ -2234,10 +2277,12 @@
             "feature": [
               {
                 "active": true,
+                "count": 3,
+                "delay": {
+                  "min": 1
+                },
                 "jitter": false,
-                "minDelay": 1,
-                "name": "retry",
-                "retries": 3
+                "name": "retry"
               }
             ],
             "name": "a cancel while the transport answers ends the call as request_aborted",
@@ -2417,7 +2462,10 @@
             "feature": [
               {
                 "active": true,
-                "latency": 300,
+                "latency": {
+                  "max": 300,
+                  "min": 300
+                },
                 "name": "netsim"
               },
               {
@@ -3100,9 +3148,10 @@
             "match": {
               "out": {
                 "base": "http://localhost:8000",
-                "entity": {},
-                "prefix": "",
-                "suffix": ""
+                "path": {
+                  "prefix": "",
+                  "suffix": ""
+                }
               }
             }
           },
@@ -3111,11 +3160,10 @@
               "config": {
                 "options": {
                   "base": "http://cbase.example",
-                  "entity": {
-                    "foo": {}
-                  },
-                  "prefix": "cpre-",
-                  "suffix": "csuf-"
+                  "path": {
+                    "prefix": "cpre-",
+                    "suffix": "csuf-"
+                  }
                 }
               },
               "options": {}
@@ -3123,13 +3171,10 @@
             "match": {
               "out": {
                 "base": "http://cbase.example",
-                "entity": {
-                  "foo": {
-                    "alias": {}
-                  }
-                },
-                "prefix": "cpre-",
-                "suffix": "csuf-"
+                "path": {
+                  "prefix": "cpre-",
+                  "suffix": "csuf-"
+                }
               }
             }
           },
@@ -3138,23 +3183,19 @@
               "config": {},
               "options": {
                 "base": "http://cbase.example",
-                "entity": {
-                  "foo": {}
-                },
-                "prefix": "cpre-",
-                "suffix": "csuf-"
+                "path": {
+                  "prefix": "cpre-",
+                  "suffix": "csuf-"
+                }
               }
             },
             "match": {
               "out": {
                 "base": "http://cbase.example",
-                "entity": {
-                  "foo": {
-                    "alias": {}
-                  }
-                },
-                "prefix": "cpre-",
-                "suffix": "csuf-"
+                "path": {
+                  "prefix": "cpre-",
+                  "suffix": "csuf-"
+                }
               }
             }
           }
@@ -3192,7 +3233,9 @@
               "opname": "list",
               "options": {
                 "allow": {
-                  "op": "list"
+                  "op": [
+                    "list"
+                  ]
                 }
               }
             },
@@ -3233,7 +3276,9 @@
               "opname": "list",
               "options": {
                 "allow": {
-                  "op": "load"
+                  "op": [
+                    "load"
+                  ]
                 }
               }
             },
@@ -3262,7 +3307,9 @@
               "opname": "list",
               "options": {
                 "allow": {
-                  "op": "list"
+                  "op": [
+                    "list"
+                  ]
                 }
               }
             },
@@ -3313,7 +3360,9 @@
               "opname": "list",
               "options": {
                 "allow": {
-                  "op": "list"
+                  "op": [
+                    "list"
+                  ]
                 }
               }
             },
@@ -3370,7 +3419,9 @@
               "opname": "list",
               "options": {
                 "allow": {
-                  "op": "list"
+                  "op": [
+                    "list"
+                  ]
                 }
               }
             },
@@ -3420,7 +3471,9 @@
               "opname": "list",
               "options": {
                 "allow": {
-                  "op": "list"
+                  "op": [
+                    "list"
+                  ]
                 }
               },
               "reqmatch": {
@@ -3475,7 +3528,9 @@
               "opname": "list",
               "options": {
                 "allow": {
-                  "op": "list"
+                  "op": [
+                    "list"
+                  ]
                 }
               },
               "reqmatch": {
@@ -3519,7 +3574,9 @@
               "opname": "list",
               "options": {
                 "allow": {
-                  "op": "list"
+                  "op": [
+                    "list"
+                  ]
                 }
               }
             },
@@ -3560,7 +3617,9 @@
               "opname": "list",
               "options": {
                 "allow": {
-                  "op": "list"
+                  "op": [
+                    "list"
+                  ]
                 }
               },
               "reqmatch": {
@@ -3607,7 +3666,9 @@
               "opname": "list",
               "options": {
                 "allow": {
-                  "op": "list"
+                  "op": [
+                    "list"
+                  ]
                 }
               },
               "reqmatch": {
@@ -3669,7 +3730,9 @@
               "opname": "create",
               "options": {
                 "allow": {
-                  "op": "create"
+                  "op": [
+                    "create"
+                  ]
                 },
                 "params": {
                   "course_id": "c01"
@@ -3748,7 +3811,9 @@
               "opname": "create",
               "options": {
                 "allow": {
-                  "op": "create"
+                  "op": [
+                    "create"
+                  ]
                 },
                 "params": {
                   "courseId": "c01"
@@ -3830,7 +3895,9 @@
               "opname": "create",
               "options": {
                 "allow": {
-                  "op": "create"
+                  "op": [
+                    "create"
+                  ]
                 }
               }
             },
@@ -3906,7 +3973,9 @@
               "opname": "create",
               "options": {
                 "allow": {
-                  "op": "create"
+                  "op": [
+                    "create"
+                  ]
                 }
               }
             },
@@ -3961,7 +4030,9 @@
               "opname": "list",
               "options": {
                 "allow": {
-                  "op": "list"
+                  "op": [
+                    "list"
+                  ]
                 }
               }
             },
@@ -4026,7 +4097,9 @@
               "opname": "list",
               "options": {
                 "allow": {
-                  "op": "list"
+                  "op": [
+                    "list"
+                  ]
                 }
               }
             },
@@ -4102,7 +4175,9 @@
               "opname": "create",
               "options": {
                 "allow": {
-                  "op": "create"
+                  "op": [
+                    "create"
+                  ]
                 }
               },
               "reqdata": {
@@ -4184,7 +4259,9 @@
               "opname": "create",
               "options": {
                 "allow": {
-                  "op": "create"
+                  "op": [
+                    "create"
+                  ]
                 }
               },
               "reqdata": {
@@ -4280,7 +4357,9 @@
               "opname": "create",
               "options": {
                 "allow": {
-                  "op": "create"
+                  "op": [
+                    "create"
+                  ]
                 }
               },
               "reqdata": {
@@ -4376,7 +4455,9 @@
               "opname": "create",
               "options": {
                 "allow": {
-                  "op": "create"
+                  "op": [
+                    "create"
+                  ]
                 }
               },
               "reqdata": {
@@ -4469,7 +4550,9 @@
               "opname": "list",
               "options": {
                 "allow": {
-                  "op": "list"
+                  "op": [
+                    "list"
+                  ]
                 }
               }
             },
@@ -4529,7 +4612,9 @@
               "opname": "list",
               "options": {
                 "allow": {
-                  "op": "list"
+                  "op": [
+                    "list"
+                  ]
                 }
               },
               "reqmatch": {
@@ -4628,8 +4713,10 @@
         "setup": {
           "a": {
             "base": "BASE-",
-            "prefix": "PREFIX-",
-            "suffix": "SUFFIX-"
+            "path": {
+              "prefix": "PREFIX-",
+              "suffix": "SUFFIX-"
+            }
           }
         }
       },
@@ -5097,7 +5184,6 @@
           "a": {
             "apikey": "APIKEY01",
             "auth": {
-              "basic": false,
               "prefix": ""
             }
           }
@@ -6556,14 +6642,14 @@
               "out": {
                 "credential": {
                   "needs": [
-                    "apikey",
-                    "secret"
+                    "username",
+                    "password"
                   ],
                   "off": false,
                   "sent": false,
                   "unset": [
-                    "apikey",
-                    "secret"
+                    "username",
+                    "password"
                   ]
                 }
               },
@@ -6576,7 +6662,7 @@
             "match": {
               "out": {
                 "err": {
-                  "message": "request: 403: Forbidden: the apikey and secret options are not set"
+                  "message": "request: 403: Forbidden: the username and password options are not set"
                 },
                 "status": 403,
                 "statusText": "Forbidden"
@@ -6588,13 +6674,13 @@
               "out": {
                 "credential": {
                   "needs": [
-                    "apikey",
-                    "secret"
+                    "username",
+                    "password"
                   ],
                   "off": false,
                   "sent": false,
                   "unset": [
-                    "apikey"
+                    "username"
                   ]
                 }
               },
@@ -6607,7 +6693,7 @@
             "match": {
               "out": {
                 "err": {
-                  "message": "request: 401: Unauthorized: the apikey option is not set"
+                  "message": "request: 401: Unauthorized: the username option is not set"
                 },
                 "status": 401,
                 "statusText": "Unauthorized"
@@ -6649,8 +6735,8 @@
               "out": {
                 "credential": {
                   "needs": [
-                    "apikey",
-                    "secret"
+                    "username",
+                    "password"
                   ],
                   "off": true,
                   "sent": false,
@@ -7001,7 +7087,9 @@
           {
             "ctx": {
               "options": {
-                "maxBuffer": 8
+                "limit": {
+                  "buffer": 8
+                }
               },
               "point": {
                 "response": {
@@ -7031,12 +7119,14 @@
                 }
               }
             },
-            "name": "raw: a body of exactly maxBuffer bytes is read"
+            "name": "raw: a body of exactly limit.buffer bytes is read"
           },
           {
             "ctx": {
               "options": {
-                "maxBuffer": 8
+                "limit": {
+                  "buffer": 8
+                }
               },
               "point": {
                 "response": {
@@ -7057,13 +7147,15 @@
                 "status": 200
               }
             },
-            "err": "response: body of 10 bytes exceeds maxBuffer (8 bytes)",
-            "name": "raw: a declared length past maxBuffer is refused before the body is read"
+            "err": "response: body of 10 bytes exceeds limit.buffer (8 bytes)",
+            "name": "raw: a declared length past limit.buffer is refused before the body is read"
           },
           {
             "ctx": {
               "options": {
-                "maxBuffer": 8
+                "limit": {
+                  "buffer": 8
+                }
               },
               "point": {
                 "response": {
@@ -7083,7 +7175,7 @@
                 "status": 200
               }
             },
-            "err": "response: body is longer than maxBuffer (8 bytes)",
+            "err": "response: body is longer than limit.buffer (8 bytes)",
             "name": "raw: an undeclared length is counted as the body is read"
           },
           {
@@ -7135,7 +7227,9 @@
                 }
               },
               "options": {
-                "maxBuffer": 4
+                "limit": {
+                  "buffer": 4
+                }
               },
               "point": {
                 "response": {
@@ -7158,8 +7252,8 @@
                 "status": 200
               }
             },
-            "err": "response: body is longer than maxBuffer (4 bytes)",
-            "name": "raw: bytes past maxBuffer are refused"
+            "err": "response: body is longer than limit.buffer (4 bytes)",
+            "name": "raw: bytes past limit.buffer are refused"
           }
         ]
       }

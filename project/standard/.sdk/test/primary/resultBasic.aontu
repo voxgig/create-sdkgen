@@ -22,15 +22,15 @@ basic: set: [
   }
 
   { ctx:{response:{status:403,statusText:'Forbidden'},result:{},
-      out:credential:{sent:false,off:false,needs:['apikey','secret'],unset:['apikey','secret']}},
+      out:credential:{sent:false,off:false,needs:['username','password'],unset:['username','password']}},
     match:out:{status:403,statusText:'Forbidden',
-      err:message:'request: 403: Forbidden: the apikey and secret options are not set'}
+      err:message:'request: 403: Forbidden: the username and password options are not set'}
   }
 
   { ctx:{response:{status:401,statusText:'Unauthorized'},result:{},
-      out:credential:{sent:false,off:false,needs:['apikey','secret'],unset:['apikey']}},
+      out:credential:{sent:false,off:false,needs:['username','password'],unset:['username']}},
     match:out:{status:401,statusText:'Unauthorized',
-      err:message:'request: 401: Unauthorized: the apikey option is not set'}
+      err:message:'request: 401: Unauthorized: the username option is not set'}
   }
 
   { ctx:{response:{status:401,statusText:'Unauthorized'},result:{},
@@ -40,7 +40,7 @@ basic: set: [
   }
 
   { ctx:{response:{status:403,statusText:'Forbidden'},result:{},
-      out:credential:{sent:false,off:true,needs:['apikey','secret'],unset:[]}},
+      out:credential:{sent:false,off:true,needs:['username','password'],unset:[]}},
     match:out:{status:403,statusText:'Forbidden',
       err:message:'request: 403: Forbidden: auth is switched off for this client'}
   }

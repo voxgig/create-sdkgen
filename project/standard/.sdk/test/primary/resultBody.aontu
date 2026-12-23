@@ -4,7 +4,7 @@ basic: set: [
 ]
 
 
-# A raw success body, read up to the `maxBuffer` option. In the response,
+# A raw success body, read up to the `limit.buffer` option. In the response,
 # `bytes$` is a body of latin1 bytes; a binary read answers in its transfer.
 
 raw: set: [
@@ -38,9 +38,9 @@ raw: set: [
   }
 
   {
-    name: 'raw: a body of exactly maxBuffer bytes is read'
+    name: 'raw: a body of exactly limit.buffer bytes is read'
     ctx: {
-      options: { maxBuffer: 8 }
+      options: { limit: { buffer: 8 } }
       point: { response: { kind: 'raw', media: 'text/plain' } }
       response: {
         status: 200
@@ -53,9 +53,9 @@ raw: set: [
   }
 
   {
-    name: 'raw: a declared length past maxBuffer is refused before the body is read'
+    name: 'raw: a declared length past limit.buffer is refused before the body is read'
     ctx: {
-      options: { maxBuffer: 8 }
+      options: { limit: { buffer: 8 } }
       point: { response: { kind: 'raw', media: 'text/plain' } }
       response: {
         status: 200
@@ -64,13 +64,13 @@ raw: set: [
       }
       result: { status: 200, headers: {} }
     }
-    err: 'response: body of 10 bytes exceeds maxBuffer (8 bytes)'
+    err: 'response: body of 10 bytes exceeds limit.buffer (8 bytes)'
   }
 
   {
     name: 'raw: an undeclared length is counted as the body is read'
     ctx: {
-      options: { maxBuffer: 8 }
+      options: { limit: { buffer: 8 } }
       point: { response: { kind: 'raw', media: 'text/plain' } }
       response: {
         status: 200
@@ -79,7 +79,7 @@ raw: set: [
       }
       result: { status: 200, headers: {} }
     }
-    err: 'response: body is longer than maxBuffer (8 bytes)'
+    err: 'response: body is longer than limit.buffer (8 bytes)'
   }
 
   {
@@ -98,9 +98,9 @@ raw: set: [
   }
 
   {
-    name: 'raw: bytes past maxBuffer are refused'
+    name: 'raw: bytes past limit.buffer are refused'
     ctx: {
-      options: { maxBuffer: 4 }
+      options: { limit: { buffer: 4 } }
       point: { response: { kind: 'raw', media: 'audio/wav', binary: true } }
       ctrl: { transfer: { slot: 'audio', direction: 'read' } }
       response: {
@@ -110,7 +110,7 @@ raw: set: [
       }
       result: { status: 200, headers: {} }
     }
-    err: 'response: body is longer than maxBuffer (4 bytes)'
+    err: 'response: body is longer than limit.buffer (4 bytes)'
   }
 
 ]
