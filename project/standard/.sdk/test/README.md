@@ -91,8 +91,8 @@ basic: set: [
   {
     name: 'a transient failure is retried until the transport answers'
     feature: [
-      { name: 'netsim', active: true, failTimes: 2, failStatus: 503 }
-      { name: 'retry', active: true, retries: 3, minDelay: 1, jitter: false }
+      { name: 'netsim', active: true, fail: { times: 2, status: 503 } }
+      { name: 'retry', active: true, count: 3, delay: { min: 1 }, jitter: false }
     ]
     op: [ { op: '#OP1' } ]
     out: { attempts: 2 }
@@ -112,7 +112,7 @@ function was called with. A case with `refused` builds no client at all.
 | Field | Meaning |
 | --- | --- |
 | `name` | Names the case in every skip and failure message. |
-| `feature` | The client's `feature` option, as a list of `{ name, active, ...options }`. Position is the order features are added, which is the order a transport wrapper nests in, so a case that depends on it (cost inside the cache) states it. An option is named by the key the feature reads, such as `minDelay`, or by its id within the feature, such as `'delay.min'`. |
+| `feature` | The client's `feature` option, as a list of `{ name, active, ...options }`, each option under its id within the feature, such as `count` or `'delay.min'` for `retry`. Position is the order features are added, which is the order a transport wrapper nests in, so a case that depends on it (cost inside the cache) states it. |
 | `options` | The client's options beside `feature`, such as `{ headers: { 'x-tenant': 'a' } }`. Each is named by its id, the name of its record under `main: kit: option` in the model, and the runner sets it where this SDK takes it, which a project may have moved. |
 | `refused` | Building the client from `feature` and `options` fails, with an error whose message contains this text, such as the name of a misspelt option. No step runs, so a refused case carries only `name`, `feature` and `options` beside it. |
 | `res` | The scripted transport's answers, used in order. The last one repeats, so a case need not count attempts. |

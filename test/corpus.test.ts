@@ -247,16 +247,16 @@ describe('shared test corpus', () => {
         'request: 401: Unauthorized: the apikey option is not set' ===
         message(401, none(['apikey'], ['apikey']))],
       ['403 with both options unset names both',
-        'request: 403: Forbidden: the apikey and secret options are not set' ===
-        message(403, none(['apikey', 'secret'], ['apikey', 'secret']))],
+        'request: 403: Forbidden: the username and password options are not set' ===
+        message(403, none(['username', 'password'], ['username', 'password']))],
       ['only the unset option of two is named',
-        'request: 401: Unauthorized: the apikey option is not set' ===
-        message(401, none(['apikey', 'secret'], ['apikey']))],
+        'request: 401: Unauthorized: the username option is not set' ===
+        message(401, none(['username', 'password'], ['username']))],
       ['auth switched off says so, whatever is unset',
         'request: 401: Unauthorized: auth is switched off for this client' ===
         message(401, none(['apikey'], ['apikey'], true)) &&
         'request: 403: Forbidden: auth is switched off for this client' ===
-        message(403, none(['apikey', 'secret'], [], true))],
+        message(403, none(['username', 'password'], [], true))],
       ['every option set adds nothing',
         'request: 401: Unauthorized' === message(401, none(['apikey'], []))],
       ['a credential placed leaves the message as it was',
@@ -581,7 +581,7 @@ describe('shared option corpus', () => {
       ['rename: a retry count and a delay set by id reach the feature', () => cases('rename').some((k: any) => {
         const [netsim, retry] = ['netsim', 'retry'].map((name: string) =>
           (k.feature ?? []).find((f: any) => name === f.name))
-        return passes(k) && RETRY_COUNT < netsim?.failTimes && netsim.failTimes <= retry?.count &&
+        return passes(k) && RETRY_COUNT < netsim?.['fail.times'] && netsim['fail.times'] <= retry?.count &&
           own(retry, 'delay.min')
       })],
       ['rename: a value of the wrong type, set by the id of its option, is refused', () => cases('rename').some((k: any) =>
@@ -847,8 +847,8 @@ describe('the body codec sections', () => {
       ['resultBody.raw: text under $body, a binary read, and both bounds', () =>
         codecSet('resultBody', 'raw').some((e: any) => null != e.match?.ctx?.result?.body?.['$body']) &&
         codecSet('resultBody', 'raw').some((e: any) => null != e.match?.ctx?.ctrl?.transfer?.bytes) &&
-        errs('resultBody', 'raw').some((e: string) => /bytes exceeds maxBuffer/.test(e)) &&
-        errs('resultBody', 'raw').some((e: string) => /is longer than maxBuffer/.test(e))],
+        errs('resultBody', 'raw').some((e: string) => /bytes exceeds limit\.buffer/.test(e)) &&
+        errs('resultBody', 'raw').some((e: string) => /is longer than limit\.buffer/.test(e))],
       ['clean.binary: a raw, a multipart and a form body described, text kept', () =>
         described('audio/wav') && described('multipart/form-data; boundary=BOUNDARY') &&
         described('application/x-www-form-urlencoded') &&

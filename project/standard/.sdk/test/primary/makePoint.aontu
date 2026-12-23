@@ -7,7 +7,7 @@ basic: set: [
     ctx: {
       opname: 'list'
       entity: { name: 'planet' }
-      options: { allow: { op: 'list' } }
+      options: { allow: { op: ['list'] } }
       config: { entity: { planet: { op: { list: { points: [
         { method: 'GET', path: ['api', 'planet'], select: {} }
       ] } } } } }
@@ -21,7 +21,7 @@ basic: set: [
     ctx: {
       opname: 'list'
       entity: { name: 'planet' }
-      options: { allow: { op: 'load' } }
+      options: { allow: { op: ['load'] } }
       config: { entity: { planet: { op: { list: { points: [
         { method: 'GET', path: ['api', 'planet'], select: {} }
       ] } } } } }
@@ -35,7 +35,7 @@ basic: set: [
     ctx: {
       opname: 'list'
       entity: { name: 'planet' }
-      options: { allow: { op: 'list' } }
+      options: { allow: { op: ['list'] } }
       config: { entity: { planet: { op: { list: { points: [] } } } } }
     }
     match: { out: { code: 'point_no_points' } }
@@ -45,7 +45,7 @@ basic: set: [
     ctx: {
       opname: 'list'
       entity: { name: 'planet' }
-      options: { allow: { op: 'list' } }
+      options: { allow: { op: ['list'] } }
       match: { id: 'p01' }
       config: { entity: { planet: { op: { list: { points: [
         { method: 'GET', path: ['byid'], select: { exist: ['id'] } }
@@ -59,7 +59,7 @@ basic: set: [
     ctx: {
       opname: 'list'
       entity: { name: 'planet' }
-      options: { allow: { op: 'list' } }
+      options: { allow: { op: ['list'] } }
       match: { name: 'earth' }
       config: { entity: { planet: { op: { list: { points: [
         { method: 'GET', path: ['byid'], select: { exist: ['id'] } }
@@ -75,7 +75,7 @@ basic: set: [
     ctx: {
       opname: 'list'
       entity: { name: 'planet' }
-      options: { allow: { op: 'list' } }
+      options: { allow: { op: ['list'] } }
       reqmatch: { '$action': 'stop' }
       config: { entity: { planet: { op: { list: { points: [
         { method: 'POST', path: ['start'], select: { '$action': 'start' } }
@@ -91,7 +91,7 @@ basic: set: [
     ctx: {
       opname: 'list'
       entity: { name: 'planet' }
-      options: { allow: { op: 'list' } }
+      options: { allow: { op: ['list'] } }
       reqmatch: { '$action': 'nope' }
       config: { entity: { planet: { op: { list: { points: [
         { method: 'POST', path: ['start'], select: { '$action': 'start' } }
@@ -107,7 +107,7 @@ basic: set: [
     ctx: {
       opname: 'list'
       entity: { name: 'planet' }
-      options: { allow: { op: 'list' } }
+      options: { allow: { op: ['list'] } }
       config: { entity: { planet: { op: { list: { points: [
         { method: 'DELETE', path: ['api', 'planet', 'all'], select: { '$action': 'purge' } }
       ] } } } } }
@@ -119,7 +119,7 @@ basic: set: [
     ctx: {
       opname: 'list'
       entity: { name: 'planet' }
-      options: { allow: { op: 'list' } }
+      options: { allow: { op: ['list'] } }
       reqmatch: { '$action': 'purge' }
       config: { entity: { planet: { op: { list: { points: [
         { method: 'DELETE', path: ['api', 'planet', 'all'], select: { '$action': 'purge' } }
@@ -133,7 +133,7 @@ basic: set: [
     ctx: {
       opname: 'list'
       entity: { name: 'planet' }
-      options: { allow: { op: 'list' } }
+      options: { allow: { op: ['list'] } }
       reqmatch: { '$action': 'nope' }
       config: { entity: { planet: { op: { list: { points: [
         { method: 'GET', path: ['api', 'planet'], select: {} }
@@ -152,7 +152,7 @@ basic: set: [
     ctx: {
       opname: 'create'
       entity: { name: 'payment' }
-      options: { allow: { op: 'create' }, params: { course_id: 'c01' } }
+      options: { allow: { op: ['create'] }, params: { course_id: 'c01' } }
       data: {}
       config: { entity: { payment: { op: { create: { points: [
         { method: 'POST', parts: ['course', '{course_id}', 'pay'],
@@ -171,7 +171,7 @@ basic: set: [
     ctx: {
       opname: 'create'
       entity: { name: 'payment' }
-      options: { allow: { op: 'create' }, params: { courseId: 'c01' } }
+      options: { allow: { op: ['create'] }, params: { courseId: 'c01' } }
       data: {}
       config: { entity: { payment: { op: { create: { points: [
         { method: 'POST', parts: ['course', '{course_id}', 'pay'],
@@ -190,7 +190,7 @@ basic: set: [
     ctx: {
       opname: 'create'
       entity: { name: 'payment' }
-      options: { allow: { op: 'create' } }
+      options: { allow: { op: ['create'] } }
       match: { course_id: 'c01' }
       data: {}
       config: { entity: { payment: { op: { create: { points: [
@@ -210,7 +210,7 @@ basic: set: [
     ctx: {
       opname: 'create'
       entity: { name: 'payment' }
-      options: { allow: { op: 'create' } }
+      options: { allow: { op: ['create'] } }
       data: {}
       config: { entity: { payment: { op: { create: { points: [
         { method: 'POST', parts: ['course', '{course_id}', 'pay'],
@@ -227,7 +227,7 @@ basic: set: [
     ctx: {
       opname: 'list'
       entity: { name: 'payment' }
-      options: { allow: { op: 'list' } }
+      options: { allow: { op: ['list'] } }
       match: {}
       data: { status: 'open' }
       config: { entity: { payment: { op: { list: { points: [
@@ -243,7 +243,7 @@ basic: set: [
     ctx: {
       opname: 'list'
       entity: { name: 'payment' }
-      options: { allow: { op: 'list' } }
+      options: { allow: { op: ['list'] } }
       match: {}
       data: { course_id: 'c01' }
       config: { entity: { payment: { op: { list: { points: [
@@ -266,7 +266,7 @@ basic: set: [
     ctx: {
       opname: 'create'
       entity: { name: 'payment' }
-      options: { allow: { op: 'create' } }
+      options: { allow: { op: ['create'] } }
       reqdata: { course_id: 'c01' }
       data: {}
       config: { entity: { payment: { op: { create: { points: [
@@ -286,7 +286,7 @@ basic: set: [
     ctx: {
       opname: 'create'
       entity: { name: 'payment' }
-      options: { allow: { op: 'create' } }
+      options: { allow: { op: ['create'] } }
       reqdata: { courseId: 'c01' }
       data: {}
       config: { entity: { payment: { op: { create: { points: [
@@ -308,7 +308,7 @@ basic: set: [
     ctx: {
       opname: 'create'
       entity: { name: 'payment' }
-      options: { allow: { op: 'create' } }
+      options: { allow: { op: ['create'] } }
       reqdata: { course_id: 'c01' }
       data: {}
       config: { entity: { payment: { op: { create: { points: [
@@ -330,7 +330,7 @@ basic: set: [
     ctx: {
       opname: 'create'
       entity: { name: 'payment' }
-      options: { allow: { op: 'create' } }
+      options: { allow: { op: ['create'] } }
       match: { school_id: 's01' }
       reqdata: { course_id: 'c01' }
       data: {}
@@ -357,7 +357,7 @@ basic: set: [
     ctx: {
       opname: 'list'
       entity: { name: 'payment' }
-      options: { allow: { op: 'list' } }
+      options: { allow: { op: ['list'] } }
       match: {}
       config: { entity: { payment: { op: { list: { points: [
         { method: 'GET', parts: ['course', '{course_id}', 'pay'],
@@ -376,7 +376,7 @@ basic: set: [
     ctx: {
       opname: 'list'
       entity: { name: 'planet' }
-      options: { allow: { op: 'list' } }
+      options: { allow: { op: ['list'] } }
       match: {}
       reqmatch: { '$action': 'start' }
       config: { entity: { planet: { op: { list: { points: [

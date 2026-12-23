@@ -22,7 +22,7 @@ basic: set: [
 
   {
     name: 'a reported header counts as reported, not estimated, and beats the unit'
-    feature: [ { name: 'cost', active: true, header: 'x-request-cost', perUnit: 0.5, unit: 99 } ]
+    feature: [ { name: 'cost', active: true, header: 'x-request-cost', price: 0.5, unit: 99 } ]
     res: [ { status: 200, headers: { 'x-request-cost': '4' }, body: { ok: true } } ]
     op: [ { op: '#OP1' } ]
     out: { total: { amount: 2, reported: 2, estimated: 0 }, last: { source: 'header' } }
@@ -30,7 +30,7 @@ basic: set: [
 
   {
     name: 'a plain header map is matched case-insensitively'
-    feature: [ { name: 'cost', active: true, header: 'x-request-cost', perUnit: 0.5, unit: 99 } ]
+    feature: [ { name: 'cost', active: true, header: 'x-request-cost', price: 0.5, unit: 99 } ]
     res: [ { status: 200, headers: { 'X-Request-Cost': '4' }, body: { ok: true } } ]
     out: { total: { amount: 2, reported: 2 }, last: { source: 'header' } }
     op: [ { op: '#OP1' } ]
@@ -38,7 +38,7 @@ basic: set: [
 
   {
     name: 'a body usage figure prices the whole call, replacing the per-attempt estimate'
-    feature: [ { name: 'cost', active: true, path: 'usage.total_tokens', perUnit: 0.00001, unit: 5 } ]
+    feature: [ { name: 'cost', active: true, path: 'usage.total_tokens', price: 0.00001, unit: 5 } ]
     res: [ { status: 200, body: { usage: { total_tokens: 1000 } } } ]
     op: [ { op: '#OP1' } ]
     out: { total: { amount: 0.01, reported: 0.01, estimated: 0 }, last: { source: 'body' } }
@@ -49,9 +49,9 @@ basic: set: [
   {
     name: 'every retry attempt is charged, but attributed as one operation'
     feature: [
-      { name: 'netsim', active: true, failTimes: 2, failStatus: 503 }
+      { name: 'netsim', active: true, fail: { times: 2, status: 503 } }
       { name: 'cost', active: true, unit: 1 }
-      { name: 'retry', active: true, retries: 3, minDelay: 1 }
+      { name: 'retry', active: true, count: 3, delay: { min: 1 } }
     ]
     op: [ { op: '#OP1' } ]
     out: { total: { calls: 1, attempts: 3, amount: 3 }, last: { attempts: 3 } }
@@ -60,9 +60,9 @@ basic: set: [
   {
     name: 'reported and estimated stay apart across attempts of one call'
     feature: [
-      { name: 'netsim', active: true, failTimes: 1, failStatus: 503 }
-      { name: 'cost', active: true, header: 'x-cost', perUnit: 1, rates: { '*': 5 } }
-      { name: 'retry', active: true, retries: 2, minDelay: 1 }
+      { name: 'netsim', active: true, fail: { times: 1, status: 503 } }
+      { name: 'cost', active: true, header: 'x-cost', price: 1, rates: { '*': 5 } }
+      { name: 'retry', active: true, count: 2, delay: { min: 1 } }
     ]
     res: [ { status: 200, headers: { 'x-cost': '2' }, body: { ok: true } } ]
     op: [ { op: '#OP1' } ]
@@ -73,7 +73,7 @@ basic: set: [
     name: 'a rejecting transport is still charged per attempt'
     feature: [
       { name: 'cost', active: true, unit: 1 }
-      { name: 'retry', active: true, retries: 2, minDelay: 1 }
+      { name: 'retry', active: true, count: 2, delay: { min: 1 } }
     ]
     res: [ { throw: true } ]
     op: [ { op: '#OP1', err: true } ]
@@ -136,21 +136,21 @@ basic: set: [
 
   {
     name: 'deny refuses the call once the budget is spent, before the network'
-    feature: [ { name: 'cost', active: true, unit: 1, budget: 2, onBudget: 'deny' } ]
+    feature: [ { name: 'cost', active: true, unit: 1, budget: 2, overrun: 'deny' } ]
     op: [ { op: '#OP1' }, { op: '#OP1' }, { op: '#OP1', err: 'cost_budget' } ]
     out: { total: { calls: 2, attempts: 2, amount: 2 }, budget: { exceeded: true } }
   }
 
   {
     name: 'an explicit budget of zero means no ceiling'
-    feature: [ { name: 'cost', active: true, unit: 1, budget: 0, onBudget: 'deny' } ]
+    feature: [ { name: 'cost', active: true, unit: 1, budget: 0, overrun: 'deny' } ]
     op: [ { op: '#OP1' }, { op: '#OP1' }, { op: '#OP1' }, { op: '#OP1' }, { op: '#OP1' } ]
     out: { total: { calls: 5, amount: 5 } }
   }
 
   {
     name: 'an omitted budget means no ceiling either'
-    feature: [ { name: 'cost', active: true, unit: 1, onBudget: 'deny' } ]
+    feature: [ { name: 'cost', active: true, unit: 1, overrun: 'deny' } ]
     op: [ { op: '#OP1' }, { op: '#OP1' }, { op: '#OP1' }, { op: '#OP1' }, { op: '#OP1' } ]
     out: { total: { calls: 5, amount: 5 } }
   }

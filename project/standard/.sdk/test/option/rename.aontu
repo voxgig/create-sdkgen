@@ -11,7 +11,7 @@ basic: set: [
   {
     name: 'a feature option named by its id reaches the feature'
     feature: [
-      { name: 'netsim', active: true, failTimes: 3, failStatus: 503 }
+      { name: 'netsim', active: true, 'fail.times': 3, 'fail.status': 503 }
       { name: 'retry', active: true, count: 3, 'delay.min': 1, jitter: false }
     ]
     op: [ { op: '#OP1' } ]

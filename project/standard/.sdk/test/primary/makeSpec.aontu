@@ -2,8 +2,7 @@
 DEF: {
   setup: a: {
     base: 'BASE-',
-    prefix: 'PREFIX-',
-    suffix: 'SUFFIX-',
+    path: { prefix: 'PREFIX-', suffix: 'SUFFIX-' },
   }
 }
 

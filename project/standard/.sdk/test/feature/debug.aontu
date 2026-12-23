@@ -9,8 +9,8 @@ basic: set: [
   }
 
   {
-    name: 'an onEntry that fails on every call changes no outcome'
-    feature: [ { name: 'debug', active: true, onEntry: '#FAILSINK' } ]
+    name: 'a sink that fails on every call changes no outcome'
+    feature: [ { name: 'debug', active: true, sink: '#FAILSINK' } ]
     op: [ { op: '#OP1' }, { op: '#OP1' } ]
     sink: [ { op: '#OP1' }, { op: '#OP1' } ]
     out: { entries: [ { op: '#OP1' }, { op: '#OP1' } ] }
