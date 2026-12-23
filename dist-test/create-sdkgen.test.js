@@ -196,8 +196,10 @@ async function scaffold(over = {}) {
         '@voxgig/sdkgen': '4.30.0',
         '@voxgig/docgen': '0.27.0',
     };
-    const LIBRARY_FLOORS = {
-        'aontu': '>=0.76.3',
+    // aontu is capped below the release that renames `top`, which the
+    // toolchain's models still write (voxgig/apidef#249).
+    const LIBRARY_RANGES = {
+        'aontu': '>=0.76.3 <0.77.0',
         'jostraca': '>=0.43.0',
     };
     const TILDE_RANGE_RE = /^~\d+\.\d+\.\d+$/;
@@ -216,8 +218,8 @@ async function scaffold(over = {}) {
             node_assert_1.default.match(range, TILDE_RANGE_RE, name + ': ' + range);
             node_assert_1.default.ok(atLeast(range.slice(1), min), name + ': ' + range + ' is below ' + min);
         }
-        for (const [name, floor] of Object.entries(LIBRARY_FLOORS)) {
-            node_assert_1.default.equal(pkg.devDependencies[name], floor, name);
+        for (const [name, range] of Object.entries(LIBRARY_RANGES)) {
+            node_assert_1.default.equal(pkg.devDependencies[name], range, name);
         }
     });
     (0, node_test_1.test)('sdk-package-json-substitutes-name', async () => {

@@ -292,18 +292,20 @@ If you customize the model and add your own examples, keep them **model-driven**
 
 `.sdk/test/test.json` is the corpus every generated SDK's suite runs: the
 struct library's cases, the utility functions every operation goes through
-(`primary`) and feature behaviour (`feature`), compiled from the `.aontu`
-sources beside it by `npm run test-model`. create-sdkgen owns it, and a
-re-scaffold refreshes it. `.sdk/test/README.md` documents how a case is
-written, including every field and token the feature corpus runners read; a
-project can add a feature section of its own.
+(`primary`), feature behaviour (`feature`) and what a client does with its
+options (`option`), compiled from the `.aontu` sources beside it by
+`npm run test-model`. create-sdkgen owns it, and a re-scaffold refreshes it.
+`.sdk/test/README.md` documents how a case is written, including every field
+and token the feature and option corpus runners read, and which targets have
+such a runner; a project can add a feature or option section of its own.
 
 In this repository the sources are under `project/standard/.sdk/test/`. After
 editing one, recompile `test.json` in a scaffolded project with
 `npm run test-model` and copy back only the sections that changed.
 `test/corpus.test.ts` fails on drift between the two, on a case that uses a
-field or token no runner reads, and on a section that stops pinning the
-behaviour it was written for.
+field or token no runner reads, on a section that stops pinning the behaviour
+it was written for, and on an option section that would run no case, and so
+fail, in an SDK whose every operation needs an argument.
 
 ---
 
