@@ -89,8 +89,8 @@ basic: set: [
   {
     name: 'a transient failure is retried until the transport answers'
     feature: [
-      { name: 'netsim', active: true, failTimes: 2, failStatus: 503 }
-      { name: 'retry', active: true, retries: 3, minDelay: 1, jitter: false }
+      { name: 'netsim', active: true, fail: { times: 2, status: 503 } }
+      { name: 'retry', active: true, count: 3, delay: { min: 1 }, jitter: false }
     ]
     op: [ { op: '#OP1' } ]
     out: { attempts: 2 }
@@ -110,7 +110,7 @@ was called with. A case with `refused` builds no client at all.
 | Field | Meaning |
 | --- | --- |
 | `name` | Names the case in every skip and failure message. |
-| `feature` | The client's `feature` option, as a list of `{ name, active, ...options }`. Position is the order features are added, which is the order a transport wrapper nests in, so a case that depends on it (cost inside the cache) states it. |
+| `feature` | The client's `feature` option, as a list of `{ name, active, ...options }`, each option under its canonical name, such as `count` for `retry`. Position is the order features are added, which is the order a transport wrapper nests in, so a case that depends on it (cost inside the cache) states it. |
 | `refused` | Building the client from `feature` fails, with an error whose message contains this text, such as the name of a misspelt option. No step runs, so a refused case carries only `name` and `feature` beside it. |
 | `res` | The scripted transport's answers, used in order. The last one repeats, so a case need not count attempts. |
 | `ctrl` | One control object that every step without a `ctrl` of its own shares, as the pages of a paging walk do. |

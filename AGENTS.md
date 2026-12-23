@@ -67,9 +67,9 @@ it actually has, drawn from `list`, `load`, `create`, `update`, `remove`.
   `servers` entry names the base URL. A spec without one still builds (a
   FastAPI-generated document omits it unless the app declares it): the SDK
   then takes the URL as its `base` server variable, passed at construction
-  as `server: { base: 'https://api.example.com' }`, or the project fixes one
-  by passing `server: 'https://api.example.com'` to `ApiDef.makeBuild` in
-  `.sdk/build/apidef.js`.
+  as `server: { variable: { base: 'https://api.example.com' } }`, or the
+  project fixes one by passing `server: 'https://api.example.com'` to
+  `ApiDef.makeBuild` in `.sdk/build/apidef.js`.
 - That's it — the toolchain is npm packages; no other services required to generate + test offline.
 
 ---
