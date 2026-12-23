@@ -170,7 +170,7 @@ included, as in `rates: { '#OP1': 0.25 }`. A step's `op` names an operation;
 
 | Token | Stands for |
 | --- | --- |
-| `#OP1`, `#OP2` | Two distinct operations that complete with no arguments, reads first. |
+| `#OP1`, `#OP2` | Two distinct operations that complete with no arguments, reads first. Where the section's feature acts on some operations alone, as `paging` and `streaming` do on `list`, both are among those. |
 | `#READ` | A `list` or `load` of an entity that also has a write. |
 | `#WRITE` | A `create`, `update`, `patch` or `remove` of that entity. |
 | `#ITEM` | An `update`, `patch` or `remove` of that entity that completes with `args: { id: 'corpus-item' }`. |
@@ -195,8 +195,10 @@ applies:
 | a feature the SDK was not generated with | `skip "<case>": needs the <feature> feature, which this SDK does not generate` |
 
 A section whose own feature the SDK lacks prints
-`feature.<name>: inert (this SDK does not generate the feature)`. Every
-section that runs prints
+`feature.<name>: inert (this SDK does not generate the feature)`, and one
+whose feature acts on no operation the SDK has prints
+`feature.<name>: inert (this SDK has no usable operation the feature acts on: list)`,
+naming those it acts on. Every section that runs prints
 `feature.<name>: ran N of M case(s) against K operation(s)`, where a refused
 case counts as run, and fails when no case ran. The ts and js runners also
 fail a case that leaves a new property on `Object` or `Object.prototype`. A
