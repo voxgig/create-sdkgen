@@ -16,4 +16,10 @@ basic: set: [
     ]
     op: [ { op: '#OP1' } ]
   }
+
+  {
+    name: 'an option named by its id is checked where this SDK sets it'
+    options: { headers: 'corpus' }
+    refused: 'to be map, but found string: corpus'
+  }
 ]

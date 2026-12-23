@@ -429,6 +429,22 @@ function compileOption(name) {
     (0, node_test_1.test)('every case uses only the fields and tokens the runners read', () => {
         node_assert_1.default.deepEqual(optionNames().flatMap((name) => sectionFaults(name, compileOption(name), OPTION_GRAMMAR)), []);
     });
+    // Where every operation needs an argument, a runner skips each case that
+    // calls one, and fails a section it has cases for and runs none of.
+    (0, node_test_1.test)('each section runs a case in an SDK with no operation to call', () => {
+        const calls = (k) => tokensIn(k).some((token) => token.startsWith('#OP')) || 0 < (k.feature ?? []).length;
+        // #WAS and #NOW are two paths of one option.
+        const options = (k) => tokensIn(k)
+            .filter((token) => !GRAMMAR.token.includes(token))
+            .map((token) => '#NOW' === token ? '#WAS' : token);
+        const stuck = optionNames().flatMap((name) => {
+            const cases = compileOption(name).basic.set;
+            return cases.filter((k) => calls(k) && !cases.some((other) => !calls(other) && options(other).every((token) => options(k).includes(token))))
+                .map((k) => `${name}: "${k.name}"`);
+        });
+        node_assert_1.default.deepEqual(stuck, [], 'each needs a case beside it that calls no operation, uses no ' +
+            'feature and needs no other option');
+    });
     (0, node_test_1.test)('each section pins the behaviour it was written for', () => {
         const cases = (name) => compileOption(name).basic.set;
         const live = (k) => false === k.options?.test?.active;
@@ -442,6 +458,7 @@ function compileOption(name) {
                     return passes(k) && RETRY_COUNT < netsim?.failTimes && netsim.failTimes <= retry?.count &&
                         own(retry, 'delay.min');
                 })],
+            ['rename: a value of the wrong type, set by the id of its option, is refused', () => cases('rename').some((k) => 'string' === typeof k.options?.headers && says(k.refused, 'to be map', k.options.headers))],
             ['required: a live client without the option is refused, by its name', () => cases('required').some((k) => live(k) && !own(k.options, '#REQUIRED') && says(k.refused, '#REQUIRED', 'required'))],
             // Only its name holds the token that skips it where no option is required.
             ['required: in test mode the option may be left unset', () => cases('required').some((k) => !live(k) && !own(k.options, '#REQUIRED') && says(k.name, '#REQUIRED') && passes(k))],

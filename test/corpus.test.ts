@@ -545,6 +545,26 @@ describe('shared option corpus', () => {
   })
 
 
+  // Where every operation needs an argument, a runner skips each case that
+  // calls one, and fails a section it has cases for and runs none of.
+  test('each section runs a case in an SDK with no operation to call', () => {
+    const calls = (k: any): boolean =>
+      tokensIn(k).some((token: string) => token.startsWith('#OP')) || 0 < (k.feature ?? []).length
+    // #WAS and #NOW are two paths of one option.
+    const options = (k: any): string[] => tokensIn(k)
+      .filter((token: string) => !GRAMMAR.token.includes(token))
+      .map((token: string) => '#NOW' === token ? '#WAS' : token)
+    const stuck = optionNames().flatMap((name: string) => {
+      const cases: any[] = compileOption(name).basic.set
+      return cases.filter((k: any) => calls(k) && !cases.some((other: any) =>
+        !calls(other) && options(other).every((token: string) => options(k).includes(token))))
+        .map((k: any) => `${name}: "${k.name}"`)
+    })
+    assert.deepEqual(stuck, [], 'each needs a case beside it that calls no operation, uses no ' +
+      'feature and needs no other option')
+  })
+
+
   test('each section pins the behaviour it was written for', () => {
     const cases = (name: string): any[] => compileOption(name).basic.set
     const live = (k: any): boolean => false === k.options?.test?.active
@@ -564,6 +584,8 @@ describe('shared option corpus', () => {
         return passes(k) && RETRY_COUNT < netsim?.failTimes && netsim.failTimes <= retry?.count &&
           own(retry, 'delay.min')
       })],
+      ['rename: a value of the wrong type, set by the id of its option, is refused', () => cases('rename').some((k: any) =>
+        'string' === typeof k.options?.headers && says(k.refused, 'to be map', k.options.headers))],
       ['required: a live client without the option is refused, by its name', () => cases('required').some((k: any) =>
         live(k) && !own(k.options, '#REQUIRED') && says(k.refused, '#REQUIRED', 'required'))],
       // Only its name holds the token that skips it where no option is required.

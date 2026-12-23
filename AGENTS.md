@@ -303,8 +303,9 @@ In this repository the sources are under `project/standard/.sdk/test/`. After
 editing one, recompile `test.json` in a scaffolded project with
 `npm run test-model` and copy back only the sections that changed.
 `test/corpus.test.ts` fails on drift between the two, on a case that uses a
-field or token no runner reads, and on a section that stops pinning the
-behaviour it was written for.
+field or token no runner reads, on a section that stops pinning the behaviour
+it was written for, and on an option section that would run no case, and so
+fail, in an SDK whose every operation needs an argument.
 
 ---
 

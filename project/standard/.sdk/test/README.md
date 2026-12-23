@@ -218,7 +218,7 @@ a section of its own here as well.
 
 | Section | What it pins |
 | --- | --- |
-| `rename` | An option named by its id is set where this SDK takes it, whether the client reads it or a feature does. |
+| `rename` | An option named by its id is set where this SDK takes it, whether the client reads it or a feature does, and is checked there. |
 | `required` | A live client made without an option the project requires is refused, by the option's name. In test mode it may be left unset. |
 | `was` | An option set where it was before it moved is refused, naming where it is now, and so is a retired one. |
 
@@ -284,6 +284,11 @@ Two settings of a project make a case fail rather than skip:
 - `required: true` on an option that has a value already, from the definition
   or its own default: a client is built without one from the caller, and the
   first `required` case expects a refusal.
+
+In some SDKs every operation needs an argument, and a runner skips each case
+that calls one. A section that ran nothing fails, so give a case that needs an
+operation or a feature a companion that needs neither, and no option token the
+first does not use. The third `rename` case is one.
 
 ## How these sources are checked
 
