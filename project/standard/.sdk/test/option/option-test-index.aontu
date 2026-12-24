@@ -1,4 +1,5 @@
 # Client option cases, one section per rule a client applies to an option.
+option: credential: @"./credential.aontu"
 option: rename: @"./rename.aontu"
 option: required: @"./required.aontu"
 option: was: @"./was.aontu"
