@@ -3,12 +3,13 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.SEEDS = exports.KEPT = exports.CreateRoot = void 0;
+exports.SEEDS = exports.KEYED = exports.KEPT = exports.CreateRoot = void 0;
 exports.sanitizeDefName = sanitizeDefName;
 const node_path_1 = __importDefault(require("node:path"));
 const jostraca_1 = require("jostraca");
 const ModelSdk_1 = require("./ModelSdk");
 const migrate_1 = require("./migrate");
+const keymerge_1 = require("../../keymerge");
 const GITIGNORE_TOP = `# Local config / secrets
 *.local.*
 *.local
@@ -111,6 +112,10 @@ const KEPT = [
     ...INDEX_KINDS.map((kind) => ['model', kind, indexFile(kind)]),
 ].map((rel) => rel.join('/'));
 exports.KEPT = KEPT;
+// Merged by key, since npm rewrites the whole file when it saves a dependency.
+const MANIFEST = 'package.json';
+const KEYED = [MANIFEST];
+exports.KEYED = KEYED;
 // Starting points that apidef or the model build rewrites, so a difference
 // is the build's, not the project's: a re-scaffold overwrites them.
 const SEEDS = [
@@ -166,12 +171,13 @@ const CreateRoot = (0, jostraca_1.cmp)(function CreateRoot(props) {
         const from = node_path_1.default.resolve(node_path_1.default.join(__dirname, '..', '..', '..', 'project', 'standard'));
         const guideExclude = [spec.sdk_folder, ...GUIDE_REL].join('/');
         const indexExclude = INDEX_KINDS.map((kind) => [spec.sdk_folder, 'model', kind, indexFile(kind)].join('/'));
+        const manifestExclude = [spec.sdk_folder, MANIFEST].join('/');
         // The project's own definition README records where its spec came from.
         const defReadme = [spec.sdk_folder, 'def', 'README.md'].join('/');
         const defExclude = fs.existsSync(node_path_1.default.join(folder, defReadme)) ? [defReadme] : [];
         (0, jostraca_1.Copy)({
             from,
-            exclude: [/\.fragment\./, guideExclude, ...indexExclude, ...defExclude,
+            exclude: [/\.fragment\./, guideExclude, ...indexExclude, manifestExclude, ...defExclude,
                 /^\.sdk\/admin\/.*\.sh$/]
         });
         (0, jostraca_1.File)({ name: '.gitignore' }, () => {
@@ -198,6 +204,15 @@ const CreateRoot = (0, jostraca_1.cmp)(function CreateRoot(props) {
             });
             (0, jostraca_1.File)({ name: '.gitignore' }, () => {
                 (0, jostraca_1.Content)(GITIGNORE_SDK);
+            });
+            // A key only the project's package.json has stays, such as a pack npm saved there.
+            const manifestPath = node_path_1.default.join(folder, spec.sdk_folder, MANIFEST);
+            const manifest = (0, jostraca_1.template)(fs.readFileSync(node_path_1.default.join(from, spec.sdk_folder, MANIFEST), 'utf8'), ctx$.model);
+            (0, jostraca_1.File)({ name: MANIFEST }, () => {
+                (0, jostraca_1.Content)({
+                    raw: true,
+                    src: (0, keymerge_1.carryKeys)(manifest, fs.existsSync(manifestPath) ? fs.readFileSync(manifestPath, 'utf8') : null),
+                });
             });
             (0, jostraca_1.Folder)({ name: 'def' }, () => {
                 if (fs.existsSync(origdef)) {

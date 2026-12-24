@@ -155,6 +155,17 @@ files that `@voxgig/apidef` or the model build rewrite, such as
 `.sdk/model/entity/entity-index.aontu` and `.sdk/test/test.json`, are always
 overwritten, since a difference there is the build's.
 
+`.sdk/package.json` is merged by key rather than by line, since npm rewrites
+the whole file when it saves a dependency. A dependency, script, or other key
+that the project added, such as the line `npm install --save-dev` writes for
+a language pack, stays through a re-scaffold in either mode, at the project's
+value. The scaffold's own pins and scripts move with the release. In merge
+mode, one the project changed keeps the change while the release leaves it
+alone, and a key both sides set to different values stops the re-scaffold,
+which names it. In overwrite mode, they always take the release's values.
+[`test/copymerge.test.ts`](./test/copymerge.test.ts) re-scaffolds such a
+project in each mode.
+
 The targets, features and editions the project installed are copies that
 their adds made from the toolchain the project had then, and a re-scaffold
 leaves them as they are. When any of them came from `@voxgig/sdkgen` or

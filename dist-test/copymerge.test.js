@@ -47,6 +47,23 @@ const scaffold_record_1 = require("../dist/scaffold-record");
 const TMP_ROOT = Fs.mkdtempSync(node_path_1.default.join(Os.tmpdir(), 'csdk-merge-'));
 const DEF_CONTENT = 'openapi: 3.0.0\ninfo:\n  title: Pet Store\n  version: 1.0.0\npaths: {}\n';
 const ROOT_TS = '.sdk/src/Root.ts';
+const PACKAGE = '.sdk/package.json';
+const PROJECT = '.sdk/model/project.aontu';
+const PACKS = { '@voxgig/sdkgen-langpack': '^0.14.0', '@voxgig/sdkgen-infrapack': '^0.0.24' };
+// As `npm install --save-dev` writes it: the dependencies sorted by name.
+function npmSaved(text, dev, change = (pkg) => pkg) {
+    const pkg = change(JSON.parse(text));
+    const all = { ...pkg.devDependencies, ...dev };
+    pkg.devDependencies = Object.fromEntries(Object.keys(all)
+        .sort((a, b) => a.localeCompare(b, 'en'))
+        .map((name) => [name, all[name]]));
+    return JSON.stringify(pkg, null, 2) + '\n';
+}
+function withPackage(text, change) {
+    const pkg = JSON.parse(text);
+    change(pkg);
+    return JSON.stringify(pkg, null, 2) + '\n';
+}
 (0, node_test_1.after)(() => {
     Fs.rmSync(TMP_ROOT, { recursive: true, force: true });
 });
@@ -66,11 +83,11 @@ async function project() {
         Fs.mkdirSync(node_path_1.default.dirname(path(rel)), { recursive: true });
         Fs.writeFileSync(path(rel), text);
     };
-    // What an older scaffold wrote: the current file with another first line,
-    // recorded and kept as its base.
-    const age = (rel) => {
+    // What an older scaffold wrote, by default the current file with another
+    // first line, recorded and kept as its base.
+    const age = (rel, change = (text) => ['// an older first line', ...text.split('\n').slice(1)].join('\n')) => {
         const current = read(rel);
-        const older = ['// an older first line', ...current.split('\n').slice(1)].join('\n');
+        const older = change(current);
         write('.sdk/log/scaffold-base/' + rel, older);
         Fs.appendFileSync(path('.sdk/log/scaffold.jsonl'), JSON.stringify({ op: 'scaffold', files: { [rel]: (0, scaffold_record_1.fingerprint)(older) } }) + '\n');
         return { current, older };
@@ -142,6 +159,74 @@ async function project() {
         await p.create({ force: true });
         node_assert_1.default.equal(p.read(ROOT_TS), original);
         node_assert_1.default.equal((0, scaffold_record_1.readScaffold)(Fs, p.out)[ROOT_TS], (0, scaffold_record_1.fingerprint)(original));
+    });
+    (0, node_test_1.test)('package.json keeps the packs the project added as a newer scaffold moves its pins', async () => {
+        const p = await project();
+        const { current, older } = p.age(PACKAGE, (text) => withPackage(text, (pkg) => {
+            pkg.devDependencies['@voxgig/sdkgen'] = '~4.49.1';
+            pkg.devDependencies['@voxgig/apidef'] = '~8.36.0';
+        }));
+        const release = JSON.parse(current);
+        const generate = release.scripts.generate + ' && npm run docs';
+        p.write(PACKAGE, npmSaved(older, PACKS, (pkg) => {
+            pkg.scripts.generate = generate;
+            pkg.scripts.docs = 'voxgig-docgen build';
+            return pkg;
+        }));
+        await p.create();
+        const pkg = JSON.parse(p.read(PACKAGE));
+        node_assert_1.default.equal(pkg.devDependencies['@voxgig/sdkgen'], release.devDependencies['@voxgig/sdkgen']);
+        node_assert_1.default.equal(pkg.devDependencies['@voxgig/apidef'], release.devDependencies['@voxgig/apidef']);
+        for (const [name, range] of Object.entries(PACKS)) {
+            node_assert_1.default.equal(pkg.devDependencies[name], range, name);
+        }
+        node_assert_1.default.equal(pkg.scripts.generate, generate);
+        node_assert_1.default.equal(pkg.scripts.docs, 'voxgig-docgen build');
+        node_assert_1.default.deepEqual(Object.keys(pkg.devDependencies), Object.keys(pkg.devDependencies).sort((a, b) => a.localeCompare(b, 'en')));
+    });
+    (0, node_test_1.test)('overwrite mode keeps the keys only the project gave package.json', async () => {
+        const p = await project();
+        const release = JSON.parse(p.read(PACKAGE));
+        p.write(PROJECT, p.read(PROJECT) + "\nmain: kit: copies: 'overwrite'\n");
+        p.write(PACKAGE, npmSaved(p.read(PACKAGE), PACKS, (pkg) => {
+            pkg.devDependencies['@voxgig/sdkgen'] = '~4.49.1';
+            pkg.scripts.generate = 'echo local';
+            pkg.scripts.docs = 'voxgig-docgen build';
+            pkg.overrides = { jostraca: '0.43.1' };
+            return pkg;
+        }));
+        await p.create();
+        const pkg = JSON.parse(p.read(PACKAGE));
+        node_assert_1.default.equal(pkg.devDependencies['@voxgig/sdkgen'], release.devDependencies['@voxgig/sdkgen']);
+        node_assert_1.default.equal(pkg.scripts.generate, release.scripts.generate);
+        for (const [name, range] of Object.entries(PACKS)) {
+            node_assert_1.default.equal(pkg.devDependencies[name], range, name);
+        }
+        node_assert_1.default.equal(pkg.scripts.docs, 'voxgig-docgen build');
+        node_assert_1.default.deepEqual(pkg.overrides, { jostraca: '0.43.1' });
+    });
+    (0, node_test_1.test)('a package.json key both sides changed stops the merge, and --force keeps the packs', async () => {
+        const p = await project();
+        const { current, older } = p.age(PACKAGE, (text) => withPackage(text, (pkg) => {
+            pkg.scripts.generate = 'voxgig-model model/sdk.aontu';
+        }));
+        const release = JSON.parse(current);
+        const local = npmSaved(older, PACKS, (pkg) => {
+            pkg.scripts.generate = 'echo local';
+            return pkg;
+        });
+        p.write(PACKAGE, local);
+        await node_assert_1.default.rejects(p.create(), /\.sdk\/package\.json \(the incoming copy and the local change set the same keys differently: scripts\.generate\)/);
+        node_assert_1.default.equal(p.read(PACKAGE), local);
+        const preview = JSON.parse(p.read('.sdk/log/scaffold-conflict/' + PACKAGE));
+        node_assert_1.default.equal(preview.scripts.generate, release.scripts.generate);
+        node_assert_1.default.equal(preview.devDependencies['@voxgig/sdkgen-langpack'], PACKS['@voxgig/sdkgen-langpack']);
+        await p.create({ force: true });
+        const pkg = JSON.parse(p.read(PACKAGE));
+        node_assert_1.default.equal(pkg.scripts.generate, release.scripts.generate);
+        for (const [name, range] of Object.entries(PACKS)) {
+            node_assert_1.default.equal(pkg.devDependencies[name], range, name);
+        }
     });
 });
 //# sourceMappingURL=copymerge.test.js.map

@@ -8,6 +8,8 @@ import { execFileSync } from 'node:child_process'
 
 import { DiffUtil } from 'jostraca'
 
+import { mergeKeys } from './keymerge'
+
 
 // How a toolchain write treats a project file the project changed after the
 // toolchain last wrote it.
@@ -32,6 +34,9 @@ type GuardSpec = {
   // Relative to `folder`, with forward slashes.
   manage: (rel: string) => boolean
 
+  // A JSON file merged by key rather than by line.
+  keyed?: (rel: string) => boolean
+
   // The fingerprint of what the toolchain wrote at `rel` last time, read
   // before the run starts.
   recorded: (rel: string) => string | undefined
@@ -49,8 +54,9 @@ type GuardSpec = {
 
 type Conflict = {
   rel: string
-  why: 'conflict' | 'nobase' | 'binary'
+  why: 'conflict' | 'nobase' | 'binary' | 'keys'
   preview?: Buffer
+  keys?: string[]
 }
 
 
@@ -415,12 +421,24 @@ class CopyGuard {
         conflict = { rel, why: 'binary', preview: incoming }
       }
       else {
-        const res = merge3(incoming, base, local, this.spec.what)
-        if (res.conflict) {
-          conflict = { rel, why: 'conflict', preview: res.content }
+        const keyed = true === this.spec.keyed?.(rel) ?
+          mergeKeys(incoming.toString('utf8'), base.toString('utf8'), local.toString('utf8')) :
+          undefined
+
+        if (null != keyed && 0 < keyed.conflicts.length) {
+          conflict = { rel, why: 'keys', preview: incoming, keys: keyed.conflicts }
+        }
+        else if (null != keyed) {
+          merged = Buffer.from(keyed.content, 'utf8')
         }
         else {
-          merged = res.content
+          const res = merge3(incoming, base, local, this.spec.what)
+          if (res.conflict) {
+            conflict = { rel, why: 'conflict', preview: res.content }
+          }
+          else {
+            merged = res.content
+          }
         }
       }
 
@@ -535,13 +553,15 @@ class CopyGuard {
       nobase: 'no record of what the toolchain wrote here, so nothing to merge ' +
         'against; a base is found in git once the copies an add writes are committed',
       binary: 'a binary file, which is never merged',
+      keys: 'the incoming copy and the local change set the same keys differently',
     }
 
     const shown = this.spec.conflictdir
 
     const msg = this.spec.what + ': ' + conflicts.length +
       ' locally changed file(s) cannot take the incoming copy, so nothing was changed:\n  ' +
-      conflicts.map((c: Conflict) => c.rel + ' (' + why[c.why] + ')').join('\n  ') +
+      conflicts.map((c: Conflict) => c.rel + ' (' + why[c.why] +
+        (null == c.keys ? '' : ': ' + c.keys.join(', ')) + ')').join('\n  ') +
       '\n\n  The incoming copies are in ' + shown + '/, with conflict markers where ' +
       'both sides changed the same lines. Then either:' +
       '\n    - fold the incoming change into the local file by hand and re-run with ' +
