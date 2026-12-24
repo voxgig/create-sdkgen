@@ -1,0 +1,13 @@
+
+basic: set: [
+
+  {
+    name: 'a scheme that signs signs the request with the signer on'
+    feature: [ { name: 'hmac', active: true } ]
+    options: { auth: { scheme: '#HMAC' } }
+    credential: { '#HMAC': { id: 'corpus-id', secret: 'corpus-secret' } }
+    op: [ { op: '#OP1' } ]
+    sent: [ { credential: { '#HMAC': true } } ]
+    out: { signed: 1, refused: 0 }
+  }
+]

@@ -402,6 +402,16 @@ function compileOption(name) {
                     client === own(s.headers, 'accept') && call === ('#ACCEPT' === s.ctrl?.accept)))],
             ['cost: an undeclared action or accept is refused before anything is sent', () => ['point_no_match', 'point_action_invalid', 'spec_accept_undeclared'].every((code) => cases('cost').some((k) => 0 === k.sent?.length && 0 === k.out.total?.amount &&
                     k.op.some((s) => code === s.err && ['#ACTION', '#ALT'].includes(s.op))))],
+            ['secrets: a client credentials and a refresh scheme each send the token their endpoint answers', () => ['#CLIENT', '#REFRESH'].every((tok) => cases('secrets').some((k) => tok === k.options?.auth?.scheme && own(k.credential, tok) && 0 < k.exchange?.sent?.length &&
+                    k.feature.some((f) => 'secrets' === f.name && true === f['exchange.active']) &&
+                    undefined !== k.exchange.res[0].body?.access_token &&
+                    k.exchange.res[0].body.access_token === k.sent?.[0]?.credential?.[tok]))],
+            ['secrets: an active secrets feature stands in for a credential a required set needs', () => cases('secrets').some((k) => true === k.required && false === k.options?.test?.active &&
+                    null == k.credential && k.feature.some((f) => 'secrets' === f.name && true === f.active) &&
+                    1 === k.sent?.length && own(k.sent[0], 'credential') && null === k.sent[0].credential)],
+            ['hmac: a scheme that signs is signed with the signer on', () => cases('hmac').some((k) => '#HMAC' === k.options?.auth?.scheme && own(k.credential, '#HMAC') &&
+                    k.feature.some((f) => 'hmac' === f.name && true === f.active) &&
+                    true === k.sent?.[0]?.credential?.['#HMAC'] && 1 === k.out.signed)],
         ];
         node_assert_1.default.deepEqual(pins.filter(([, holds]) => !holds()).map(([what]) => what), []);
     });
@@ -464,27 +474,57 @@ function compileOption(name) {
             ['required: in test mode the option may be left unset', () => cases('required').some((k) => !live(k) && !own(k.options, '#REQUIRED') && says(k.name, '#REQUIRED') && passes(k))],
             ['was: an option set at an earlier path is refused, naming both', () => cases('was').some((k) => own(k.options, '#WAS') && says(k.refused, '#WAS', 'moved', '#NOW'))],
             ['was: a retired option is refused, by its name', () => cases('was').some((k) => own(k.options, '#RETIRED') && says(k.refused, '#RETIRED', 'retired'))],
+            ['credential: an API key, a bearer token and HTTP Basic each reach the request', () => ['#APIKEY', '#BEARER', '#BASIC'].every((tok) => cases('credential').some((k) => passes(k) && tok === k.options?.auth?.scheme && own(k.credential, tok) &&
+                    'string' === typeof k.sent?.[0]?.credential?.[tok])) &&
+                    cases('credential').some((k) => own(k.credential, '#BASIC') &&
+                        Buffer.from(k.credential['#BASIC'].user + ':' + k.credential['#BASIC'].pass).toString('base64') ===
+                            k.sent?.[0]?.credential?.['#BASIC'])],
+            ['credential: a live client with no credential is refused where a set is required', () => cases('credential').some((k) => true === k.required && live(k) && null == k.credential &&
+                    null == k.options?.auth && says(k.refused, 'requires a credential'))],
+            ['credential: the refusal names the options of the scheme the client chose', () => cases('credential').some((k) => true === k.required && live(k) && null == k.credential &&
+                    SCHEMES.includes(k.options?.auth?.scheme) && says(k.refused, 'requires a credential', 'set the '))],
+            ['credential: auth off, test mode and an active station each send no credential a required set needs', () => [(k) => live(k) && false === k.options?.auth?.active,
+                    (k) => true === k.options?.test?.active,
+                    (k) => live(k) && (k.options?.extend ?? []).some((f) => 'station' === f.name) &&
+                        (k.feature ?? []).some((f) => 'station' === f.name && true === f.active),
+                ].every((exempt) => cases('credential').some((k) => true === k.required && exempt(k) && passes(k) && sentNone(k)))],
+            ['credential: with no set required, a live client of a declared scheme sends no credential', () => cases('credential').some((k) => false === k.required && live(k) && null == k.credential &&
+                    null == k.feature && passes(k) && sentNone(k))],
+            ['credential: with no set required, a client whose scheme needs a feature that is off is built', () => [['#HMAC', 'hmac'], ['#CLIENT', 'secrets']].every(([tok, feature]) => cases('credential').some((k) => false === k.required && live(k) &&
+                    tok === k.options?.auth?.scheme && own(k.credential, tok) &&
+                    (k.feature ?? []).some((f) => feature === f.name && false === f.active) &&
+                    passes(k) && sentNone(k)))],
+            ['credential: a scheme that signs is refused with the signer off where a set is required', () => cases('credential').some((k) => true === k.required && live(k) &&
+                    '#HMAC' === k.options?.auth?.scheme && own(k.credential, '#HMAC') &&
+                    (k.feature ?? []).some((f) => 'hmac' === f.name && false === f.active) &&
+                    says(k.refused, 'signs every request'))],
         ];
         node_assert_1.default.deepEqual(pins.filter(([, holds]) => !holds()).map(([what]) => what), []);
     });
 });
+// Each names a declared scheme of one kind, read from the client's config.
+const SCHEMES = ['#APIKEY', '#BEARER', '#BASIC', '#CLIENT', '#REFRESH', '#HMAC'];
 // What the corpus runners read in a feature case, by where it sits in one.
+// A credential names its values by the slot of the scheme they fill.
 const GRAMMAR = {
-    case: ['name', 'feature', 'options', 'refused', 'res', 'ctrl', 'op', 'sent', 'sink', 'pace', 'out'],
+    case: ['name', 'feature', 'options', 'refused', 'required', 'credential', 'exchange', 'res',
+        'ctrl', 'op', 'sent', 'sink', 'pace', 'out'],
     res: ['status', 'headers', 'body', 'throw', 'cut', 'delay'],
     step: ['op', 'err', 'ctrl', 'args', 'headers', 'wait', 'cancel', 'within', 'together',
         'stream', 'items'],
-    sent: ['path', 'query', 'headers'],
+    sent: ['path', 'query', 'headers', 'body', 'credential'],
     pace: ['ms', 'max'],
+    exchange: ['res', 'sent'],
+    credential: ['key', 'token', 'user', 'pass', 'id', 'secret', 'scope', 'refresh'],
     token: ['#OP1', '#OP2', '#READ', '#WRITE', '#ITEM', '#OTHER', '#ACTION', '#ALT',
-        '#ACTNAME', '#ACCEPT', '#SINK', '#FAILSINK'],
+        '#ACTNAME', '#ACCEPT', '#SINK', '#FAILSINK', ...SCHEMES],
 };
 // An option case has no feature whose record `out` names, and its runner
 // replaces these tokens alone.
 const OPTION_GRAMMAR = {
     ...GRAMMAR,
     case: GRAMMAR.case.filter((field) => 'out' !== field),
-    token: ['#OP1', '#OP2', '#SINK', '#FAILSINK', '#WAS', '#NOW', '#RETIRED', '#REQUIRED'],
+    token: ['#OP1', '#OP2', '#SINK', '#FAILSINK', '#WAS', '#NOW', '#RETIRED', '#REQUIRED', ...SCHEMES],
 };
 // How often the retry feature tries again when no option says.
 const RETRY_COUNT = 2;
@@ -492,7 +532,7 @@ const RETRY_COUNT = 2;
 const OPERATIONS = ['#OP1', '#OP2', '#READ', '#WRITE', '#ITEM', '#OTHER', '#ACTION', '#ALT'];
 const CALLBACKS = ['#SINK', '#FAILSINK'];
 // A refused case builds no client, so a runner reads nothing else in it.
-const REFUSED_CASE = ['name', 'feature', 'options', 'refused'];
+const REFUSED_CASE = ['name', 'feature', 'options', 'refused', 'required', 'credential'];
 function own(map, key) {
     return null != map && Object.prototype.hasOwnProperty.call(map, key);
 }
@@ -513,12 +553,24 @@ function grammarUsed(kase) {
     const fields = (part, maps) => maps.flatMap((m) => Object.keys(m ?? {}).map((field) => part + ' ' + field));
     return [
         ...fields('case', [kase]),
-        ...fields('res', kase.res ?? []),
+        ...fields('res', [...(kase.res ?? []), ...(kase.exchange?.res ?? [])]),
         ...fields('step', kase.op ?? []),
-        ...fields('sent', kase.sent ?? []),
+        ...fields('sent', [...(kase.sent ?? []), ...(kase.exchange?.sent ?? [])]),
         ...fields('pace', null == kase.pace ? [] : [kase.pace]),
+        ...fields('exchange', null == kase.exchange ? [] : [kase.exchange]),
+        ...fields('credential', Object.values(kase.credential ?? {})),
         ...tokensIn(kase).map((t) => 'token ' + t),
     ];
+}
+// A case that sends one request, carrying nothing where a declared scheme
+// places a credential.
+function sentNone(kase) {
+    return 1 === kase.sent?.length && own(kase.sent[0], 'credential') && null === kase.sent[0].credential;
+}
+// A map whose keys are scheme tokens.
+function bySchemes(map) {
+    return null != map && 'object' === typeof map && !Array.isArray(map) &&
+        Object.keys(map).every((key) => SCHEMES.includes(key));
 }
 function sectionFaults(section, compiled, grammar) {
     const names = compiled.basic.set.map((kase) => kase.name);
@@ -542,6 +594,20 @@ function grammarFaults(kase, grammar) {
     const callbacks = callbackTokens(kase.feature);
     if (tokensIn(kase).filter((t) => CALLBACKS.includes(t)).length !== callbacks.length) {
         faults.push('#SINK and #FAILSINK are read only as a whole option value in feature');
+    }
+    if (null != kase.required && 'boolean' !== typeof kase.required) {
+        faults.push('required is not true or false');
+    }
+    if (null != kase.credential && (!bySchemes(kase.credential) ||
+        !Object.values(kase.credential).every((slots) => null != slots && 'object' === typeof slots && !Array.isArray(slots)))) {
+        faults.push('credential is not a map of scheme tokens, each to the values of its slots');
+    }
+    const sent = [...(kase.sent ?? []), ...(kase.exchange?.sent ?? [])];
+    if (sent.some((r) => null != r?.credential && !bySchemes(r.credential))) {
+        faults.push('a credential in sent is not null or a map of scheme tokens');
+    }
+    if (null != kase.exchange && (!Array.isArray(kase.exchange.res) || 0 === kase.exchange.res.length)) {
+        faults.push('exchange scripts no answer in res');
     }
     if (null != kase.refused) {
         if ('string' !== typeof kase.refused || '' === kase.refused) {

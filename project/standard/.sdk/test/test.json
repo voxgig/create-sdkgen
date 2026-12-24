@@ -1084,6 +1084,48 @@
         ]
       }
     },
+    "hmac": {
+      "basic": {
+        "set": [
+          {
+            "credential": {
+              "#HMAC": {
+                "id": "corpus-id",
+                "secret": "corpus-secret"
+              }
+            },
+            "feature": [
+              {
+                "active": true,
+                "name": "hmac"
+              }
+            ],
+            "name": "a scheme that signs signs the request with the signer on",
+            "op": [
+              {
+                "op": "#OP1"
+              }
+            ],
+            "options": {
+              "auth": {
+                "scheme": "#HMAC"
+              }
+            },
+            "out": {
+              "refused": 0,
+              "signed": 1
+            },
+            "sent": [
+              {
+                "credential": {
+                  "#HMAC": true
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
     "metrics": {
       "basic": {
         "set": [
@@ -2320,6 +2362,149 @@
         ]
       }
     },
+    "secrets": {
+      "basic": {
+        "set": [
+          {
+            "credential": {
+              "#CLIENT": {
+                "id": "corpus-id",
+                "scope": "corpus",
+                "secret": "corpus-secret"
+              }
+            },
+            "exchange": {
+              "res": [
+                {
+                  "body": {
+                    "access_token": "corpus-bought"
+                  }
+                }
+              ],
+              "sent": [
+                {
+                  "body": {
+                    "grant_type": "client_credentials",
+                    "scope": "corpus"
+                  },
+                  "headers": {
+                    "authorization": "Basic Y29ycHVzLWlkOmNvcnB1cy1zZWNyZXQ=",
+                    "content-type": "application/x-www-form-urlencoded"
+                  }
+                }
+              ]
+            },
+            "feature": [
+              {
+                "active": true,
+                "exchange.active": true,
+                "exchange.response": "access_token",
+                "name": "secrets"
+              }
+            ],
+            "name": "a client credentials scheme buys its token at the token endpoint and sends it",
+            "op": [
+              {
+                "op": "#OP1"
+              }
+            ],
+            "options": {
+              "auth": {
+                "scheme": "#CLIENT"
+              }
+            },
+            "out": {},
+            "sent": [
+              {
+                "credential": {
+                  "#CLIENT": "corpus-bought"
+                }
+              }
+            ]
+          },
+          {
+            "credential": {
+              "#REFRESH": {
+                "refresh": "corpus-refresh"
+              }
+            },
+            "exchange": {
+              "res": [
+                {
+                  "body": {
+                    "access_token": "corpus-bought"
+                  }
+                }
+              ],
+              "sent": [
+                {
+                  "body": {
+                    "refresh_token": "corpus-refresh"
+                  },
+                  "headers": {
+                    "content-type": "application/json"
+                  }
+                }
+              ]
+            },
+            "feature": [
+              {
+                "active": true,
+                "exchange.active": true,
+                "exchange.request": "refresh_token",
+                "exchange.response": "access_token",
+                "name": "secrets"
+              }
+            ],
+            "name": "a refresh scheme buys its token with the refresh token and sends it",
+            "op": [
+              {
+                "op": "#OP1"
+              }
+            ],
+            "options": {
+              "auth": {
+                "scheme": "#REFRESH"
+              }
+            },
+            "out": {},
+            "sent": [
+              {
+                "credential": {
+                  "#REFRESH": "corpus-bought"
+                }
+              }
+            ]
+          },
+          {
+            "feature": [
+              {
+                "active": true,
+                "name": "secrets"
+              }
+            ],
+            "name": "a live client with secrets active is built without the credential a required set needs",
+            "op": [
+              {
+                "op": "#OP1"
+              }
+            ],
+            "options": {
+              "test": {
+                "active": false
+              }
+            },
+            "out": {},
+            "required": true,
+            "sent": [
+              {
+                "credential": null
+              }
+            ]
+          }
+        ]
+      }
+    },
     "streaming": {
       "basic": {
         "set": [
@@ -2490,6 +2675,294 @@
     }
   },
   "option": {
+    "credential": {
+      "basic": {
+        "set": [
+          {
+            "credential": {
+              "#APIKEY": {
+                "key": "corpus-key"
+              }
+            },
+            "name": "an API key reaches the request where its scheme places it",
+            "op": [
+              {
+                "op": "#OP1"
+              }
+            ],
+            "options": {
+              "auth": {
+                "scheme": "#APIKEY"
+              }
+            },
+            "sent": [
+              {
+                "credential": {
+                  "#APIKEY": "corpus-key"
+                }
+              }
+            ]
+          },
+          {
+            "credential": {
+              "#BEARER": {
+                "token": "corpus-token"
+              }
+            },
+            "name": "a bearer token reaches the request after its prefix",
+            "op": [
+              {
+                "op": "#OP1"
+              }
+            ],
+            "options": {
+              "auth": {
+                "scheme": "#BEARER"
+              }
+            },
+            "sent": [
+              {
+                "credential": {
+                  "#BEARER": "corpus-token"
+                }
+              }
+            ]
+          },
+          {
+            "credential": {
+              "#BASIC": {
+                "pass": "corpus-pass",
+                "user": "corpus-user"
+              }
+            },
+            "name": "a username and password reach the request encoded together",
+            "op": [
+              {
+                "op": "#OP1"
+              }
+            ],
+            "options": {
+              "auth": {
+                "scheme": "#BASIC"
+              }
+            },
+            "sent": [
+              {
+                "credential": {
+                  "#BASIC": "Y29ycHVzLXVzZXI6Y29ycHVzLXBhc3M="
+                }
+              }
+            ]
+          },
+          {
+            "name": "a live client with no credential a required set needs is refused",
+            "options": {
+              "test": {
+                "active": false
+              }
+            },
+            "refused": "the API requires a credential",
+            "required": true
+          },
+          {
+            "name": "a refusal names the options of the scheme the client chose",
+            "options": {
+              "auth": {
+                "scheme": "#APIKEY"
+              },
+              "test": {
+                "active": false
+              }
+            },
+            "refused": "requires a credential: set the ",
+            "required": true
+          },
+          {
+            "credential": {
+              "#HMAC": {
+                "id": "corpus-id",
+                "secret": "corpus-secret"
+              }
+            },
+            "feature": [
+              {
+                "active": false,
+                "name": "hmac"
+              }
+            ],
+            "name": "a live client of a scheme that signs is refused with the signer off",
+            "options": {
+              "auth": {
+                "scheme": "#HMAC"
+              },
+              "test": {
+                "active": false
+              }
+            },
+            "refused": "signs every request",
+            "required": true
+          },
+          {
+            "name": "a live client with auth switched off is built without the credential and sends none",
+            "op": [
+              {
+                "op": "#OP1"
+              }
+            ],
+            "options": {
+              "auth": {
+                "active": false
+              },
+              "test": {
+                "active": false
+              }
+            },
+            "required": true,
+            "sent": [
+              {
+                "credential": null
+              }
+            ]
+          },
+          {
+            "name": "a client in test mode is built without the credential and sends none",
+            "op": [
+              {
+                "op": "#OP1"
+              }
+            ],
+            "options": {
+              "test": {
+                "active": true
+              }
+            },
+            "required": true,
+            "sent": [
+              {
+                "credential": null
+              }
+            ]
+          },
+          {
+            "feature": [
+              {
+                "active": true,
+                "name": "station"
+              }
+            ],
+            "name": "a live client with an active station feature is built without the credential",
+            "op": [
+              {
+                "op": "#OP1"
+              }
+            ],
+            "options": {
+              "extend": [
+                {
+                  "name": "station"
+                }
+              ],
+              "test": {
+                "active": false
+              }
+            },
+            "required": true,
+            "sent": [
+              {
+                "credential": null
+              }
+            ]
+          },
+          {
+            "name": "a live client of a declared scheme is built without its credential and sends none",
+            "op": [
+              {
+                "op": "#OP1"
+              }
+            ],
+            "options": {
+              "test": {
+                "active": false
+              }
+            },
+            "required": false,
+            "sent": [
+              {
+                "credential": null
+              }
+            ]
+          },
+          {
+            "credential": {
+              "#HMAC": {
+                "id": "corpus-id",
+                "secret": "corpus-secret"
+              }
+            },
+            "feature": [
+              {
+                "active": false,
+                "name": "hmac"
+              }
+            ],
+            "name": "a live client of a scheme that signs is built with the signer off and sends no credential",
+            "op": [
+              {
+                "op": "#OP1"
+              }
+            ],
+            "options": {
+              "auth": {
+                "scheme": "#HMAC"
+              },
+              "test": {
+                "active": false
+              }
+            },
+            "required": false,
+            "sent": [
+              {
+                "credential": null
+              }
+            ]
+          },
+          {
+            "credential": {
+              "#CLIENT": {
+                "id": "corpus-id",
+                "secret": "corpus-secret"
+              }
+            },
+            "feature": [
+              {
+                "active": false,
+                "name": "secrets"
+              }
+            ],
+            "name": "a live client of a scheme that buys its token is built with secrets off and sends none",
+            "op": [
+              {
+                "op": "#OP1"
+              }
+            ],
+            "options": {
+              "auth": {
+                "scheme": "#CLIENT"
+              },
+              "test": {
+                "active": false
+              }
+            },
+            "required": false,
+            "sent": [
+              {
+                "credential": null
+              }
+            ]
+          }
+        ]
+      }
+    },
     "rename": {
       "basic": {
         "set": [
