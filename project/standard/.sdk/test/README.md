@@ -82,10 +82,9 @@ A feature fixture is `feature/<name>.aontu`, registered in
 `feature-test-index.aontu` as `feature: <name>: @"./<name>.aontu"`. The
 feature corpus runners of the ts, js, go, py, rb, php, perl and java targets
 run every section in `test.json` whose feature the SDK was generated with; the
-other targets have no feature corpus runner yet. Of those runners, the ts and
-js ones read the fields and tokens of a credential case so far: `required`,
-`credential` and `exchange`, `body` and `credential` in an expected request,
-and the scheme tokens. A project can add a section of its own beside these,
+other targets have no feature corpus runner yet. All eight read the fields
+and tokens of a credential case: `required`, `credential` and `exchange`,
+`body` and `credential` in an expected request, and the scheme tokens. A project can add a section of its own beside these,
 since the runners read the section names from `test.json`.
 
 ```
