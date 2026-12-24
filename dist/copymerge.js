@@ -14,6 +14,7 @@ const node_path_1 = __importDefault(require("node:path"));
 const node_fs_1 = require("node:fs");
 const node_child_process_1 = require("node:child_process");
 const jostraca_1 = require("jostraca");
+const keymerge_1 = require("./keymerge");
 const MERGE = 'merge';
 exports.MERGE = MERGE;
 const OVERWRITE = 'overwrite';
@@ -282,12 +283,23 @@ class CopyGuard {
                 conflict = { rel, why: 'binary', preview: incoming };
             }
             else {
-                const res = merge3(incoming, base, local, this.spec.what);
-                if (res.conflict) {
-                    conflict = { rel, why: 'conflict', preview: res.content };
+                const keyed = true === this.spec.keyed?.(rel) ?
+                    (0, keymerge_1.mergeKeys)(incoming.toString('utf8'), base.toString('utf8'), local.toString('utf8')) :
+                    undefined;
+                if (null != keyed && 0 < keyed.conflicts.length) {
+                    conflict = { rel, why: 'keys', preview: incoming, keys: keyed.conflicts };
+                }
+                else if (null != keyed) {
+                    merged = Buffer.from(keyed.content, 'utf8');
                 }
                 else {
-                    merged = res.content;
+                    const res = merge3(incoming, base, local, this.spec.what);
+                    if (res.conflict) {
+                        conflict = { rel, why: 'conflict', preview: res.content };
+                    }
+                    else {
+                        merged = res.content;
+                    }
                 }
             }
             if (null != conflict && true === this.spec.keep) {
@@ -383,11 +395,13 @@ class CopyGuard {
             nobase: 'no record of what the toolchain wrote here, so nothing to merge ' +
                 'against; a base is found in git once the copies an add writes are committed',
             binary: 'a binary file, which is never merged',
+            keys: 'the incoming copy and the local change set the same keys differently',
         };
         const shown = this.spec.conflictdir;
         const msg = this.spec.what + ': ' + conflicts.length +
             ' locally changed file(s) cannot take the incoming copy, so nothing was changed:\n  ' +
-            conflicts.map((c) => c.rel + ' (' + why[c.why] + ')').join('\n  ') +
+            conflicts.map((c) => c.rel + ' (' + why[c.why] +
+                (null == c.keys ? '' : ': ' + c.keys.join(', ')) + ')').join('\n  ') +
             '\n\n  The incoming copies are in ' + shown + '/, with conflict markers where ' +
             'both sides changed the same lines. Then either:' +
             '\n    - fold the incoming change into the local file by hand and re-run with ' +

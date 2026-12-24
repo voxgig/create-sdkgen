@@ -5,6 +5,7 @@ import Path from 'node:path'
 import {
   names,
   cmp,
+  template,
 
   Project,
   Folder,
@@ -17,6 +18,7 @@ import {
 
 import { ModelSdk } from './ModelSdk'
 import { migrateToAontu, scaffoldFiles } from './migrate'
+import { carryKeys } from '../../keymerge'
 
 
 const GITIGNORE_TOP = `# Local config / secrets
@@ -132,6 +134,11 @@ const KEPT = [
 ].map((rel: string[]) => rel.join('/'))
 
 
+// Merged by key, since npm rewrites the whole file when it saves a dependency.
+const MANIFEST = 'package.json'
+const KEYED = [MANIFEST]
+
+
 // Starting points that apidef or the model build rewrites, so a difference
 // is the build's, not the project's: a re-scaffold overwrites them.
 const SEEDS = [
@@ -205,6 +212,7 @@ const CreateRoot = cmp(function CreateRoot(props: any) {
     const guideExclude = [spec.sdk_folder, ...GUIDE_REL].join('/')
     const indexExclude = INDEX_KINDS.map((kind: string) =>
       [spec.sdk_folder, 'model', kind, indexFile(kind)].join('/'))
+    const manifestExclude = [spec.sdk_folder, MANIFEST].join('/')
 
     // The project's own definition README records where its spec came from.
     const defReadme = [spec.sdk_folder, 'def', 'README.md'].join('/')
@@ -212,7 +220,7 @@ const CreateRoot = cmp(function CreateRoot(props: any) {
 
     Copy({
       from,
-      exclude: [/\.fragment\./, guideExclude, ...indexExclude, ...defExclude,
+      exclude: [/\.fragment\./, guideExclude, ...indexExclude, manifestExclude, ...defExclude,
         /^\.sdk\/admin\/.*\.sh$/]
     })
 
@@ -246,6 +254,18 @@ const CreateRoot = cmp(function CreateRoot(props: any) {
 
       File({ name: '.gitignore' }, () => {
         Content(GITIGNORE_SDK)
+      })
+
+      // A key only the project's package.json has stays, such as a pack npm saved there.
+      const manifestPath = Path.join(folder, spec.sdk_folder, MANIFEST)
+      const manifest = template(
+        fs.readFileSync(Path.join(from, spec.sdk_folder, MANIFEST), 'utf8'), ctx$.model)
+      File({ name: MANIFEST }, () => {
+        Content({
+          raw: true,
+          src: carryKeys(manifest,
+            fs.existsSync(manifestPath) ? fs.readFileSync(manifestPath, 'utf8') : null),
+        })
       })
 
       Folder({ name: 'def' }, () => {
@@ -321,6 +341,7 @@ const CreateRoot = cmp(function CreateRoot(props: any) {
 export {
   CreateRoot,
   KEPT,
+  KEYED,
   SEEDS,
   sanitizeDefName,
 }

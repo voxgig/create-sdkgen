@@ -11,6 +11,7 @@ type GuardSpec = {
     keep?: boolean;
     dryrun?: boolean;
     manage: (rel: string) => boolean;
+    keyed?: (rel: string) => boolean;
     recorded: (rel: string) => string | undefined;
     fingerprint: (content: any) => string;
     basedir: string;

@@ -205,8 +205,21 @@ conflict stops the run with nothing changed (`--keep` keeps the local files,
 `project.aontu` makes a re-scaffold overwrite instead, for a project
 regenerated in full. The record is `.sdk/log/scaffold.jsonl`; commit it.
 
-It is also how a project from before the `.aontu` rename catches up: sdkgen
-4.25 and later refuse a project whose entry is still `sdk.aon`.
+`.sdk/package.json` is merged by key, never by line, because npm rewrites
+and re-sorts the whole file when `npm install --save-dev` adds a pack. In
+both modes the scaffold writes the release's file with every key only the
+project's file has carried over, at the project's value and in its order
+(`carryKeys`): the packs `package add` reads, a script, `overrides`. That is
+all overwrite mode and `--force` do. Merge mode then merges that by key
+against what the last scaffold wrote (`mergeKeys`): a scaffold key the
+project changed keeps the change while the release leaves it alone, and a
+key both sides set to different values is a conflict naming its dotted
+path, which `--force` settles with the packs kept. A root module
+names such files in `KEYED`, beside `KEPT` and `SEEDS`; the code is
+`src/keymerge.ts`.
+
+A re-scaffold is also how a project from before the `.aontu` rename catches
+up: sdkgen 4.25 and later refuse a project whose entry is still `sdk.aon`.
 Under `.sdk/model/` and `.sdk/test/`, a `.aon` file whose `.aontu` twin the
 scaffold writes is removed; every other `.aon` file (indexes, items, the
 project's own files) is renamed to `.aontu` with its content kept, and the

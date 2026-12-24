@@ -18,6 +18,28 @@ const DEF_CONTENT =
   'openapi: 3.0.0\ninfo:\n  title: Pet Store\n  version: 1.0.0\npaths: {}\n'
 
 const ROOT_TS = '.sdk/src/Root.ts'
+const PACKAGE = '.sdk/package.json'
+const PROJECT = '.sdk/model/project.aontu'
+
+const PACKS = { '@voxgig/sdkgen-langpack': '^0.14.0', '@voxgig/sdkgen-infrapack': '^0.0.24' }
+
+
+// As `npm install --save-dev` writes it: the dependencies sorted by name.
+function npmSaved(text: string, dev: Record<string, string>, change = (pkg: any) => pkg): string {
+  const pkg = change(JSON.parse(text))
+  const all: Record<string, string> = { ...pkg.devDependencies, ...dev }
+  pkg.devDependencies = Object.fromEntries(Object.keys(all)
+    .sort((a: string, b: string) => a.localeCompare(b, 'en'))
+    .map((name: string) => [name, all[name]]))
+  return JSON.stringify(pkg, null, 2) + '\n'
+}
+
+
+function withPackage(text: string, change: (pkg: any) => void): string {
+  const pkg = JSON.parse(text)
+  change(pkg)
+  return JSON.stringify(pkg, null, 2) + '\n'
+}
 
 
 after(() => {
@@ -45,11 +67,12 @@ async function project() {
     Fs.writeFileSync(path(rel), text)
   }
 
-  // What an older scaffold wrote: the current file with another first line,
-  // recorded and kept as its base.
-  const age = (rel: string) => {
+  // What an older scaffold wrote, by default the current file with another
+  // first line, recorded and kept as its base.
+  const age = (rel: string, change = (text: string) =>
+    ['// an older first line', ...text.split('\n').slice(1)].join('\n')) => {
     const current = read(rel)
-    const older = ['// an older first line', ...current.split('\n').slice(1)].join('\n')
+    const older = change(current)
     write('.sdk/log/scaffold-base/' + rel, older)
     Fs.appendFileSync(path('.sdk/log/scaffold.jsonl'),
       JSON.stringify({ op: 'scaffold', files: { [rel]: fingerprint(older) } }) + '\n')
@@ -153,5 +176,89 @@ describe('re-scaffold merge', () => {
     await p.create({ force: true })
     assert.equal(p.read(ROOT_TS), original)
     assert.equal(readScaffold(Fs, p.out)[ROOT_TS], fingerprint(original))
+  })
+
+
+  test('package.json keeps the packs the project added as a newer scaffold moves its pins', async () => {
+    const p = await project()
+    const { current, older } = p.age(PACKAGE, (text: string) => withPackage(text, (pkg: any) => {
+      pkg.devDependencies['@voxgig/sdkgen'] = '~4.49.1'
+      pkg.devDependencies['@voxgig/apidef'] = '~8.36.0'
+    }))
+    const release = JSON.parse(current)
+    const generate = release.scripts.generate + ' && npm run docs'
+    p.write(PACKAGE, npmSaved(older, PACKS, (pkg: any) => {
+      pkg.scripts.generate = generate
+      pkg.scripts.docs = 'voxgig-docgen build'
+      return pkg
+    }))
+
+    await p.create()
+
+    const pkg = JSON.parse(p.read(PACKAGE))
+    assert.equal(pkg.devDependencies['@voxgig/sdkgen'], release.devDependencies['@voxgig/sdkgen'])
+    assert.equal(pkg.devDependencies['@voxgig/apidef'], release.devDependencies['@voxgig/apidef'])
+    for (const [name, range] of Object.entries(PACKS)) {
+      assert.equal(pkg.devDependencies[name], range, name)
+    }
+    assert.equal(pkg.scripts.generate, generate)
+    assert.equal(pkg.scripts.docs, 'voxgig-docgen build')
+    assert.deepEqual(Object.keys(pkg.devDependencies),
+      Object.keys(pkg.devDependencies).sort((a: string, b: string) => a.localeCompare(b, 'en')))
+  })
+
+
+  test('overwrite mode keeps the keys only the project gave package.json', async () => {
+    const p = await project()
+    const release = JSON.parse(p.read(PACKAGE))
+    p.write(PROJECT, p.read(PROJECT) + "\nmain: kit: copies: 'overwrite'\n")
+    p.write(PACKAGE, npmSaved(p.read(PACKAGE), PACKS, (pkg: any) => {
+      pkg.devDependencies['@voxgig/sdkgen'] = '~4.49.1'
+      pkg.scripts.generate = 'echo local'
+      pkg.scripts.docs = 'voxgig-docgen build'
+      pkg.overrides = { jostraca: '0.43.1' }
+      return pkg
+    }))
+
+    await p.create()
+
+    const pkg = JSON.parse(p.read(PACKAGE))
+    assert.equal(pkg.devDependencies['@voxgig/sdkgen'], release.devDependencies['@voxgig/sdkgen'])
+    assert.equal(pkg.scripts.generate, release.scripts.generate)
+    for (const [name, range] of Object.entries(PACKS)) {
+      assert.equal(pkg.devDependencies[name], range, name)
+    }
+    assert.equal(pkg.scripts.docs, 'voxgig-docgen build')
+    assert.deepEqual(pkg.overrides, { jostraca: '0.43.1' })
+  })
+
+
+  test('a package.json key both sides changed stops the merge, and --force keeps the packs', async () => {
+    const p = await project()
+    const { current, older } = p.age(PACKAGE, (text: string) => withPackage(text, (pkg: any) => {
+      pkg.scripts.generate = 'voxgig-model model/sdk.aontu'
+    }))
+    const release = JSON.parse(current)
+    const local = npmSaved(older, PACKS, (pkg: any) => {
+      pkg.scripts.generate = 'echo local'
+      return pkg
+    })
+    p.write(PACKAGE, local)
+
+    await assert.rejects(p.create(),
+      /\.sdk\/package\.json \(the incoming copy and the local change set the same keys differently: scripts\.generate\)/)
+
+    assert.equal(p.read(PACKAGE), local)
+    const preview = JSON.parse(p.read('.sdk/log/scaffold-conflict/' + PACKAGE))
+    assert.equal(preview.scripts.generate, release.scripts.generate)
+    assert.equal(preview.devDependencies['@voxgig/sdkgen-langpack'], PACKS['@voxgig/sdkgen-langpack'])
+
+    await p.create({ force: true })
+
+    const pkg = JSON.parse(p.read(PACKAGE))
+    assert.equal(pkg.scripts.generate, release.scripts.generate)
+    for (const [name, range] of Object.entries(PACKS)) {
+      assert.equal(pkg.devDependencies[name], range, name)
+    }
   })
 })

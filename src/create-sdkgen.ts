@@ -203,6 +203,9 @@ function CreateSdkGen(opts: FullCreateSdkGenOptions) {
       !rel.startsWith(SDK_FOLDER + '/def/') && !rel.startsWith(SDK_FOLDER + '/log/') &&
       !rel.split('/').includes('.jostraca') && !rel.endsWith('.aon')
 
+    const keyed = new Set<string>((rootModule.KEYED ?? [])
+      .map((rel: string) => SDK_FOLDER + '/' + rel))
+
     const record = readScaffold(fs, folder)
 
     const jres = await withCopyMerge({
@@ -215,6 +218,7 @@ function CreateSdkGen(opts: FullCreateSdkGenOptions) {
       keep: !!spec.keep,
       dryrun,
       manage,
+      keyed: (rel: string) => keyed.has(rel),
       recorded: (rel: string) => record[rel],
       fingerprint,
       basedir: SCAFFOLD_BASE,
