@@ -182,6 +182,16 @@ describe('shared test corpus', () => {
   })
 
 
+  test('the default headers leave room for those a project sets', () => {
+    // A client sends what main.kit.config.headers holds, so an exact answer
+    // would fail a project that adds a header of its own.
+    for (const entry of compile('prepareHeaders').basic.set) {
+      assert.equal(entry.out, undefined, 'prepareHeaders compares the whole set of headers')
+      assert.ok('content-type' in entry.match.out, 'prepareHeaders does not ask for the default header')
+    }
+  })
+
+
   test('every fixture is registered in the index', () => {
     const index = Fs.readFileSync(INDEX, 'utf8')
     for (const name of fixtureNames()) {

@@ -202,9 +202,9 @@ values instead.
 
 | Token | Stands for |
 | --- | --- |
-| `#OP1`, `#OP2` | Two distinct operations that complete with no arguments, reads first. Where the section's feature acts on some operations alone, as `paging` and `streaming` do on `list`, both are among those. |
-| `#READ` | A `list` or `load` of an entity that also has a write. |
-| `#WRITE` | A `create`, `update`, `patch` or `remove` of that entity. |
+| `#OP1`, `#OP2` | Two distinct operations that complete with no arguments, reads first, and that every feature of the case acts on. A feature's config can name the operations it acts on, as `paging` and `streaming` do with `list`, or the request methods, as `cache` does with `GET`. The method is read off the request, since an API can take a `list` as a `POST`. |
+| `#READ` | A `list` or `load` of an entity that also has a write, sent as a `GET`. |
+| `#WRITE` | A `create`, `update`, `patch` or `remove` of that entity, sent with any other method. |
 | `#ITEM` | An `update`, `patch` or `remove` of that entity that completes with `args: { id: 'corpus-item' }`. |
 | `#OTHER` | The first of `#OP1` and `#OP2` whose entity is not that of `#READ`. |
 | `#ACTION` | An operation with an action that every endpoint carrying it needs a field for. |
@@ -225,7 +225,7 @@ applies:
 | --- | --- |
 | `required: true`, in an SDK whose client is built without its credential | `skip "<case>": needs a credential the project requires, which this SDK does not have` |
 | `required: false`, in an SDK that declares no scheme or requires a credential | `skip "<case>": needs a credential the project does not require, which this SDK does not have` |
-| more operations than complete with no arguments | `skip "<case>": needs N operations, this SDK offers M` |
+| more operations than complete with no arguments and suit its features | `skip "<case>": needs N operation(s) its features act on, this SDK offers M` |
 | `#READ`, `#WRITE`, `#ITEM` or `#OTHER`, where no entity has both a read and a write | `skip "<case>": needs a read and a write of one entity, this SDK offers none` |
 | an `#ITEM` or `#OTHER` the SDK cannot drive, or an endpoint token for an endpoint the SDK does not have: `#ACTION` or `#ACTNAME` without such an action, `#ALT` or `#ACCEPT` without such a response type | `skip "<case>": needs <token>, which this SDK cannot drive` |
 | a scheme token, where the API declares no such scheme that a set sends alone, or a slot in `credential` its scheme binds no option to | `skip "<case>": needs <token>, which this SDK cannot drive` |
@@ -235,7 +235,7 @@ A section whose own feature the SDK lacks prints
 `feature.<name>: inert (this SDK does not generate the feature)`, and one
 whose feature acts on no operation the SDK has prints
 `feature.<name>: inert (this SDK has no usable operation the feature acts on: list)`,
-naming those it acts on. Every section that runs a case prints
+naming the operations or the methods it acts on. Every section that runs a case prints
 `feature.<name>: ran N of M case(s) against K operation(s)`, where a refused
 case counts as run. One whose every case skips passes, and prints
 `feature.<name>: inert (every case needs a feature this SDK does not generate: <features>)`
@@ -316,7 +316,7 @@ A runner skips a case, by name and with the first reason that applies:
 | `required: false`, in an SDK that declares no scheme or requires a credential | `skip "<case>": needs a credential the project does not require, which this SDK does not have` |
 | `#WAS`, `#NOW`, `#RETIRED` or `#REQUIRED`, in an SDK without such an option | `skip "<case>": needs <token>, which this SDK does not have` |
 | a scheme token, where the API declares no such scheme that a set sends alone, or a slot in `credential` its scheme binds no option to | `skip "<case>": needs <token>, which this SDK cannot drive` |
-| more operations than complete with no arguments | `skip "<case>": needs N operations, this SDK offers M` |
+| more operations than complete with no arguments and suit its features | `skip "<case>": needs N operation(s) its features act on, this SDK offers M` |
 | a feature the SDK was not generated with | `skip "<case>": needs the <feature> feature, which this SDK does not generate` |
 
 A token counts wherever the case holds it, the name included. The second

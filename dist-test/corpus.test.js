@@ -156,6 +156,14 @@ function compileOption(name) {
             node_assert_1.default.ok(nomatch.some((e) => acting === (null != e.ctx.reqmatch?.$action)), `makePoint: point_no_match ${acting ? 'with' : 'without'} an action is not asserted`);
         }
     });
+    (0, node_test_1.test)('the default headers leave room for those a project sets', () => {
+        // A client sends what main.kit.config.headers holds, so an exact answer
+        // would fail a project that adds a header of its own.
+        for (const entry of compile('prepareHeaders').basic.set) {
+            node_assert_1.default.equal(entry.out, undefined, 'prepareHeaders compares the whole set of headers');
+            node_assert_1.default.ok('content-type' in entry.match.out, 'prepareHeaders does not ask for the default header');
+        }
+    });
     (0, node_test_1.test)('every fixture is registered in the index', () => {
         const index = Fs.readFileSync(INDEX, 'utf8');
         for (const name of fixtureNames()) {
