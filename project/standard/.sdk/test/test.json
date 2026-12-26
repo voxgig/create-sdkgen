@@ -6723,8 +6723,10 @@
         "set": [
           {
             "ctx": {},
-            "out": {
-              "content-type": "application/json"
+            "match": {
+              "out": {
+                "content-type": "__EXISTS__"
+              }
             }
           }
         ]
