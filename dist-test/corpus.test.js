@@ -401,6 +401,14 @@ function compileOption(name) {
             ['streaming: a whole, an empty and a cut body', () => steps('streaming').some((s) => true === s.stream && 0 < s.items) &&
                     steps('streaming').some((s) => true === s.stream && 0 === s.items) &&
                     answers('streaming').some((r) => true === r.cut)],
+            ['retry, telemetry and netsim: max keeps the last records', () => Object.entries({ retry: 'retries', telemetry: 'spans', netsim: 'applied' })
+                    .every(([name, list]) => cases(name).some((k) => k.feature.some((f) => name === f.name && null != f.max && f.max === k.out?.[list]?.length && f.max < k.op.length + (k.res ?? []).length)))],
+            ['cache: size.max evicts, is given back, and passes a longer answer by', () => {
+                    const bounded = cases('cache').filter((k) => null != k.feature[0].size?.max);
+                    return bounded.some((k) => 0 < k.out.hit && k.op.some((s) => '#WRITE' === s.op)) &&
+                        bounded.some((k) => 0 < k.out.hit && k.sent?.length === k.out.miss) &&
+                        bounded.some((k) => k.op.length === k.out.bypass);
+                }],
             ['retry: a misspelt option is refused by its name', () => cases('retry').some((k) => 'string' === typeof k.refused && k.feature.some((f) => own(f, k.refused)))],
             ['metrics: the sink is called once per operation', () => cases('metrics').some((k) => callbackTokens(k.feature).includes('#SINK') && 1 < k.op.length && k.op.length === k.sink?.length)],
             ['metrics: a refusal at PrePoint sends nothing', () => cases('metrics').some((k) => 0 === k.sent?.length && k.op.some((s) => 'rbac_denied' === s.err))],

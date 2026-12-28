@@ -130,4 +130,22 @@ basic: set: [
     feature: [ { name: 'retry', active: true, retires: 5 } ]
     refused: 'retires'
   }
+
+  # --- the list of retries --------------------------------------------------
+
+  {
+    name: 'the list keeps the last max retries, and the count is of all'
+    feature: [ { name: 'retry', active: true, count: 3, delay: { min: 1 }, jitter: false, max: 2 } ]
+    res: [ { status: 503 }, { status: 503 }, { status: 503 }, { status: 200, body: {} } ]
+    op: [ { op: '#OP1' } ]
+    out: { attempts: 3, retries: [ { attempt: 2 }, { attempt: 3 } ] }
+  }
+
+  {
+    name: 'a max of zero lists no retry'
+    feature: [ { name: 'retry', active: true, count: 3, delay: { min: 1 }, jitter: false, max: 0 } ]
+    res: [ { status: 503 }, { status: 200, body: {} } ]
+    op: [ { op: '#OP1' } ]
+    out: { attempts: 1, retries: [] }
+  }
 ]

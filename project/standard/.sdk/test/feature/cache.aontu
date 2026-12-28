@@ -30,6 +30,41 @@ basic: set: [
     out: { hit: 1, miss: 1 }
   }
 
+  {
+    name: 'a request id new for each call keeps no two calls apart'
+    feature: [
+      { name: 'cache', active: true, ttl: 10000 }
+      { name: 'clienttrack', active: true }
+    ]
+    op: [ { op: '#OP1' }, { op: '#OP1' } ]
+    out: { hit: 1, miss: 1 }
+  }
+
+  {
+    name: 'a trace new for each call keeps no two calls apart'
+    feature: [
+      { name: 'cache', active: true, ttl: 10000 }
+      { name: 'telemetry', active: true }
+    ]
+    op: [ { op: '#OP1' }, { op: '#OP1' } ]
+    out: { hit: 1, miss: 1 }
+  }
+
+  {
+    name: "a header of the caller's selects its own entry beside both"
+    feature: [
+      { name: 'cache', active: true, ttl: 10000 }
+      { name: 'clienttrack', active: true }
+      { name: 'telemetry', active: true }
+    ]
+    op: [
+      { op: '#OP1', headers: { 'x-tenant': 'tenant-a' } }
+      { op: '#OP1', headers: { 'x-tenant': 'tenant-b' } }
+      { op: '#OP1', headers: { 'x-tenant': 'tenant-b' } }
+    ]
+    out: { hit: 1, miss: 2 }
+  }
+
   # --- writes --------------------------------------------------------------
 
   {
@@ -73,5 +108,54 @@ basic: set: [
     res: [ { status: 200, headers: { 'Cache-Control': 'max-age=1' }, body: {} } ]
     op: [ { op: '#OP1' }, { op: '#OP1' }, { op: '#OP1', wait: 1100 } ]
     out: { hit: 1, miss: 2 }
+  }
+
+  # --- size.max: the length of the stored texts together --------------------
+
+  # The bound holds a pair of these answers, however a target spaces their JSON.
+  {
+    name: 'the oldest entry goes once the stored text would pass size.max'
+    feature: [ { name: 'cache', active: true, ttl: 10000, size: { max: 250 } } ]
+    res: [ { status: 200, body: {
+      id: 'corpus-item'
+      note: 'long enough that the spaces between the names count for little'
+    } } ]
+    op: [
+      { op: '#OP1', headers: { 'x-tenant': 'a' } }
+      { op: '#OP1', headers: { 'x-tenant': 'b' } }
+      { op: '#OP1', headers: { 'x-tenant': 'c' } }
+      { op: '#OP1', headers: { 'x-tenant': 'b' } }
+      { op: '#OP1', headers: { 'x-tenant': 'c' } }
+      { op: '#OP1', headers: { 'x-tenant': 'a' } }
+    ]
+    sent: [
+      { headers: { 'x-tenant': 'a' } }
+      { headers: { 'x-tenant': 'b' } }
+      { headers: { 'x-tenant': 'c' } }
+      { headers: { 'x-tenant': 'a' } }
+    ]
+    out: { hit: 2, miss: 4 }
+  }
+
+  {
+    name: 'an entry a write drops gives its text back'
+    feature: [ { name: 'cache', active: true, ttl: 10000, size: { max: 250 } } ]
+    res: [ { status: 200, body: {
+      id: 'corpus-item'
+      note: 'long enough that the spaces between the names count for little'
+    } } ]
+    op: [
+      { op: '#READ' }, { op: '#WRITE' }, { op: '#READ' }, { op: '#OTHER' }
+      { op: '#READ' }, { op: '#OTHER' }
+    ]
+    out: { hit: 2, miss: 3 }
+  }
+
+  {
+    name: 'an answer longer than size.max by itself is not stored'
+    feature: [ { name: 'cache', active: true, ttl: 10000, size: { max: 20 } } ]
+    res: [ { status: 200, body: { id: 'corpus-item', note: 'longer than the bound' } } ]
+    op: [ { op: '#OP1' }, { op: '#OP1' } ]
+    out: { hit: 0, miss: 0, bypass: 2 }
   }
 ]

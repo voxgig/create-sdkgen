@@ -106,4 +106,19 @@ basic: set: [
     out: 'base-/prefix-/p0/suffix-?tag-list=a,b'
   }
 
+  # A boolean goes out as true or false, in the path and in the query.
+  {
+    mark: 60
+    ctx: {
+      point: { args: { query: [] } }
+      spec: {
+        base: 'base-', prefix: 'prefix-', suffix: 'suffix-', path: '/p0/{a}',
+        params: { a: false }, alias: {},
+        query: { archived: false, flags: [true, false], on: true }
+      },
+      result: { resmatch: {} }
+    },
+    out: 'base-/prefix-/p0/false/suffix-?archived=false&flags=true&flags=false&on=true'
+  }
+
 ]

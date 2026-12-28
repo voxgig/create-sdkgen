@@ -136,4 +136,92 @@ basic: set: [
     sent: [ { query: { page: '1' } } ]
     out: { last: { hasMore: false, foreign: 'http://elsewhere.test/corpus/page?after=b3' } }
   }
+
+  # --- answers that name no next page --------------------------------------
+
+  {
+    name: 'blank text where a next page stands ends the walk'
+    feature: [ { name: 'paging', active: true } ]
+    ctrl: { paging: {} }
+    res: [ { status: 200, body: { next: '', next_cursor: ' ', next_page: '' } } ]
+    op: [ { op: '#OP1' } ]
+    sent: [ { query: { page: '1' } } ]
+    out: { last: { hasMore: false } }
+  }
+
+  {
+    name: 'a next cursor of 0 ends the walk'
+    feature: [ { name: 'paging', active: true } ]
+    ctrl: { paging: {} }
+    res: [
+      { status: 200, body: { next_cursor: 'c2' } }
+      { status: 200, body: { next_cursor: 0 } }
+    ]
+    op: [ { op: '#OP1' }, { op: '#OP1' } ]
+    sent: [ { query: { page: '1' } }, { query: { cursor: 'c2' } } ]
+    out: { last: { hasMore: false } }
+  }
+
+  {
+    name: 'beside a next cursor, a body cursor is that of the page at hand'
+    feature: [ { name: 'paging', active: true } ]
+    ctrl: { paging: {} }
+    res: [
+      { status: 200, body: { cursor: 'c1', next_cursor: 'c2' } }
+      { status: 200, body: { cursor: 'c2', next_cursor: null } }
+    ]
+    op: [ { op: '#OP1' }, { op: '#OP1' } ]
+    sent: [ { query: { page: '1' } }, { query: { cursor: 'c2' } } ]
+    out: { last: { hasMore: false } }
+  }
+
+  {
+    name: 'a next URL that is the one just asked for ends the walk'
+    feature: [ { name: 'paging', active: true } ]
+    ctrl: { paging: {} }
+    res: [
+      { status: 200, body: { next: '/corpus/page?page=2&limit=3' } }
+      { status: 200, body: { next: '/corpus/page?limit=3&page=2' } }
+    ]
+    op: [ { op: '#OP1' }, { op: '#OP1' } ]
+    sent: [
+      { query: { page: '1' } }
+      { path: '/corpus/page', query: { page: '2', limit: '3' } }
+    ]
+    out: { last: { hasMore: false, unreachable: true } }
+  }
+
+  # --- links in other places -----------------------------------------------
+
+  {
+    name: 'a URL in next_page is the next request'
+    feature: [ { name: 'paging', active: true } ]
+    ctrl: { paging: {} }
+    res: [
+      { status: 200, body: { next_page: '/corpus/page?page=2&limit=3' } }
+      { status: 200, body: { next_page: null } }
+    ]
+    op: [ { op: '#OP1' }, { op: '#OP1' } ]
+    sent: [
+      { query: { page: '1' } }
+      { path: '/corpus/page', query: { page: '2', limit: '3' } }
+    ]
+    out: { last: { hasMore: false } }
+  }
+
+  {
+    name: 'the href of a body next is the next request'
+    feature: [ { name: 'paging', active: true } ]
+    ctrl: { paging: {} }
+    res: [
+      { status: 200, body: { next: { href: '/corpus/page?after=b3' } } }
+      { status: 200, body: { next: {} } }
+    ]
+    op: [ { op: '#OP1' }, { op: '#OP1' } ]
+    sent: [
+      { query: { page: '1' } }
+      { path: '/corpus/page', query: { after: 'b3' } }
+    ]
+    out: { last: { hasMore: false } }
+  }
 ]

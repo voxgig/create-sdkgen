@@ -8,4 +8,13 @@ basic: set: [
     sink: [ { name: '#OP1', ok: true }, { name: '#OP1', ok: true } ]
     out: { spans: [ { name: '#OP1' }, { name: '#OP1' } ] }
   }
+
+  {
+    name: 'the list keeps the last max spans, and the exporter gets each'
+    feature: [ { name: 'telemetry', active: true, max: 2, exporter: '#SINK' } ]
+    res: [ { status: 500 }, { status: 200, body: {} } ]
+    op: [ { op: '#OP1', err: true }, { op: '#OP1' }, { op: '#OP1' } ]
+    sink: [ { name: '#OP1', ok: false }, { name: '#OP1', ok: true }, { name: '#OP1', ok: true } ]
+    out: { spans: [ { name: '#OP1', ok: true }, { name: '#OP1', ok: true } ] }
+  }
 ]

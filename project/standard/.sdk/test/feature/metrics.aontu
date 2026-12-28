@@ -30,7 +30,7 @@ basic: set: [
     name: 'a refusal at PrePoint is recorded once, as a failure, and sends nothing'
     feature: [
       { name: 'metrics', active: true, sink: '#SINK' }
-      { name: 'rbac', active: true, deny: true }
+      { name: 'rbac', active: true, rules: { '#OP1': 'corpus:write' } }
     ]
     op: [ { op: '#OP1', err: 'rbac_denied' } ]
     sent: []
