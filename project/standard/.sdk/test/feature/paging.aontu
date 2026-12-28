@@ -224,4 +224,39 @@ basic: set: [
     ]
     out: { last: { hasMore: false } }
   }
+
+  {
+    name: 'the uri of a next_page given as an object is the next request'
+    feature: [ { name: 'paging', active: true } ]
+    ctrl: { paging: {} }
+    res: [
+      {
+        status: 200
+        body: { next_page: { offset: 'b3', path: '/page?after=b3', uri: '/corpus/page?after=b3' } }
+      }
+      { status: 200, body: { next_page: null } }
+    ]
+    op: [ { op: '#OP1' }, { op: '#OP1' } ]
+    sent: [
+      { query: { page: '1' } }
+      { path: '/corpus/page', query: { after: 'b3' } }
+    ]
+    out: { last: { hasMore: false } }
+  }
+
+  {
+    name: 'the url of a nextPage given as an object is the next request'
+    feature: [ { name: 'paging', active: true } ]
+    ctrl: { paging: {} }
+    res: [
+      { status: 200, body: { nextPage: { url: '/corpus/page?after=b3' } } }
+      { status: 200, body: { nextPage: null } }
+    ]
+    op: [ { op: '#OP1' }, { op: '#OP1' } ]
+    sent: [
+      { query: { page: '1' } }
+      { path: '/corpus/page', query: { after: 'b3' } }
+    ]
+    out: { last: { hasMore: false } }
+  }
 ]
