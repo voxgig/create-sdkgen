@@ -15,4 +15,13 @@ basic: set: [
     sent: []
     out: {}
   }
+
+  {
+    name: 'the list keeps the last max records, and the count is of all'
+    feature: [
+      { name: 'netsim', active: true, error: { times: 1 }, fail: { times: 2, status: 503 }, max: 2 }
+    ]
+    op: [ { op: '#OP1', err: true }, { op: '#OP1', err: true }, { op: '#OP1' } ]
+    out: { calls: 3, applied: [ { failStatus: 503 }, { latency: 0 } ] }
+  }
 ]

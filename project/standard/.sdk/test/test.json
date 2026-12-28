@@ -87,6 +87,100 @@
                 "active": true,
                 "name": "cache",
                 "ttl": 10000
+              },
+              {
+                "active": true,
+                "name": "clienttrack"
+              }
+            ],
+            "name": "a request id new for each call keeps no two calls apart",
+            "op": [
+              {
+                "op": "#OP1"
+              },
+              {
+                "op": "#OP1"
+              }
+            ],
+            "out": {
+              "hit": 1,
+              "miss": 1
+            }
+          },
+          {
+            "feature": [
+              {
+                "active": true,
+                "name": "cache",
+                "ttl": 10000
+              },
+              {
+                "active": true,
+                "name": "telemetry"
+              }
+            ],
+            "name": "a trace new for each call keeps no two calls apart",
+            "op": [
+              {
+                "op": "#OP1"
+              },
+              {
+                "op": "#OP1"
+              }
+            ],
+            "out": {
+              "hit": 1,
+              "miss": 1
+            }
+          },
+          {
+            "feature": [
+              {
+                "active": true,
+                "name": "cache",
+                "ttl": 10000
+              },
+              {
+                "active": true,
+                "name": "clienttrack"
+              },
+              {
+                "active": true,
+                "name": "telemetry"
+              }
+            ],
+            "name": "a header of the caller's selects its own entry beside both",
+            "op": [
+              {
+                "headers": {
+                  "x-tenant": "tenant-a"
+                },
+                "op": "#OP1"
+              },
+              {
+                "headers": {
+                  "x-tenant": "tenant-b"
+                },
+                "op": "#OP1"
+              },
+              {
+                "headers": {
+                  "x-tenant": "tenant-b"
+                },
+                "op": "#OP1"
+              }
+            ],
+            "out": {
+              "hit": 1,
+              "miss": 2
+            }
+          },
+          {
+            "feature": [
+              {
+                "active": true,
+                "name": "cache",
+                "ttl": 10000
               }
             ],
             "name": "a write drops the cached reads of its entity",
@@ -221,6 +315,173 @@
                 "body": {},
                 "headers": {
                   "Cache-Control": "max-age=1"
+                },
+                "status": 200
+              }
+            ]
+          },
+          {
+            "feature": [
+              {
+                "active": true,
+                "name": "cache",
+                "size": {
+                  "max": 250
+                },
+                "ttl": 10000
+              }
+            ],
+            "name": "the oldest entry goes once the stored text would pass size.max",
+            "op": [
+              {
+                "headers": {
+                  "x-tenant": "a"
+                },
+                "op": "#OP1"
+              },
+              {
+                "headers": {
+                  "x-tenant": "b"
+                },
+                "op": "#OP1"
+              },
+              {
+                "headers": {
+                  "x-tenant": "c"
+                },
+                "op": "#OP1"
+              },
+              {
+                "headers": {
+                  "x-tenant": "b"
+                },
+                "op": "#OP1"
+              },
+              {
+                "headers": {
+                  "x-tenant": "c"
+                },
+                "op": "#OP1"
+              },
+              {
+                "headers": {
+                  "x-tenant": "a"
+                },
+                "op": "#OP1"
+              }
+            ],
+            "out": {
+              "hit": 2,
+              "miss": 4
+            },
+            "res": [
+              {
+                "body": {
+                  "id": "corpus-item",
+                  "note": "long enough that the spaces between the names count for little"
+                },
+                "status": 200
+              }
+            ],
+            "sent": [
+              {
+                "headers": {
+                  "x-tenant": "a"
+                }
+              },
+              {
+                "headers": {
+                  "x-tenant": "b"
+                }
+              },
+              {
+                "headers": {
+                  "x-tenant": "c"
+                }
+              },
+              {
+                "headers": {
+                  "x-tenant": "a"
+                }
+              }
+            ]
+          },
+          {
+            "feature": [
+              {
+                "active": true,
+                "name": "cache",
+                "size": {
+                  "max": 250
+                },
+                "ttl": 10000
+              }
+            ],
+            "name": "an entry a write drops gives its text back",
+            "op": [
+              {
+                "op": "#READ"
+              },
+              {
+                "op": "#WRITE"
+              },
+              {
+                "op": "#READ"
+              },
+              {
+                "op": "#OTHER"
+              },
+              {
+                "op": "#READ"
+              },
+              {
+                "op": "#OTHER"
+              }
+            ],
+            "out": {
+              "hit": 2,
+              "miss": 3
+            },
+            "res": [
+              {
+                "body": {
+                  "id": "corpus-item",
+                  "note": "long enough that the spaces between the names count for little"
+                },
+                "status": 200
+              }
+            ]
+          },
+          {
+            "feature": [
+              {
+                "active": true,
+                "name": "cache",
+                "size": {
+                  "max": 20
+                },
+                "ttl": 10000
+              }
+            ],
+            "name": "an answer longer than size.max by itself is not stored",
+            "op": [
+              {
+                "op": "#OP1"
+              },
+              {
+                "op": "#OP1"
+              }
+            ],
+            "out": {
+              "bypass": 2,
+              "hit": 0,
+              "miss": 0
+            },
+            "res": [
+              {
+                "body": {
+                  "id": "corpus-item",
+                  "note": "longer than the bound"
                 },
                 "status": 200
               }
@@ -1238,8 +1499,10 @@
               },
               {
                 "active": true,
-                "deny": true,
-                "name": "rbac"
+                "name": "rbac",
+                "rules": {
+                  "#OP1": "corpus:write"
+                }
               }
             ],
             "name": "a refusal at PrePoint is recorded once, as a failure, and sends nothing",
@@ -1317,6 +1580,47 @@
             ],
             "out": {},
             "sent": []
+          },
+          {
+            "feature": [
+              {
+                "active": true,
+                "error": {
+                  "times": 1
+                },
+                "fail": {
+                  "status": 503,
+                  "times": 2
+                },
+                "max": 2,
+                "name": "netsim"
+              }
+            ],
+            "name": "the list keeps the last max records, and the count is of all",
+            "op": [
+              {
+                "err": true,
+                "op": "#OP1"
+              },
+              {
+                "err": true,
+                "op": "#OP1"
+              },
+              {
+                "op": "#OP1"
+              }
+            ],
+            "out": {
+              "applied": [
+                {
+                  "failStatus": 503
+                },
+                {
+                  "latency": 0
+                }
+              ],
+              "calls": 3
+            }
           }
         ]
       }
@@ -1808,6 +2112,310 @@
               {
                 "query": {
                   "page": "1"
+                }
+              }
+            ]
+          },
+          {
+            "ctrl": {
+              "paging": {}
+            },
+            "feature": [
+              {
+                "active": true,
+                "name": "paging"
+              }
+            ],
+            "name": "blank text where a next page stands ends the walk",
+            "op": [
+              {
+                "op": "#OP1"
+              }
+            ],
+            "out": {
+              "last": {
+                "hasMore": false
+              }
+            },
+            "res": [
+              {
+                "body": {
+                  "next": "",
+                  "next_cursor": " ",
+                  "next_page": ""
+                },
+                "status": 200
+              }
+            ],
+            "sent": [
+              {
+                "query": {
+                  "page": "1"
+                }
+              }
+            ]
+          },
+          {
+            "ctrl": {
+              "paging": {}
+            },
+            "feature": [
+              {
+                "active": true,
+                "name": "paging"
+              }
+            ],
+            "name": "a next cursor of 0 ends the walk",
+            "op": [
+              {
+                "op": "#OP1"
+              },
+              {
+                "op": "#OP1"
+              }
+            ],
+            "out": {
+              "last": {
+                "hasMore": false
+              }
+            },
+            "res": [
+              {
+                "body": {
+                  "next_cursor": "c2"
+                },
+                "status": 200
+              },
+              {
+                "body": {
+                  "next_cursor": 0
+                },
+                "status": 200
+              }
+            ],
+            "sent": [
+              {
+                "query": {
+                  "page": "1"
+                }
+              },
+              {
+                "query": {
+                  "cursor": "c2"
+                }
+              }
+            ]
+          },
+          {
+            "ctrl": {
+              "paging": {}
+            },
+            "feature": [
+              {
+                "active": true,
+                "name": "paging"
+              }
+            ],
+            "name": "beside a next cursor, a body cursor is that of the page at hand",
+            "op": [
+              {
+                "op": "#OP1"
+              },
+              {
+                "op": "#OP1"
+              }
+            ],
+            "out": {
+              "last": {
+                "hasMore": false
+              }
+            },
+            "res": [
+              {
+                "body": {
+                  "cursor": "c1",
+                  "next_cursor": "c2"
+                },
+                "status": 200
+              },
+              {
+                "body": {
+                  "cursor": "c2",
+                  "next_cursor": null
+                },
+                "status": 200
+              }
+            ],
+            "sent": [
+              {
+                "query": {
+                  "page": "1"
+                }
+              },
+              {
+                "query": {
+                  "cursor": "c2"
+                }
+              }
+            ]
+          },
+          {
+            "ctrl": {
+              "paging": {}
+            },
+            "feature": [
+              {
+                "active": true,
+                "name": "paging"
+              }
+            ],
+            "name": "a next URL that is the one just asked for ends the walk",
+            "op": [
+              {
+                "op": "#OP1"
+              },
+              {
+                "op": "#OP1"
+              }
+            ],
+            "out": {
+              "last": {
+                "hasMore": false,
+                "unreachable": true
+              }
+            },
+            "res": [
+              {
+                "body": {
+                  "next": "/corpus/page?page=2&limit=3"
+                },
+                "status": 200
+              },
+              {
+                "body": {
+                  "next": "/corpus/page?limit=3&page=2"
+                },
+                "status": 200
+              }
+            ],
+            "sent": [
+              {
+                "query": {
+                  "page": "1"
+                }
+              },
+              {
+                "path": "/corpus/page",
+                "query": {
+                  "limit": "3",
+                  "page": "2"
+                }
+              }
+            ]
+          },
+          {
+            "ctrl": {
+              "paging": {}
+            },
+            "feature": [
+              {
+                "active": true,
+                "name": "paging"
+              }
+            ],
+            "name": "a URL in next_page is the next request",
+            "op": [
+              {
+                "op": "#OP1"
+              },
+              {
+                "op": "#OP1"
+              }
+            ],
+            "out": {
+              "last": {
+                "hasMore": false
+              }
+            },
+            "res": [
+              {
+                "body": {
+                  "next_page": "/corpus/page?page=2&limit=3"
+                },
+                "status": 200
+              },
+              {
+                "body": {
+                  "next_page": null
+                },
+                "status": 200
+              }
+            ],
+            "sent": [
+              {
+                "query": {
+                  "page": "1"
+                }
+              },
+              {
+                "path": "/corpus/page",
+                "query": {
+                  "limit": "3",
+                  "page": "2"
+                }
+              }
+            ]
+          },
+          {
+            "ctrl": {
+              "paging": {}
+            },
+            "feature": [
+              {
+                "active": true,
+                "name": "paging"
+              }
+            ],
+            "name": "the href of a body next is the next request",
+            "op": [
+              {
+                "op": "#OP1"
+              },
+              {
+                "op": "#OP1"
+              }
+            ],
+            "out": {
+              "last": {
+                "hasMore": false
+              }
+            },
+            "res": [
+              {
+                "body": {
+                  "next": {
+                    "href": "/corpus/page?after=b3"
+                  }
+                },
+                "status": 200
+              },
+              {
+                "body": {
+                  "next": {}
+                },
+                "status": 200
+              }
+            ],
+            "sent": [
+              {
+                "query": {
+                  "page": "1"
+                }
+              },
+              {
+                "path": "/corpus/page",
+                "query": {
+                  "after": "b3"
                 }
               }
             ]
@@ -2358,6 +2966,85 @@
             ],
             "name": "a misspelt option is refused at construction, by name",
             "refused": "retires"
+          },
+          {
+            "feature": [
+              {
+                "active": true,
+                "count": 3,
+                "delay": {
+                  "min": 1
+                },
+                "jitter": false,
+                "max": 2,
+                "name": "retry"
+              }
+            ],
+            "name": "the list keeps the last max retries, and the count is of all",
+            "op": [
+              {
+                "op": "#OP1"
+              }
+            ],
+            "out": {
+              "attempts": 3,
+              "retries": [
+                {
+                  "attempt": 2
+                },
+                {
+                  "attempt": 3
+                }
+              ]
+            },
+            "res": [
+              {
+                "status": 503
+              },
+              {
+                "status": 503
+              },
+              {
+                "status": 503
+              },
+              {
+                "body": {},
+                "status": 200
+              }
+            ]
+          },
+          {
+            "feature": [
+              {
+                "active": true,
+                "count": 3,
+                "delay": {
+                  "min": 1
+                },
+                "jitter": false,
+                "max": 0,
+                "name": "retry"
+              }
+            ],
+            "name": "a max of zero lists no retry",
+            "op": [
+              {
+                "op": "#OP1"
+              }
+            ],
+            "out": {
+              "attempts": 1,
+              "retries": []
+            },
+            "res": [
+              {
+                "status": 503
+              },
+              {
+                "body": {},
+                "status": 200
+              }
+            ]
           }
         ]
       }
@@ -2627,6 +3314,64 @@
               ]
             },
             "sink": [
+              {
+                "name": "#OP1",
+                "ok": true
+              },
+              {
+                "name": "#OP1",
+                "ok": true
+              }
+            ]
+          },
+          {
+            "feature": [
+              {
+                "active": true,
+                "exporter": "#SINK",
+                "max": 2,
+                "name": "telemetry"
+              }
+            ],
+            "name": "the list keeps the last max spans, and the exporter gets each",
+            "op": [
+              {
+                "err": true,
+                "op": "#OP1"
+              },
+              {
+                "op": "#OP1"
+              },
+              {
+                "op": "#OP1"
+              }
+            ],
+            "out": {
+              "spans": [
+                {
+                  "name": "#OP1",
+                  "ok": true
+                },
+                {
+                  "name": "#OP1",
+                  "ok": true
+                }
+              ]
+            },
+            "res": [
+              {
+                "status": 500
+              },
+              {
+                "body": {},
+                "status": 200
+              }
+            ],
+            "sink": [
+              {
+                "name": "#OP1",
+                "ok": false
+              },
               {
                 "name": "#OP1",
                 "ok": true
@@ -5547,6 +6292,38 @@
             },
             "mark": 50,
             "out": "base-/prefix-/p0/suffix-?tag-list=a,b"
+          },
+          {
+            "ctx": {
+              "point": {
+                "args": {
+                  "query": []
+                }
+              },
+              "result": {
+                "resmatch": {}
+              },
+              "spec": {
+                "alias": {},
+                "base": "base-",
+                "params": {
+                  "a": false
+                },
+                "path": "/p0/{a}",
+                "prefix": "prefix-",
+                "query": {
+                  "archived": false,
+                  "flags": [
+                    true,
+                    false
+                  ],
+                  "on": true
+                },
+                "suffix": "suffix-"
+              }
+            },
+            "mark": 60,
+            "out": "base-/prefix-/p0/false/suffix-?archived=false&flags=true&flags=false&on=true"
           }
         ]
       }
