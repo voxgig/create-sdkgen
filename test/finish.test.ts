@@ -152,6 +152,23 @@ describe('scaffold-prerequisites', () => {
     }
   })
 
+  // apidef knows a schema by its file name, since a schema names no version.
+  test('a GraphQL schema is not refused', () => {
+    const w = work()
+    const file = (name: string, text: string) => {
+      const path = Path.join(w.dir, name)
+      Fs.writeFileSync(path, text)
+      return path
+    }
+    const schema = 'type Query {\n  planet(id: ID!): String\n}\n'
+    for (const [name, text] of [['api.graphql', schema], ['api.graphqls', schema], ['API.GQL', schema],
+      ['api.graphql.json', '{"__schema":{}}']]) {
+      equal(defProblem(file(name, text)), undefined, name)
+    }
+    match(defProblem(file('none.graphql', '# to do\n')) as string, /is empty/)
+    match(defProblem(file('schema.json', '{"__schema":{}}')) as string, /names no openapi/)
+  })
+
   test('an output folder under a file is refused', () => {
     const w = work()
     match(prerequisites({ ...base, folder: Path.join(w.def, 'out'), install: false })[0],
