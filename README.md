@@ -82,7 +82,8 @@ const opts = {
 }
 ```
 
-The [apidef guide](https://github.com/voxgig/apidef/blob/main/docs/how-to/read-a-graphql-schema.md)
+The page
+[How to build from a GraphQL schema](https://github.com/voxgig/apidef/blob/main/docs/how-to/read-a-graphql-schema.md)
 lists what `auth` can say.
 
 ## Publisher, scope and repository
