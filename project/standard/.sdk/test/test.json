@@ -4239,6 +4239,1134 @@
             }
           }
         ]
+      },
+      "link": {
+        "set": [
+          {
+            "in": {
+              "links": [
+                "url"
+              ],
+              "result": {
+                "body": {
+                  "id": "e1",
+                  "url": "https://files.example.test/e1/audio.mp3?sig=aB3%2Fx+9&exp=60"
+                }
+              },
+              "value": "https://files.example.test/e1/audio.mp3?sig=aB3%2Fx+9&exp=60"
+            },
+            "name": "link: by itself",
+            "out": "[redacted]"
+          },
+          {
+            "in": {
+              "links": [
+                "url"
+              ],
+              "result": {
+                "body": {
+                  "id": "e1",
+                  "url": "https://files.example.test/e1/audio.mp3?sig=aB3%2Fx+9&exp=60"
+                }
+              },
+              "value": "GET https://files.example.test/e1/audio.mp3?sig=aB3%2Fx+9&exp=60, then https://files.example.test/e1/audio.mp3?sig=aB3%2Fx+9&exp=60."
+            },
+            "name": "link: in a sentence",
+            "out": "GET [redacted], then [redacted]."
+          },
+          {
+            "in": {
+              "links": [
+                "url"
+              ],
+              "result": {
+                "body": {
+                  "id": "e1",
+                  "url": "https://files.example.test/e1/audio.mp3?sig=aB3%2Fx+9&exp=60"
+                }
+              },
+              "value": "<https://files.example.test/e1/audio.mp3?sig=aB3%2Fx+9&exp=60> \"https://files.example.test/e1/audio.mp3?sig=aB3%2Fx+9&exp=60\" (https://files.example.test/e1/audio.mp3?sig=aB3%2Fx+9&exp=60)"
+            },
+            "name": "link: in brackets and quotes",
+            "out": "<[redacted]> \"[redacted]\" ([redacted])"
+          },
+          {
+            "in": {
+              "links": [
+                "url"
+              ],
+              "result": {
+                "body": {
+                  "id": "e1",
+                  "url": "https://files.example.test/e1/audio.mp3?sig=aB3%2Fx+9&exp=60"
+                }
+              },
+              "value": "https://files.example.test/e1/audio.mp3?sig=aB3%2Fx+9&exp=60&part=2"
+            },
+            "name": "link: with more behind it",
+            "out": "[redacted]&part=2"
+          },
+          {
+            "in": {
+              "links": [
+                "url"
+              ],
+              "result": {
+                "body": {
+                  "id": "e1",
+                  "url": "https://files.example.test/e1/audio.mp3?sig=aB3%2Fx+9&exp=60"
+                }
+              },
+              "value": "https://proxy.test/?to=https%3A%2F%2Ffiles.example.test%2Fe1%2Faudio.mp3%3Fsig%3DaB3%252Fx%2B9%26exp%3D60&n=1"
+            },
+            "name": "link: percent-encoded in another URL",
+            "out": "https://proxy.test/?to=[redacted]&n=1"
+          },
+          {
+            "in": {
+              "links": [
+                "url"
+              ],
+              "result": {
+                "body": {
+                  "id": "e1",
+                  "url": "https://files.example.test/e1/audio.mp3?sig=aB3%2Fx+9&exp=60"
+                }
+              },
+              "value": "Basic aHR0cHM6Ly9maWxlcy5leGFtcGxlLnRlc3QvZTEvYXVkaW8ubXAzP3NpZz1hQjMlMkZ4KzkmZXhwPTYw,"
+            },
+            "name": "link: in base64",
+            "out": "Basic [redacted],"
+          },
+          {
+            "in": {
+              "links": [
+                "url"
+              ],
+              "result": {
+                "body": {
+                  "id": "e1",
+                  "url": "https://files.example.test/e1/audio.mp3?sig=aB3%2Fx+9&exp=60"
+                }
+              },
+              "value": "{\"link\":\"https://files.example.test/e1/audio.mp3?sig=aB3%2Fx+9&exp=60\",\"id\":\"e1\"}"
+            },
+            "name": "link: in JSON",
+            "out": "{\"link\":\"[redacted]\",\"id\":\"e1\"}"
+          },
+          {
+            "in": {
+              "links": [
+                "url"
+              ],
+              "result": {
+                "body": {
+                  "id": "e1",
+                  "url": "https://files.example.test/e1/audio.mp3?sig=aB3%2Fx+9&exp=60"
+                }
+              },
+              "value": "{\"url\":\"https:\\/\\/files.example.test\\/e1\\/audio.mp3?sig=aB3%2Fx+9\\u0026exp=60\",\"id\":\"e1\"}"
+            },
+            "name": "link: in JSON whose slashes and ampersands are escaped",
+            "out": "{\"url\":\"[redacted]\",\"id\":\"e1\"}"
+          },
+          {
+            "in": {
+              "links": [
+                "url"
+              ],
+              "result": {
+                "body": {
+                  "id": "e1",
+                  "url": "https://files.example.test/e1/audio.mp3?sig=aB3%2Fx+9&exp=60"
+                }
+              },
+              "value": {
+                "at": {
+                  "https://files.example.test/e1/audio.mp3?sig=aB3%2Fx+9&exp=60": 1
+                },
+                "id": "e1",
+                "seen": [
+                  "https://www.example.test/episodes/e1?from=feed",
+                  "https://files.example.test/e1/audio.mp3?sig=aB3%2Fx+9&exp=60"
+                ],
+                "url": "https://files.example.test/e1/audio.mp3?sig=aB3%2Fx+9&exp=60"
+              }
+            },
+            "name": "link: in a structure, as a value and as a name",
+            "out": {
+              "at": {
+                "[redacted]": 1
+              },
+              "id": "e1",
+              "seen": [
+                "https://www.example.test/episodes/e1?from=feed",
+                "[redacted]"
+              ],
+              "url": "[redacted]"
+            }
+          },
+          {
+            "in": {
+              "links": [
+                "url"
+              ],
+              "result": {
+                "body": {
+                  "id": "e1",
+                  "url": "https://files.example.test/e1/audio.mp3?sig=aB3%2Fx+9&exp=60"
+                }
+              },
+              "value": "https://www.example.test/episodes/e1?from=feed https://files.example.test/e1/audio.mp3?sig=aB3%2Fx+9&exp=60"
+            },
+            "name": "link: beside another URL",
+            "out": "https://www.example.test/episodes/e1?from=feed [redacted]"
+          },
+          {
+            "in": {
+              "links": [
+                "url"
+              ],
+              "result": {
+                "body": {
+                  "id": "e1",
+                  "url": "https://files.example.test/e1/audio.mp3?sig=aB3%2Fx+9&exp=60"
+                }
+              },
+              "value": "https://files.example.test/e1/audio.mp3"
+            },
+            "name": "link: the URL of its file without what signs it stays",
+            "out": "https://files.example.test/e1/audio.mp3"
+          },
+          {
+            "in": {
+              "links": [
+                "header:location",
+                "upload.url",
+                "url"
+              ],
+              "result": {
+                "body": {
+                  "data": {
+                    "id": "e1",
+                    "url": "https://files.example.test/e1/audio.mp3?sig=aB3%2Fx+9&exp=60"
+                  },
+                  "ok": true
+                }
+              },
+              "value": "GET https://files.example.test/e1/audio.mp3?sig=aB3%2Fx+9&exp=60"
+            },
+            "name": "link: a record in an envelope",
+            "out": "GET [redacted]"
+          },
+          {
+            "in": {
+              "links": [
+                "header:location",
+                "upload.url",
+                "url"
+              ],
+              "result": {
+                "body": [
+                  {
+                    "id": "e0"
+                  },
+                  {
+                    "id": "e1",
+                    "url": "https://files.example.test/e1/audio.mp3?sig=aB3%2Fx+9&exp=60"
+                  }
+                ]
+              },
+              "value": "GET https://files.example.test/e1/audio.mp3?sig=aB3%2Fx+9&exp=60"
+            },
+            "name": "link: a record of a list",
+            "out": "GET [redacted]"
+          },
+          {
+            "in": {
+              "links": [
+                "header:location",
+                "upload.url",
+                "url"
+              ],
+              "result": {
+                "body": {
+                  "id": "e1",
+                  "upload": {
+                    "method": "PUT",
+                    "url": "https://files.example.test/e1/audio.mp3?sig=aB3%2Fx+9&exp=60"
+                  }
+                }
+              },
+              "value": "PUT https://files.example.test/e1/audio.mp3?sig=aB3%2Fx+9&exp=60"
+            },
+            "name": "link: a map in the record",
+            "out": "PUT [redacted]"
+          },
+          {
+            "in": {
+              "data": {
+                "id": "e1",
+                "url": "https://files.example.test/e1/audio.mp3?sig=aB3%2Fx+9&exp=60"
+              },
+              "links": [
+                "header:location",
+                "upload.url",
+                "url"
+              ],
+              "value": "GET https://files.example.test/e1/audio.mp3?sig=aB3%2Fx+9&exp=60"
+            },
+            "name": "link: the entity, from an earlier call",
+            "out": "GET [redacted]"
+          },
+          {
+            "in": {
+              "links": [
+                "header:location",
+                "upload.url",
+                "url"
+              ],
+              "reqdata": {
+                "url": "https://files.example.test/e1/audio.mp3?sig=aB3%2Fx+9&exp=60"
+              },
+              "value": "GET https://files.example.test/e1/audio.mp3?sig=aB3%2Fx+9&exp=60"
+            },
+            "name": "link: the data of the request",
+            "out": "GET [redacted]"
+          },
+          {
+            "in": {
+              "links": [
+                "header:location",
+                "upload.url",
+                "url"
+              ],
+              "response": {
+                "headers": {
+                  "Location": "https://files.example.test/e1/audio.mp3?sig=aB3%2Fx+9&exp=60"
+                }
+              },
+              "value": "GET https://files.example.test/e1/audio.mp3?sig=aB3%2Fx+9&exp=60"
+            },
+            "name": "link: a header of the answer",
+            "out": "GET [redacted]"
+          },
+          {
+            "in": {
+              "links": [
+                "header:location",
+                "upload.url",
+                "url"
+              ],
+              "result": {
+                "body": {
+                  "$body": "data: {\"url\":\"https://files.example.test/e1/audio.mp3?sig=aB3%2Fx+9&exp=60\"}\n\n"
+                },
+                "text": "data: {\"url\":\"https://files.example.test/e1/audio.mp3?sig=aB3%2Fx+9&exp=60\"}\n\n"
+              },
+              "value": "GET https://files.example.test/e1/audio.mp3?sig=aB3%2Fx+9&exp=60"
+            },
+            "name": "link: an event stream",
+            "out": "GET [redacted]"
+          },
+          {
+            "in": {
+              "links": [
+                "header:location",
+                "upload.url",
+                "url"
+              ],
+              "result": {
+                "text": "{\"url\":\"https://files.example.test/e1/audio.mp3?sig=aB3%2Fx+9&exp=60\",\"id\":1"
+              },
+              "value": "GET https://files.example.test/e1/audio.mp3?sig=aB3%2Fx+9&exp=60"
+            },
+            "name": "link: an answer that is no JSON",
+            "out": "GET [redacted]"
+          },
+          {
+            "in": {
+              "links": [
+                "header:location",
+                "upload.url",
+                "url"
+              ],
+              "result": {
+                "text": "{\"url\":\"https:\\/\\/files.example.test\\/e1\\/audio.mp3?sig=aB3%2Fx+9\\u0026exp=60\",\"id\":1"
+              },
+              "value": "GET https://files.example.test/e1/audio.mp3?sig=aB3%2Fx+9&exp=60"
+            },
+            "name": "link: an answer that is no JSON, its slashes escaped",
+            "out": "GET [redacted]"
+          },
+          {
+            "in": {
+              "links": [
+                "url"
+              ],
+              "result": {
+                "body": [
+                  {
+                    "url": "https://files.example.test/e1/audio.mp3?sig=aB3%2Fx+9&exp=60"
+                  },
+                  {
+                    "url": "https://files.example.test/e1/audio.mp3?sig=aB3%2Fx+9&exp=60&v=2"
+                  },
+                  {
+                    "url": "https://files.example.test/e2"
+                  }
+                ]
+              },
+              "value": "https://files.example.test/e1/audio.mp3?sig=aB3%2Fx+9&exp=60&v=2 https://files.example.test/e1/audio.mp3?sig=aB3%2Fx+9&exp=60 https://files.example.test/e2, https://files.example.test/e3"
+            },
+            "name": "link: a link that begins as another does is masked whole",
+            "out": "[redacted] [redacted] [redacted], https://files.example.test/e3"
+          },
+          {
+            "in": {
+              "clean": {
+                "values": [
+                  "aB3%2Fx+9"
+                ]
+              },
+              "links": [
+                "url"
+              ],
+              "result": {
+                "body": {
+                  "id": "e1",
+                  "url": "https://files.example.test/e1/audio.mp3?sig=aB3%2Fx+9&exp=60"
+                }
+              },
+              "value": "at https://files.example.test/e1/audio.mp3?sig=aB3%2Fx+9&exp=60 and aB3%2Fx+9"
+            },
+            "name": "link: a registered value in a link hides neither the link nor what follows it",
+            "out": "at [redacted] and [redacted]"
+          },
+          {
+            "in": {
+              "clean": {
+                "values": [
+                  "example"
+                ]
+              },
+              "links": [
+                "url"
+              ],
+              "result": {
+                "body": {
+                  "id": "e1",
+                  "url": "https://files.example.test/e1/audio.mp3?sig=aB3%2Fx+9&exp=60"
+                }
+              },
+              "value": "at https://files.example.test/e1/audio.mp3?sig=aB3%2Fx+9&exp=60 and example"
+            },
+            "name": "link: a registered part of its host hides neither",
+            "out": "at [redacted] and [redacted]"
+          },
+          {
+            "in": {
+              "clean": {
+                "values": [
+                  "exp=60&n=1"
+                ]
+              },
+              "links": [
+                "url"
+              ],
+              "result": {
+                "body": {
+                  "id": "e1",
+                  "url": "https://files.example.test/e1/audio.mp3?sig=aB3%2Fx+9&exp=60"
+                }
+              },
+              "value": "at https://files.example.test/e1/audio.mp3?sig=aB3%2Fx+9&exp=60&n=1."
+            },
+            "name": "link: a registered value that runs past it",
+            "out": "at [redacted]."
+          },
+          {
+            "in": {
+              "clean": {
+                "hint": 4
+              },
+              "links": [
+                "url"
+              ],
+              "result": {
+                "body": {
+                  "id": "e1",
+                  "url": "https://files.example.test/e1/audio.mp3?sig=aB3%2Fx+9&exp=60"
+                }
+              },
+              "value": "at https://files.example.test/e1/audio.mp3?sig=aB3%2Fx+9&exp=60."
+            },
+            "name": "link: a hint of a link",
+            "out": "at [redacted]p=60."
+          },
+          {
+            "in": {
+              "links": [
+                "url"
+              ],
+              "result": {
+                "body": {
+                  "id": "e1",
+                  "url": "https://files.example.test/e1/audio.mp3?sig=aB3%2Fx+9&exp=60"
+                }
+              },
+              "value": "{\"token\":\"https://files.example.test/e1/audio.mp3?sig=aB3%2Fx+9&exp=60\",\"url\":\"https://files.example.test/e1/audio.mp3?sig=aB3%2Fx+9&exp=60\"}"
+            },
+            "name": "link: a link under a sensitive name is one secret",
+            "out": "{\"token\":\"[redacted]\",\"url\":\"[redacted]\"}"
+          },
+          {
+            "in": {
+              "links": [
+                "upload.url"
+              ],
+              "result": {
+                "body": {
+                  "id": "e1",
+                  "upload": {
+                    "url": "https://files.example.test/e1/audio.mp3?sig=aB3%2Fx+9&exp=60"
+                  },
+                  "url": "https://www.example.test/episodes/e1?from=feed"
+                }
+              },
+              "value": "{\"id\":\"e1\",\"upload\":{\"url\":\"https://files.example.test/e1/audio.mp3?sig=aB3%2Fx+9&exp=60\"},\"url\":\"https://www.example.test/episodes/e1?from=feed\"}"
+            },
+            "name": "link: a field with the name of a link at another place stays readable",
+            "out": "{\"id\":\"e1\",\"upload\":{\"url\":\"[redacted]\"},\"url\":\"https://www.example.test/episodes/e1?from=feed\"}"
+          },
+          {
+            "in": {
+              "result": {
+                "body": {
+                  "id": "e1",
+                  "url": "https://files.example.test/e1/audio.mp3?sig=aB3%2Fx+9&exp=60"
+                }
+              },
+              "value": "GET https://files.example.test/e1/audio.mp3?sig=aB3%2Fx+9&exp=60"
+            },
+            "name": "link: an entity whose model names no link",
+            "out": "GET https://files.example.test/e1/audio.mp3?sig=aB3%2Fx+9&exp=60"
+          },
+          {
+            "in": {
+              "links": [
+                "url"
+              ],
+              "result": {
+                "body": {
+                  "url": "/files/e1?sig=aB3"
+                }
+              },
+              "value": "/files/e1?sig=aB3"
+            },
+            "name": "link: a link without a host, by itself",
+            "out": "[redacted]"
+          },
+          {
+            "in": {
+              "links": [
+                "url"
+              ],
+              "result": {
+                "body": {
+                  "url": "/files/e1?sig=aB3"
+                }
+              },
+              "value": "{\"url\":\"/files/e1?sig=aB3\",\"path\":\"/files/e1\"}"
+            },
+            "name": "link: a link without a host, in JSON",
+            "out": "{\"url\":\"[redacted]\",\"path\":\"/files/e1\"}"
+          },
+          {
+            "in": {
+              "links": [
+                "url"
+              ],
+              "result": {
+                "body": {
+                  "url": "/files/e1?sig=aB3"
+                }
+              },
+              "value": "{\"url\":\"\\/files\\/e1?sig=aB3\"}"
+            },
+            "name": "link: a link without a host, in JSON whose slashes are escaped",
+            "out": "{\"url\":\"[redacted]\"}"
+          },
+          {
+            "in": {
+              "links": [
+                "url"
+              ],
+              "result": {
+                "text": "{\"id\":\"e1\",\"url\":\"/files/e1?sig=a"
+              },
+              "value": "{\"id\":\"e1\",\"url\":\"/files/e1?sig=a"
+            },
+            "name": "link: a link without a host, cut short",
+            "out": "{\"id\":\"e1\",\"url\":\"[redacted]"
+          },
+          {
+            "in": {
+              "links": [
+                "url"
+              ],
+              "result": {
+                "body": {
+                  "url": "HTTPS://files.example.test/e1/audio.mp3?sig=aB3%2Fx+9&exp=60"
+                }
+              },
+              "value": "GET HTTPS://files.example.test/e1/audio.mp3?sig=aB3%2Fx+9&exp=60 failed"
+            },
+            "name": "link: capitals in the scheme",
+            "out": "GET [redacted] failed"
+          },
+          {
+            "in": {
+              "links": [
+                "url"
+              ],
+              "result": {
+                "body": {
+                  "url": "Http://files.example.test/e1/audio.mp3?sig=aB3%2Fx+9&exp=60"
+                }
+              },
+              "value": "GET Http%3A%2F%2Ffiles.example.test%2Fe1%2Faudio.mp3%3Fsig%3DaB3%252Fx%2B9%26exp%3D60 failed"
+            },
+            "name": "link: one capital in the scheme, percent-encoded",
+            "out": "GET [redacted] failed"
+          },
+          {
+            "in": {
+              "links": [
+                "url"
+              ],
+              "result": {
+                "body": {
+                  "url": "HTTP://a.test/f?sig=1"
+                }
+              },
+              "value": "GET SFRUUDovL2EudGVzdC9mP3NpZz0x failed"
+            },
+            "name": "link: capitals in the scheme, in base64",
+            "out": "GET [redacted] failed"
+          },
+          {
+            "in": {
+              "links": [
+                "url"
+              ],
+              "result": {
+                "text": "{\"id\":\"e1\",\"url\":\"https://files.example.test/e1/audio.mp3?sig=aB3%2F"
+              },
+              "value": {
+                "text": "{\"id\":\"e1\",\"url\":\"https://files.example.test/e1/audio.mp3?sig=aB3%2F"
+              }
+            },
+            "name": "link: an answer cut inside the link",
+            "out": {
+              "text": "{\"id\":\"e1\",\"url\":\"[redacted]"
+            }
+          },
+          {
+            "in": {
+              "links": [
+                "url"
+              ],
+              "result": {
+                "text": "{\"url\":\"https:\\/\\/a.test\\/f?sig=1\\u00"
+              },
+              "value": {
+                "text": "{\"url\":\"https:\\/\\/a.test\\/f?sig=1\\u00"
+              }
+            },
+            "name": "link: an answer cut inside an escape of the link",
+            "out": {
+              "text": "{\"url\":\"[redacted]\""
+            }
+          },
+          {
+            "in": {
+              "links": [
+                "url"
+              ],
+              "result": {
+                "body": {
+                  "id": "e1",
+                  "url": "none"
+                }
+              },
+              "value": "none pending 7"
+            },
+            "name": "link: a word under that name hides no word",
+            "out": "none pending 7"
+          },
+          {
+            "in": {
+              "links": [
+                "url"
+              ],
+              "result": {
+                "body": {
+                  "id": "e1",
+                  "url": null
+                }
+              },
+              "value": "null none"
+            },
+            "name": "link: a null under that name hides nothing",
+            "out": "null none"
+          },
+          {
+            "in": {
+              "links": [
+                "url"
+              ],
+              "result": {
+                "body": {
+                  "id": "e1",
+                  "url": 7
+                }
+              },
+              "value": "none 7"
+            },
+            "name": "link: a number under that name hides none",
+            "out": "none 7"
+          },
+          {
+            "in": {
+              "links": [
+                "url"
+              ],
+              "result": {
+                "body": {
+                  "id": "e1",
+                  "url": [
+                    "x/y"
+                  ]
+                }
+              },
+              "value": "none x/y"
+            },
+            "name": "link: a list under that name hides nothing",
+            "out": "none x/y"
+          },
+          {
+            "in": {
+              "clean": {
+                "active": false
+              },
+              "links": [
+                "url"
+              ],
+              "result": {
+                "body": {
+                  "id": "e1",
+                  "url": "https://files.example.test/e1/audio.mp3?sig=aB3%2Fx+9&exp=60"
+                }
+              },
+              "value": "GET https://files.example.test/e1/audio.mp3?sig=aB3%2Fx+9&exp=60"
+            },
+            "name": "link: clean switched off",
+            "out": "GET https://files.example.test/e1/audio.mp3?sig=aB3%2Fx+9&exp=60"
+          }
+        ]
+      },
+      "text": {
+        "set": [
+          {
+            "in": {
+              "value": "{\"access_token\":\"tok-1\",\"id\":1}"
+            },
+            "name": "text: a value under a sensitive name",
+            "out": "{\"access_token\":\"[redacted]\",\"id\":1}"
+          },
+          {
+            "in": {
+              "value": "{\"X-Api_KEY\":\"k1\"}"
+            },
+            "name": "text: the name in any case, with - and _",
+            "out": "{\"X-Api_KEY\":\"[redacted]\"}"
+          },
+          {
+            "in": {
+              "value": "{\"pin_token\": 1234 }"
+            },
+            "name": "text: a number",
+            "out": "{\"pin_token\": \"[redacted]\" }"
+          },
+          {
+            "in": {
+              "value": "{\"token\":true,\"ok\":true}"
+            },
+            "name": "text: a boolean",
+            "out": "{\"token\":\"[redacted]\",\"ok\":true}"
+          },
+          {
+            "in": {
+              "value": "{\"tokens\":[\"a\",{\"b\":\"]\"}],\"n\":[1,2]}"
+            },
+            "name": "text: a list, whole",
+            "out": "{\"tokens\":\"[redacted]\",\"n\":[1,2]}"
+          },
+          {
+            "in": {
+              "value": "{\"credential\":{\"user\":\"u\\\"}\",\"n\":{}},\"z\":0}"
+            },
+            "name": "text: a map, whole",
+            "out": "{\"credential\":\"[redacted]\",\"z\":0}"
+          },
+          {
+            "in": {
+              "value": "{\"token\":\"\"}"
+            },
+            "name": "text: an empty string",
+            "out": "{\"token\":\"[redacted]\"}"
+          },
+          {
+            "in": {
+              "value": "{\"token\":null,\"key\": null}"
+            },
+            "name": "text: a null stays",
+            "out": "{\"token\":null,\"key\": null}"
+          },
+          {
+            "in": {
+              "value": "[{\"user\":{\"name\":\"n\",\"password\":\"p\"}}]"
+            },
+            "name": "text: a name at any depth",
+            "out": "[{\"user\":{\"name\":\"n\",\"password\":\"[redacted]\"}}]"
+          },
+          {
+            "in": {
+              "value": "{ \"n\" : 12345678901234567890, \"s\": \"a\\/b\\u00e9\",\n\t\"apikey\" : \"k\", \"x\": 1.50e0 }"
+            },
+            "name": "text: the rest stays as it was written",
+            "out": "{ \"n\" : 12345678901234567890, \"s\": \"a\\/b\\u00e9\",\n\t\"apikey\" : \"[redacted]\", \"x\": 1.50e0 }"
+          },
+          {
+            "in": {
+              "value": "{\"näme\":\"é\",\"token\":\"té\",\"città\":\"ü\"}"
+            },
+            "name": "text: a letter beyond ASCII before and after it",
+            "out": "{\"näme\":\"é\",\"token\":\"[redacted]\",\"città\":\"ü\"}"
+          },
+          {
+            "in": {
+              "value": "{\"access\\u005ftoken\":\"t\"}"
+            },
+            "name": "text: a name written with an escape",
+            "out": "{\"access\\u005ftoken\":\"[redacted]\"}"
+          },
+          {
+            "in": {
+              "value": "{\"token\":\"a\\\\\",\"id\":\"b\"}"
+            },
+            "name": "text: a value that ends in an escape",
+            "out": "{\"token\":\"[redacted]\",\"id\":\"b\"}"
+          },
+          {
+            "in": {
+              "value": "{\"note\":\"{\\\"password\\\":\\\"p\\\",\\\"a\\\":1}\"}"
+            },
+            "name": "text: JSON in a JSON string",
+            "out": "{\"note\":\"{\\\"password\\\":\\\"[redacted]\\\",\\\"a\\\":1}\"}"
+          },
+          {
+            "in": {
+              "value": "{\"a\":\"{\\\"b\\\":\\\"{\\\\\\\"token\\\\\\\":\\\\\\\"t\\\\\\\"}\\\"}\"}"
+            },
+            "name": "text: JSON in a JSON string, twice over",
+            "out": "{\"a\":\"{\\\"b\\\":\\\"{\\\\\\\"token\\\\\\\":\\\\\\\"[redacted]\\\\\\\"}\\\"}\"}"
+          },
+          {
+            "in": {
+              "value": "{\"{\\\"note\\\":{\\\"cookie\\\":\\\"c\\\"}}\":1}"
+            },
+            "name": "text: JSON as a name",
+            "out": "{\"{\\\"note\\\":{\\\"cookie\\\":\\\"[redacted]\\\"}}\":\"[redacted]\"}"
+          },
+          {
+            "in": {
+              "value": "{\"a\":1,\"access_token\":\"tok-cana"
+            },
+            "name": "text: a text cut inside a value",
+            "out": "{\"a\":1,\"access_token\":\"[redacted]\""
+          },
+          {
+            "in": {
+              "value": "{\"credential\":{\"user\":\"u\""
+            },
+            "name": "text: a text cut inside a map",
+            "out": "{\"credential\":\"[redacted]\""
+          },
+          {
+            "in": {
+              "value": "{\"token\": "
+            },
+            "name": "text: a text cut after the colon",
+            "out": "{\"token\": "
+          },
+          {
+            "in": {
+              "value": "{\"note\":\"{\\\"password\\\":\\\"p1"
+            },
+            "name": "text: a text cut inside JSON in a JSON string",
+            "out": "{\"note\":\"{\\\"password\\\":\\\"[redacted]\\\"\""
+          },
+          {
+            "in": {
+              "value": "event: a\ndata: {\"token\":\"t1\"}\n\ndata: {\"id\":\"t2\"}\n"
+            },
+            "name": "text: an event stream",
+            "out": "event: a\ndata: {\"token\":\"[redacted]\"}\n\ndata: {\"id\":\"t2\"}\n"
+          },
+          {
+            "in": {
+              "value": "{\"token\":\"t1\"}\n{\"token\":\"t2\",\"id\":3}\n"
+            },
+            "name": "text: a list of JSON lines",
+            "out": "{\"token\":\"[redacted]\"}\n{\"token\":\"[redacted]\",\"id\":3}\n"
+          },
+          {
+            "in": {
+              "value": "got {\"secret\":\"s\"} from the server"
+            },
+            "name": "text: words around it",
+            "out": "got {\"secret\":\"[redacted]\"} from the server"
+          },
+          {
+            "in": {
+              "value": "the body is \"{\"token\":\"t\",\"id\":\"a\"}\", not text"
+            },
+            "name": "text: a text that quotes it",
+            "out": "the body is \"{\"token\":\"[redacted]\",\"id\":\"a\"}\", not text"
+          },
+          {
+            "in": {
+              "value": "a 5\" pipe: {\"id\":\"b\",\"tokens\":[\"t\"]}"
+            },
+            "name": "text: a lone quote before it",
+            "out": "a 5\" pipe: {\"id\":\"b\",\"tokens\":\"[redacted]\"}"
+          },
+          {
+            "in": {
+              "value": "5\" \\u0041 \"token\":\"t\""
+            },
+            "name": "text: an odd quote and an escape before it",
+            "out": "5\" \\u0041 \"token\":\"[redacted]\""
+          },
+          {
+            "in": {
+              "value": "\"a\\x\" {\"token\":\"t\"}"
+            },
+            "name": "text: an escape that is none",
+            "out": "\"a\\x\" {\"token\":\"[redacted]\"}"
+          },
+          {
+            "in": {
+              "value": "{\"a\":[\"x\",\":y\"],\"token\":\"t\"}"
+            },
+            "name": "text: a string that begins with a colon",
+            "out": "{\"a\":[\"x\",\":y\"],\"token\":\"[redacted]\"}"
+          },
+          {
+            "in": {
+              "value": "{\"a\":\"hi\",\":token\":\"t\",\":\":\"u\"}"
+            },
+            "name": "text: a name that begins with a colon",
+            "out": "{\"a\":\"hi\",\":token\":\"[redacted]\",\":\":\"u\"}"
+          },
+          {
+            "in": {
+              "value": "the \"token\" is said: \"x\", not \"key\""
+            },
+            "name": "text: no field at all",
+            "out": "the \"token\" is said: \"x\", not \"key\""
+          },
+          {
+            "in": {
+              "value": "a \" and \"token"
+            },
+            "name": "text: a lone quote",
+            "out": "a \" and \"token"
+          },
+          {
+            "in": {
+              "value": "a \"b\" \""
+            },
+            "name": "text: a quote at the end",
+            "out": "a \"b\" \""
+          },
+          {
+            "in": {
+              "value": {
+                "result": {
+                  "status": 422,
+                  "text": "{\"token\":\"t\"}"
+                }
+              }
+            },
+            "name": "text: a text in a structure",
+            "out": {
+              "result": {
+                "status": 422,
+                "text": "{\"token\":\"[redacted]\"}"
+              }
+            }
+          },
+          {
+            "in": {
+              "clean": {
+                "values": [
+                  "user/pass+SECRET"
+                ]
+              },
+              "value": "{\"echo\":\"Basic user\\/pass+SECRET\",\"at\":\"a\\/b\"}"
+            },
+            "name": "text: a registered value behind the escape of a slash",
+            "out": "{\"echo\":\"Basic [redacted]\",\"at\":\"a\\/b\"}"
+          },
+          {
+            "in": {
+              "clean": {
+                "values": [
+                  "user/pass+SECRET"
+                ]
+              },
+              "value": "{\"echo\":\"user\\u002fpass+SECRET\"}"
+            },
+            "name": "text: a registered value behind an escaped code",
+            "out": "{\"echo\":\"[redacted]\"}"
+          },
+          {
+            "in": {
+              "clean": {
+                "values": [
+                  "token",
+                  "pass"
+                ]
+              },
+              "value": "{\"token\":\"t-1\",\"id\":\"a token\"}"
+            },
+            "name": "text: a registered value that is a name hides no field",
+            "out": "{\"[redacted]\":\"[redacted]\",\"id\":\"a [redacted]\"}"
+          },
+          {
+            "in": {
+              "clean": {
+                "values": [
+                  "token",
+                  "pass"
+                ]
+              },
+              "value": "{\"my_password\":\"p-1"
+            },
+            "name": "text: a registered value in a name hides no field",
+            "out": "{\"my_[redacted]word\":\"[redacted]\""
+          },
+          {
+            "in": {
+              "clean": {
+                "values": [
+                  "token",
+                  "pass"
+                ]
+              },
+              "value": "{\"note\":\"{\\\"token\\\":\\\"t-1\\\"}\"}"
+            },
+            "name": "text: a registered value hides no field in a JSON string",
+            "out": "{\"note\":\"{\\\"[redacted]\\\":\\\"[redacted]\\\"}\"}"
+          },
+          {
+            "in": {
+              "clean": {
+                "values": [
+                  "{\"type\":\"sa\",\"private_key\":\"K1\",\"id\":\"p-9\"}"
+                ]
+              },
+              "value": "read {\"type\":\"sa\",\"private_key\":\"K1\",\"id\":\"p-9\"}, and {\"key\":\"k\"}"
+            },
+            "name": "text: a registered value that holds a field is masked whole",
+            "out": "read [redacted], and {\"key\":\"[redacted]\"}"
+          },
+          {
+            "in": {
+              "clean": {
+                "values": [
+                  "x\",\"token\":\"ab"
+                ]
+              },
+              "value": "{\"a\":\"x\",\"token\":\"abc\"}"
+            },
+            "name": "text: a registered value and a field that overlap are one",
+            "out": "{\"a\":\"[redacted]}"
+          },
+          {
+            "in": {
+              "clean": {
+                "hint": 3
+              },
+              "value": "{\"token\":\"abcdefghij\"}"
+            },
+            "name": "text: a hint of a string",
+            "out": "{\"token\":\"[redacted]hij\"}"
+          },
+          {
+            "in": {
+              "clean": {
+                "hint": 3
+              },
+              "value": "{\"token\":[\"a\\\\b\",\"c\",\"FULL\"]}"
+            },
+            "name": "text: no hint of a list",
+            "out": "{\"token\":\"[redacted]\"}"
+          },
+          {
+            "in": {
+              "clean": {
+                "hint": 3
+              },
+              "value": "{\"token\":1234567890}"
+            },
+            "name": "text: no hint of a number",
+            "out": "{\"token\":\"[redacted]\"}"
+          },
+          {
+            "in": {
+              "clean": {
+                "hint": 3
+              },
+              "value": "{\"token\":\"abcdefghij"
+            },
+            "name": "text: no hint of a string that a cut left short",
+            "out": "{\"token\":\"[redacted]\""
+          },
+          {
+            "in": {
+              "clean": {
+                "mask": "\"x\""
+              },
+              "value": "{\"token\":\"t\",\"id\":1}"
+            },
+            "name": "text: a mask that needs an escape",
+            "out": "{\"token\":\"\\\"x\\\"\",\"id\":1}"
+          },
+          {
+            "in": {
+              "clean": {
+                "active": false
+              },
+              "value": "{\"token\":\"t\"}"
+            },
+            "name": "text: clean switched off",
+            "out": "{\"token\":\"t\"}"
+          }
+        ]
       }
     },
     "done": {

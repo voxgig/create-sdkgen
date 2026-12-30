@@ -766,6 +766,59 @@ function stringsIn(node) {
         node_assert_1.default.deepEqual(pins.filter(([, holds]) => !holds()).map(([what]) => what), []);
     });
 });
+// The sets for the secrets inside a text, each with the fields its runners read.
+// A runner skips one its project's test.json lacks.
+const MASKING = {
+    text: ['value', 'clean'],
+    link: ['value', 'clean', 'links', 'result', 'response', 'reqdata', 'data'],
+};
+const MASKING_CLEAN = ['active', 'values', 'hint', 'mask'];
+(0, node_test_1.describe)('the masking sets', () => {
+    const kases = (kind) => codecSet('clean', kind);
+    const others = (node, known) => Object.keys(node ?? {}).filter((field) => !known.includes(field));
+    (0, node_test_1.test)('every case uses only the fields the runners read', () => {
+        const bad = [];
+        for (const kind of Object.keys(MASKING)) {
+            const names = kases(kind).map((kase) => kase.name);
+            if (0 === names.length) {
+                bad.push(kind + ' has no case');
+            }
+            bad.push(...names.filter((name, i) => i !== names.indexOf(name)).map((name) => name + ': not unique'));
+            for (const kase of kases(kind)) {
+                const unread = [
+                    ...others(kase, ['name', 'in', 'out']), ...others(kase.in, MASKING[kind]),
+                    ...others(kase.in.clean, MASKING_CLEAN), ...others(kase.in.result, ['body', 'text']),
+                    ...others(kase.in.response, ['headers']),
+                ];
+                bad.push(...unread.map((field) => `${kase.name}: ${field} is read by no runner`));
+                if (null == kase.in.value || null == kase.out) {
+                    bad.push(kase.name + ': needs value and out');
+                }
+                if (null != kase.in.clean?.hint && /[^\x00-\x7f]/.test(JSON.stringify(kase))) {
+                    bad.push(kase.name + ': a hint counts characters, or bytes, by the target');
+                }
+            }
+        }
+        node_assert_1.default.deepEqual(bad, []);
+    });
+    (0, node_test_1.test)('each set pins the behaviour it was written for', () => {
+        const MASK = '[redacted]';
+        const pins = [
+            ['text', 'a number', ({ value }, out) => /token": *\d/.test(value) && !/token": *\d/.test(out)],
+            ['text', 'a null stays', ({ value }, out) => value === out && value.includes('"token":null')],
+            ['text', 'JSON in a JSON string', (_held, out) => String(out).includes('\\":\\"' + MASK)],
+            ['text', 'a text cut inside a value', ({ value }, out) => /"[^"]*token":"[^"]+$/.test(value) && out.endsWith(MASK + '"')],
+            ['text', 'a registered value hides no field', ({ clean }, out) => !!clean?.values?.includes('token') && String(out).includes(`"${MASK}":"${MASK}"`)],
+            ['link', 'percent-encoded', ({ value }, out) => /%3A%2F%2F/.test(value) && !/%3A%2F%2F/.test(out)],
+            ['link', 'in base64', ({ value }, out) => /Basic aHR0c/.test(value) && !/Basic aHR0c/.test(out)],
+            ['link', 'its slashes escaped', ({ value }, out) => String(value).includes('https:\\/') && !String(out).includes('https:\\/')],
+            ['link', 'another URL stays', (_held, out) => /https:.*\[redacted\]/.test(String(out))],
+            ...['result', 'response', 'reqdata', 'data'].map((from) => ['link', 'a link held in ' + from, (held, out) => null != held[from] && String(out).includes(MASK)]),
+        ];
+        node_assert_1.default.deepEqual(pins.filter(([kind, , holds]) => !kases(kind).some((kase) => holds(kase.in, kase.out)))
+            .map(([kind, what]) => kind + ': ' + what), []);
+    });
+});
 // The lines of one job of the scaffold's ci.yml, comments left out.
 function ciJob(job) {
     const lines = Fs.readFileSync(CI, 'utf8').split(/\r?\n/)

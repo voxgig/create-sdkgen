@@ -76,6 +76,28 @@ entries by name: `multipart: a source nested in other data is refused`,
 `multipart: a source in the match is refused` and `a source in a record`.
 Renaming one makes those runners run an entry they cannot state.
 
+### The masking sets
+
+`clean` has two more sets, for the secrets inside a text: `text`, for a field
+of JSON, masked by its name, and `link`, for a link to a file that an answer
+hands out. A runner skips a set its project's `test.json` lacks, so a target
+can take them up after the others. An empty set fails.
+
+`out` is what `clean` answers for `in.value`, a text or a structure, on a call
+that holds the other fields of `in`. A case leaves out what its call does not
+hold.
+
+| Field of `in` | What the call holds |
+| --- | --- |
+| `clean` | The client's own `active`, `values`, `hint` and `mask`. The runner sets the rest to the defaults, so a project that sets one changes no case. |
+| `links` | The places of the entity's links, as the generated config lists them: `url`, `upload.url` or `header:location`. |
+| `result` | The answer: its `body` as it was parsed, and its `text` as it was read. |
+| `response` | The `headers` of the answer. |
+| `reqdata` | The data of the request. |
+| `data` | The entity's own data, from an earlier call. |
+
+A `hint` counts characters, so a case with one is written in ASCII.
+
 ## Feature cases
 
 A feature fixture is `feature/<name>.aontu`, registered in
