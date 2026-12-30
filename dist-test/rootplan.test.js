@@ -9,12 +9,12 @@ const node_module_1 = __importDefault(require("node:module"));
 const node_path_1 = __importDefault(require("node:path"));
 const node_test_1 = require("node:test");
 const node_assert_1 = require("node:assert");
-const SRC = node_path_1.default.resolve(__dirname, '..', 'project', 'standard', '.sdk', 'src');
+const scaffoldsource_1 = require("./scaffoldsource");
 let rootPlan;
 // The scaffold compiles only inside a generated project, so RootPlan.ts is
 // loaded from source with its types stripped.
 (0, node_test_1.before)(async () => {
-    const source = node_fs_1.default.readFileSync(node_path_1.default.join(SRC, 'RootPlan.ts'), 'utf8');
+    const source = node_fs_1.default.readFileSync(node_path_1.default.join(scaffoldsource_1.SRC, 'RootPlan.ts'), 'utf8');
     const js = node_module_1.default.stripTypeScriptTypes(source);
     const mod = await import('data:text/javascript;base64,' + Buffer.from(js).toString('base64'));
     rootPlan = mod.rootPlan;
@@ -97,7 +97,7 @@ const targets = (...names) => Object.fromEntries(names.map((name) => [name, { na
     });
     // A plan the standard Root does not consult would pass every test above.
     (0, node_test_1.test)('the standard Root renders through the plan', () => {
-        const root = node_fs_1.default.readFileSync(node_path_1.default.join(SRC, 'Root.ts'), 'utf8');
+        const root = node_fs_1.default.readFileSync(node_path_1.default.join(scaffoldsource_1.SRC, 'Root.ts'), 'utf8');
         (0, node_assert_1.match)(root, /import \{ rootPlan \} from '\.\/RootPlan'/);
         (0, node_assert_1.match)(root, /rootPlan\(model\.main\[KIT\], SdkGenError\)/);
         (0, node_assert_1.match)(root, /if \(plan\.top\) \{\s*Top\(\{\}\)/);
@@ -144,13 +144,7 @@ function rootTree(model) {
         './BuildSDK': { BuildSDK: component('BuildSDK') },
         './RootPlan': { rootPlan },
     };
-    const js = node_module_1.default.stripTypeScriptTypes(node_fs_1.default.readFileSync(node_path_1.default.join(SRC, 'Root.ts'), 'utf8'))
-        .replace(/import\s*\{([^}]*)\}\s*from\s*'([^']+)'/g, (_all, names, from) => `const {${names}} = stub(${JSON.stringify(from)})`)
-        .replace(/export\s*\{([^}]*)\}/, 'return {$1}');
-    const { Root } = new Function('stub', js)((from) => {
-        (0, node_assert_1.ok)(null != stubs[from], 'the Root imports ' + from + ', which this test does not stand in for');
-        return stubs[from];
-    });
+    const { Root } = (0, scaffoldsource_1.scaffoldSource)('Root.ts', stubs);
     Root({ model });
     return top;
 }
