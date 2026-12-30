@@ -3174,7 +3174,7 @@
               "res": [
                 {
                   "body": {
-                    "access_token": "corpus-bought"
+                    "access_token": "corpus-refreshed"
                   }
                 }
               ],
@@ -3199,7 +3199,7 @@
                 "name": "secrets"
               }
             ],
-            "name": "a client credentials scheme buys its token at the token endpoint and sends it",
+            "name": "a client credentials scheme refreshes its token at the token endpoint and sends it",
             "op": [
               {
                 "op": "#OP1"
@@ -3214,7 +3214,7 @@
             "sent": [
               {
                 "credential": {
-                  "#CLIENT": "corpus-bought"
+                  "#CLIENT": "corpus-refreshed"
                 }
               }
             ]
@@ -3229,7 +3229,7 @@
               "res": [
                 {
                   "body": {
-                    "access_token": "corpus-bought"
+                    "access_token": "corpus-refreshed"
                   }
                 }
               ],
@@ -3253,7 +3253,7 @@
                 "name": "secrets"
               }
             ],
-            "name": "a refresh scheme buys its token with the refresh token and sends it",
+            "name": "a refresh scheme refreshes its token with the refresh token and sends it",
             "op": [
               {
                 "op": "#OP1"
@@ -3268,7 +3268,7 @@
             "sent": [
               {
                 "credential": {
-                  "#REFRESH": "corpus-bought"
+                  "#REFRESH": "corpus-refreshed"
                 }
               }
             ]
@@ -3794,7 +3794,7 @@
                 "name": "secrets"
               }
             ],
-            "name": "a live client of a scheme that buys its token is built with secrets off and sends none",
+            "name": "a live client of a scheme that refreshes its token is built with secrets off and sends none",
             "op": [
               {
                 "op": "#OP1"
