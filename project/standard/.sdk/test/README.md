@@ -202,7 +202,7 @@ values instead.
 
 | Token | Stands for |
 | --- | --- |
-| `#OP1`, `#OP2` | Two distinct operations that complete with no arguments, reads first, and that every feature of the case acts on. A feature's config can name the operations it acts on, as `paging` and `streaming` do with `list`, or the request methods, as `cache` does with `GET`. The method is read off the request, since an API can take a `list` as a `POST`. For `paging`, each endpoint of both is asked for by page number, and answers the parts of a page where the cases script them. |
+| `#OP1`, `#OP2` | Two distinct operations that complete with no arguments, reads first, and that every feature of the case acts on. A feature's config can name the operations it acts on, as `paging` and `streaming` do with `list`, or the request methods, as `cache` does with `GET`. The method is read off the request, since an API can take a `list` as a `POST`. For `paging`, each endpoint of both is asked for by page number, and answers the parts of a page where the cases script them. For `streaming`, each endpoint of both answers with the records alone, not under a field of the body. |
 | `#READ` | A `list` or `load` of an entity that also has a write, sent as a `GET`. |
 | `#WRITE` | A `create`, `update`, `patch` or `remove` of that entity, sent with any other method. |
 | `#ITEM` | An `update`, `patch` or `remove` of that entity that completes with `args: { id: 'corpus-item' }`. |
@@ -235,8 +235,9 @@ A section whose own feature the SDK lacks prints
 `feature.<name>: inert (this SDK does not generate the feature)`, and one
 whose feature acts on no operation the SDK has prints
 `feature.<name>: inert (this SDK has no usable operation the feature acts on: list)`,
-naming the operations or the methods it acts on, and for `paging` adding
-`, by page number`. Every section that runs a case prints
+naming the operations or the methods it acts on, for `paging` adding
+`, by page number`, and for `streaming`
+`, answered with the records alone`. Every section that runs a case prints
 `feature.<name>: ran N of M case(s) against K operation(s)`, where a refused
 case counts as run. One whose every case skips passes, and prints
 `feature.<name>: inert (every case needs a feature this SDK does not generate: <features>)`
