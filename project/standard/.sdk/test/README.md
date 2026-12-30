@@ -122,7 +122,7 @@ supplies counts as one the SDK has.
 | `refused` | Building the client from `feature` and `options` fails, with an error whose message contains this text, such as the name of a misspelt option. No step runs, so a refused case carries only `name`, `feature`, `options`, `required` and `credential` beside it. |
 | `required` | `true`: the case runs only in an SDK whose client is refused without its credential, one where a set of the API's requirement lists a credential and no feature the model switches on supplies it. `false`: only in an SDK that declares a scheme and requires no credential. Absent: in either. |
 | `credential` | Credential values by scheme token and slot, such as `{ '#BASIC': { user: 'a', pass: 'b' } }`. The runner sets each at the option that slot of the scheme binds, beside `options`. |
-| `exchange` | `{ res, sent }`: a scripted token endpoint. The runner gives the client a `system.fetch` that answers from `res`, as the transport answers from the case's own, and `sent` lists the requests it received, as the case's `sent` does. A feature that buys a token asks this endpoint, beneath the transport. |
+| `exchange` | `{ res, sent }`: a scripted token endpoint. The runner gives the client a `system.fetch` that answers from `res`, as the transport answers from the case's own, and `sent` lists the requests it received, as the case's `sent` does. A feature that refreshes a token asks this endpoint, beneath the transport. |
 | `res` | The scripted transport's answers, used in order. The last one repeats, so a case need not count attempts. |
 | `ctrl` | One control object that every step without a `ctrl` of its own shares, as the pages of a paging walk do. |
 | `op` | The steps, run in order. |
@@ -185,8 +185,8 @@ A slot whose scheme binds no option skips the case.
 | an API key | `#APIKEY` | `key` |
 | a bearer token | `#BEARER` | `token` |
 | HTTP Basic | `#BASIC` | `user`, `pass` |
-| a token bought with the client's credentials | `#CLIENT` | `token`, `id`, `secret`, `scope` |
-| a token bought with a refresh token | `#REFRESH` | `token`, `refresh` |
+| a token refreshed with the client's credentials | `#CLIENT` | `token`, `id`, `secret`, `scope` |
+| a token refreshed with a refresh token | `#REFRESH` | `token`, `refresh` |
 | a signature | `#HMAC` | `id`, `secret` |
 
 ### Tokens
@@ -213,7 +213,7 @@ values instead.
 | `#ACCEPT` | That second response type, as in `ctrl: { accept: '#ACCEPT' }`. |
 | `#SINK` | A function for a callback option, which keeps every value it is called with for `sink`. It is read only as a whole option value in `feature`. |
 | `#FAILSINK` | The same function, failing on every call after it keeps the value. |
-| `#APIKEY`, `#BEARER`, `#BASIC`, `#CLIENT`, `#REFRESH` | The name of the first declared scheme of that kind that a set of the API's requirement sends alone, read from the client's config: an API key, a bearer token, HTTP Basic, a token bought with the client's credentials, a token bought with a refresh token. As the value of `auth.scheme`, it chooses that scheme. |
+| `#APIKEY`, `#BEARER`, `#BASIC`, `#CLIENT`, `#REFRESH` | The name of the first declared scheme of that kind that a set of the API's requirement sends alone, read from the client's config: an API key, a bearer token, HTTP Basic, a token refreshed with the client's credentials, a token refreshed with a refresh token. As the value of `auth.scheme`, it chooses that scheme. |
 | `#HMAC` | The same for a scheme that signs. |
 
 ### What a runner reports
@@ -269,7 +269,7 @@ a section of its own here as well.
 | `credential` | Each kind of scheme places the credential it is given. Where a set of the API's requirement lists a credential, a live client without one is refused, naming every set or the options of the one it chose, unless auth is switched off, the client is in test mode, or its `secrets` or `station` feature is active, and a live client whose scheme signs is refused with the signer off. Where none does, a live client is built without one and sends none, even where its scheme needs a feature that is off. |
 
 The credential cases that need a feature on are feature cases: `secrets`
-buys a token for a `client` and a `refresh` scheme at a scripted token
+refreshes a token for a `client` and a `refresh` scheme at a scripted token
 endpoint and stands in for a required credential, and `hmac` signs a request.
 The `station` case is an option case, since no SDK generates that feature: the
 case supplies it through `extend`, and a `station` feature section would skip
