@@ -72,6 +72,8 @@ function toolchainFloor() {
 const HAS_CONTENT = /^\s*[^#\s]/m;
 // `openapi` or `swagger` written as a key, at any depth.
 const NAMES_VERSION = /(?:openapi|swagger)["'`]?\s*:/;
+// The file names that apidef reads as a GraphQL schema, which names no version.
+const NAMES_GRAPHQL = /\.(?:graphqls?|gql|graphql\.json)$/i;
 // Refuses only what apidef refuses too. apidef reads a definition leniently
 // (a byte-order mark, a trailing comma, flow YAML), so text that is not
 // strict JSON passes when it names a version key anywhere.
@@ -79,18 +81,21 @@ function defProblem(def, fs = Fs) {
     let source;
     try {
         if (!fs.statSync(def).isFile()) {
-            return `The OpenAPI definition ${def} is not a file.`;
+            return `The definition ${def} is not a file.`;
         }
         source = String(fs.readFileSync(def, 'utf8'));
     }
     catch (err) {
-        return `The OpenAPI definition ${def} cannot be read: ${err.message}`;
+        return `The definition ${def} cannot be read: ${err.message}`;
     }
     const text = 0xFEFF === source.charCodeAt(0) ? source.slice(1) : source;
     if (!HAS_CONTENT.test(text)) {
-        return `The OpenAPI definition ${def} is empty.`;
+        return `The definition ${def} is empty.`;
     }
-    const unnamed = `The OpenAPI definition ${def} names no openapi or swagger version.`;
+    if (NAMES_GRAPHQL.test(def)) {
+        return undefined;
+    }
+    const unnamed = `The definition ${def} names no openapi or swagger version.`;
     let parsed;
     try {
         parsed = JSON.parse(text);

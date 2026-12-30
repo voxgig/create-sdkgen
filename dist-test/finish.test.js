@@ -127,6 +127,22 @@ async function scaffold(w, npm, over = {}, opts = {}) {
             (0, node_assert_1.equal)((0, create_sdkgen_1.defProblem)(file(name, text)), undefined, name);
         }
     });
+    // apidef knows a schema by its file name, since a schema names no version.
+    (0, node_test_1.test)('a GraphQL schema is not refused', () => {
+        const w = work();
+        const file = (name, text) => {
+            const path = node_path_1.default.join(w.dir, name);
+            node_fs_1.default.writeFileSync(path, text);
+            return path;
+        };
+        const schema = 'type Query {\n  planet(id: ID!): String\n}\n';
+        for (const [name, text] of [['api.graphql', schema], ['api.graphqls', schema], ['API.GQL', schema],
+            ['api.graphql.json', '{"__schema":{}}']]) {
+            (0, node_assert_1.equal)((0, create_sdkgen_1.defProblem)(file(name, text)), undefined, name);
+        }
+        (0, node_assert_1.match)((0, create_sdkgen_1.defProblem)(file('none.graphql', '# to do\n')), /is empty/);
+        (0, node_assert_1.match)((0, create_sdkgen_1.defProblem)(file('schema.json', '{"__schema":{}}')), /names no openapi/);
+    });
     (0, node_test_1.test)('an output folder under a file is refused', () => {
         const w = work();
         (0, node_assert_1.match)((0, create_sdkgen_1.prerequisites)({ ...base, folder: node_path_1.default.join(w.def, 'out'), install: false })[0], /is not a folder/);

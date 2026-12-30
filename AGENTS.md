@@ -108,8 +108,9 @@ This produces `<output-dir>/` containing a **`.sdk/`** build folder wired to
 `@voxgig/sdkgen`, plus the generated target directories once you generate.
 
 Before it writes anything, the scaffold checks the output folder is writable,
-that `-d` is a readable definition naming an `openapi` or `swagger` version,
-and, when it will install or add, that npm runs; a failed check writes nothing.
+that `-d` is a readable definition naming an `openapi` or `swagger` version, or
+a file whose name apidef takes for a GraphQL schema, and, when it will install
+or add, that npm runs; a failed check writes nothing.
 The definition check (`defProblem`) refuses only what apidef refuses: apidef
 reads leniently (a byte-order mark, a trailing comma, flow YAML), so text that
 is not strict JSON passes when it names a version key anywhere, and a new rule

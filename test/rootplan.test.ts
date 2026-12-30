@@ -7,8 +7,8 @@ import Path from 'node:path'
 import { before, describe, test } from 'node:test'
 import { deepEqual, equal, match, ok, throws } from 'node:assert'
 
+import { SRC, scaffoldSource } from './scaffoldsource'
 
-const SRC = Path.resolve(__dirname, '..', 'project', 'standard', '.sdk', 'src')
 
 let rootPlan: (kit: any, Fail?: new (message: string) => Error) => any
 
@@ -181,15 +181,7 @@ function rootTree(model: any): Node {
     './RootPlan': { rootPlan },
   }
 
-  const js = (Module as any).stripTypeScriptTypes(Fs.readFileSync(Path.join(SRC, 'Root.ts'), 'utf8'))
-    .replace(/import\s*\{([^}]*)\}\s*from\s*'([^']+)'/g,
-      (_all: string, names: string, from: string) => `const {${names}} = stub(${JSON.stringify(from)})`)
-    .replace(/export\s*\{([^}]*)\}/, 'return {$1}')
-
-  const { Root } = new Function('stub', js)((from: string) => {
-    ok(null != stubs[from], 'the Root imports ' + from + ', which this test does not stand in for')
-    return stubs[from]
-  })
+  const { Root } = scaffoldSource('Root.ts', stubs)
 
   Root({ model })
   return top

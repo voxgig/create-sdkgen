@@ -33,7 +33,7 @@ generated output and is overwritten on each regenerate.
 | Flag | Meaning |
 | --- | --- |
 | `<name>` | SDK name (kebab-case), the package base name. Left out on a terminal, create-sdkgen asks for it; left out in a script or CI, it stops with the usage |
-| `-d, --def <spec>` | OpenAPI 3 spec file (`.yaml`/`.json`). Its `servers` entry names the base URL of the API. A spec without one still builds: the SDK then takes the URL as its `base` server variable, or `.sdk/build/apidef.js` fixes one with the `server` option |
+| `-d, --def <spec>` | OpenAPI 3 spec file (`.yaml`/`.json`). Its `servers` entry names the base URL of the API. A spec without one still builds: the SDK then takes the URL as its `base` server variable, or `.sdk/build/apidef.js` fixes one with the `server` option. For a GraphQL schema see [below](#a-graphql-schema) |
 | `-o, --folder <dir>` | output directory (default `<name>-sdk`) |
 | `-t, --target <langs>` | targets to add during scaffold (e.g. `ts,py,go`) |
 | `-f, --feature <feats>` | features to add (e.g. `test`) |
@@ -62,6 +62,30 @@ npm create @voxgig/sdkgen@latest my-api -- -d ./openapi.yaml -t ts,py
 `npx @voxgig/create-sdkgen` and an installed `create-sdkgen` take the options
 as written.
 
+## A GraphQL schema
+
+`-d` takes a GraphQL schema too: a file named `.graphql`, `.graphqls` or `.gql`
+that holds the schema, or one named `.graphql.json` that holds the result of an
+introspection query. The project then needs two things that a schema does not
+bring, both before its first `npm run generate`:
+
+1. The `graphql` package, which reads the schema. Run
+   `npm install --save-dev graphql` in `.sdk`.
+2. The URL of the API and the header that carries its credential, in
+   `.sdk/build/apidef.js`:
+
+```js
+const opts = {
+  folder: __dirname + '/../model',
+  endpoint: 'https://api.example.com/graphql',
+  auth: { name: 'Authorization' },
+}
+```
+
+The page
+[How to build from a GraphQL schema](https://github.com/voxgig/apidef/blob/main/docs/how-to/read-a-graphql-schema.md)
+lists what `auth` can say.
+
 ## Publisher, scope and repository
 
 A generated SDK names Voxgig as its publisher, publishes under the
@@ -89,11 +113,12 @@ value in `project.aontu` itself.
 ## When a scaffold stops part way
 
 Before it writes anything, the scaffold checks what the later steps need: that
-the output folder can be written, that `-d` names a readable definition with an
-`openapi` or `swagger` version, and, when it installs or adds targets, that npm
-runs. A failed check names the problem and writes nothing. The definition check
-refuses only a file that the toolchain would refuse too, so a definition with a
-byte-order mark, a trailing comma or flow-style YAML passes.
+the output folder can be written, that `-d` names a readable definition, and,
+when it installs or adds targets, that npm runs. A definition names an `openapi`
+or `swagger` version, or its filename is that of a GraphQL schema. A failed
+check names the problem and writes nothing. The definition check refuses only a
+file that the toolchain would refuse too, so a definition with a byte-order
+mark, a trailing comma or flow-style YAML passes.
 
 A Node release older than the one the toolchain declares gets a warning, and
 the scaffold goes on. Nothing in the toolchain enforces that floor, so the

@@ -75,6 +75,7 @@ function makeEntityTestData(_model: Model, entity: ModelEntity) {
   // with values that match what the test code sends via setup.idmap.
   const pathParams = collectEntityPathParams(entity)
 
+  const idField = (entity as any).id?.field ?? 'id'
   const hasEntId = null != (entity as any).id
   const needsFixtureId = hasEntId || entityHasMutatingOp(entity)
 
@@ -86,8 +87,9 @@ function makeEntityTestData(_model: Model, entity: ModelEntity) {
 
     makeEntityTestFields(entity, i++, ent)
     for (const [paramName, paramValue] of pathParams) {
-      // Don't overwrite a real entity field with the same name.
-      if (ent[paramName] === undefined) {
+      // The test calls with this value, so a text field of that name holds it too, but not the id.
+      if (ent[paramName] === undefined ||
+        ('string' === typeof ent[paramName] && idField !== paramName)) {
         ent[paramName] = paramValue
       }
     }
